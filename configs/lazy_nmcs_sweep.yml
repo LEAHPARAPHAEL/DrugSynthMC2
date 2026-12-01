@@ -1,0 +1,8 @@
+# A lazy_nmcs_v3 pruning sweep point: prune more aggressively (higher r),
+# sample only half the legal moves per node (p_budget), and use a 3-call
+# sliding mean instead of the cumulative mean.
+# Usage: python -m dsmc.run_search --method lazy_nmcs_v3 --config configs/lazy_nmcs_sweep.yml
+method: lazy_nmcs_v3
+r: 0.7
+p: 2
+sliding: 3
