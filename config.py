@@ -11,7 +11,13 @@ from __future__ import annotations
 import dataclasses
 import os
 
-from dsmc.constants import DEFAULT_RUN, DEFAULT_SEARCH_DEPTH, RUN_ENV_VAR, SEARCH_DEPTH_ENV_VAR
+from dsmc.constants import (
+    DEFAULT_RUN,
+    DEFAULT_SEARCH_DEPTH,
+    RUN_ENV_VAR,
+    SEARCH_DEPTH_ENV_VAR,
+    SEARCH_METHODS,
+)
 
 
 def _env_int(name, default):
@@ -20,7 +26,7 @@ def _env_int(name, default):
 
 @dataclasses.dataclass
 class SearchConfig:
-    protein: str = "up1r59"
+    protein: str = "ar"
     level: int = 4
     method: str = "revnmcs"       # revnmcs | lazy_nmcs_v3 | nrpa
     search_depth: int = dataclasses.field(
@@ -34,6 +40,14 @@ class SearchConfig:
     p: int = 1
     p_budget: int = 0
     sliding: int = 0
+
+    def __post_init__(self):
+        # The CLI restricts --method with argparse choices, but a YAML file
+        # bypasses that, and run_search used to fall through to NRPA.
+        if self.method not in SEARCH_METHODS:
+            raise ValueError(
+                f"Unknown method {self.method!r}; expected one of {list(SEARCH_METHODS)}"
+            )
 
     @classmethod
     def from_sources(cls, yaml_path=None, cli_overrides=None) -> "SearchConfig":

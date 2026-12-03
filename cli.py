@@ -7,7 +7,13 @@ value", and let a --config YAML file's value win when a flag is omitted.
 
 import argparse
 
-from dsmc.constants import DEFAULT_RUN, DEFAULT_SEARCH_DEPTH, RUN_ENV_VAR, SEARCH_DEPTH_ENV_VAR
+from dsmc.constants import (
+    DEFAULT_RUN,
+    DEFAULT_SEARCH_DEPTH,
+    RUN_ENV_VAR,
+    SEARCH_DEPTH_ENV_VAR,
+    SEARCH_METHODS,
+)
 
 
 def add_search_args(parser: argparse.ArgumentParser) -> None:
@@ -18,7 +24,7 @@ def add_search_args(parser: argparse.ArgumentParser) -> None:
     )
     parser.add_argument(
         "--protein", default=None,
-        help="Target protein identifier (default: up1r59)"
+        help="Target protein identifier (default: ar)"
     )
     parser.add_argument(
         "--level", type=int, default=None,
@@ -30,13 +36,21 @@ def add_search_args(parser: argparse.ArgumentParser) -> None:
     )
     parser.add_argument(
         "--method",
-        choices=["revnmcs", "lazy_nmcs_v3", "nrpa"],
+        choices=list(SEARCH_METHODS),
         default=None,
         help="Search method to use (default: revnmcs)"
     )
     parser.add_argument(
         "--search-depth", type=int, default=None, dest="search_depth",
         help=f"Vina-GPU search depth; defaults to the {SEARCH_DEPTH_ENV_VAR} env var, then {DEFAULT_SEARCH_DEPTH}"
+    )
+    parser.add_argument(
+        "--heuristic-w", type=float, default=None, dest="heuristic_w",
+        help="Weight applied to the move heuristic during playout (default: 1.0)"
+    )
+    parser.add_argument(
+        "--timeout", type=float, default=None,
+        help="Per-molecule search timeout in seconds (0 = no timeout; default: 0)"
     )
     # lazy_nmcs_v3-specific; ignored by the other methods.
     parser.add_argument("--r", type=float, default=None, help="lazy_nmcs_v3 pruning ratio (default: 0.5)")
@@ -49,11 +63,3 @@ def add_search_args(parser: argparse.ArgumentParser) -> None:
         "--sliding", type=int, default=None,
         help="lazy_nmcs_v3 sliding mean window; 0 = cumulative mean (default: 0)"
     )
-
-
-def parse_known_with_warning(parser, logger):
-    """parse_known_args(), logging anything left over instead of silently dropping it."""
-    args, unknown = parser.parse_known_args()
-    if unknown:
-        logger.warning(f"Ignoring unrecognized arguments: {unknown}")
-    return args

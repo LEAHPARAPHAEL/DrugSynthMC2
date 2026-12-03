@@ -155,6 +155,9 @@ class State:
         self.finish_ASAP = False
         self.target_OtoC_ratio = -1.0
         self.target_NtoC_ratio = -1.0
+        # Memo for legal_moves(); play() is the only thing that changes the
+        # state those moves depend on, so it resets this.
+        self._legal_cache = None
 
     def terminal(self) -> bool:
 
@@ -328,6 +331,7 @@ class State:
 
     def play(self, m: Move):
 
+        self._legal_cache = None
         addition = ' '
         if m.doubleLink and m.cycle == 0: # when m.cycle != 0, we are closing a ring which started with double bond, (i.e. with TWO sequential moves 'number' + '=', since ring opening cannot be accompanied by doulbeLink), therefore no need to add '=' to the smile.
             addition = '='
@@ -391,6 +395,20 @@ class State:
         self.seq.append(m)
 
     def legal_moves(self) -> list:
+        """Legal moves from this state (memoized until the next play()).
+
+        terminal() and the search loops both ask for the move list of the same
+        state back to back, and computing it is the expensive part (ring
+        back-tracking plus one heuristic() per candidate), so it is computed
+        once per state. Returns a fresh list each call so callers may not
+        corrupt the memo.
+        """
+        cache = getattr(self, "_legal_cache", None)  # getattr: old pickled checkpoints lack it
+        if cache is None:
+            cache = self._legal_cache = self._compute_legal_moves()
+        return list(cache)
+
+    def _compute_legal_moves(self) -> list:
 
         """
         Defining 7 legal move sets:
@@ -543,8 +561,11 @@ class State:
             vecbackup = legal_moves.copy()
             legal_moves.clear()
             for mv in legal_moves_copy:
-                heuri = self.heuristic(mv)
-                if heuri != 0.0 and math.exp(heuri) > self.PRUNING_MOVE_TR:
+                # None = no information (unseen n-gram context): dropped, as
+                # before. A real 0.0 (probability 1.0) must be kept; the old
+                # `heuri != 0.0` test could not tell the two apart.
+                heuri = self._heuristic_or_none(mv)
+                if heuri is not None and math.exp(heuri) > self.PRUNING_MOVE_TR:
                     legal_moves.append(mv)
             if len(legal_moves) == 0 and len(vecbackup) > 0:
                 legal_moves = vecbackup
@@ -595,18 +616,10 @@ class State:
         n_hbond_acceptor = Lipinski.NumHAcceptors(mol)
         n_atoms = Chem.rdMolDescriptors.CalcNumAtoms(mol)
         molecular_weight = Chem.rdMolDescriptors.CalcExactMolWt(mol)
-        nitro_count = 0
-        carbon_count = 0
-        oxygen_count = 0
+        carbon_count, nitro_count, oxygen_count = self.atom_counts()
         n_rigid_bonds = 0
         n_rings = 0
         for i in self.SMILE:
-            if i == 'N':
-                nitro_count += 1
-            if i == 'C':
-                carbon_count += 1
-            if i == 'O' or i == 'U' or i == 'M':
-                oxygen_count += 1
             if i in ['=', '#']:
                 n_rigid_bonds += 1
             if i in NUMBERS:
@@ -615,14 +628,32 @@ class State:
             n_hbond_donor, n_hbond_acceptor, molecular_weight, n_atoms, n_rigid_bonds, n_rings
         )
         # 8th rule: self.target_NtoC_ratio - NtoC_ratio).abs() < 0.1
-        if self.target_NtoC_ratio >= 0.0:
+        # (skipped when there is no carbon: the ratio is undefined)
+        if self.target_NtoC_ratio >= 0.0 and carbon_count > 0:
             NtoC_ratio = nitro_count/carbon_count
-            lipinski_sc += -max((self.target_NtoC_ratio - NtoC_ratio).abs() - 0.1, 0.0) # highest score = 0 (when self.target_NtoC_ratio - NtoC_ratio).abs() < 0.1)
-        # 9th rule: self.target_OtoC_ratio - OtoC_ratio).abs() < 0.1
-        if self.target_OtoC_ratio >= 0.0:
+            lipinski_sc += -max(abs(self.target_NtoC_ratio - NtoC_ratio) - 0.1, 0.0) # highest score = 0 (when abs(target_NtoC_ratio - NtoC_ratio) < 0.1)
+        # 9th rule: abs(target_OtoC_ratio - OtoC_ratio) < 0.1
+        if self.target_OtoC_ratio >= 0.0 and carbon_count > 0:
             OtoC_ratio = oxygen_count/carbon_count
-            lipinski_sc += -max((self.target_OtoC_ratio - OtoC_ratio).abs() - 0.1, 0.0) # highest score = 0 (when self.target_OtoC_ratio - OtoC_ratio).abs() < 0.1)
+            lipinski_sc += -max(abs(self.target_OtoC_ratio - OtoC_ratio) - 0.1, 0.0) # highest score = 0 (when abs(target_OtoC_ratio - OtoC_ratio) < 0.1)
         return lipinski_sc
+
+    def atom_counts(self) -> tuple:
+        """(carbon, nitrogen, oxygen) atom counts of the SMILES built so far,
+        expanding the shortcut tokens: U = S(=O)(=O) -> 2 O, M = S(=O) -> 1 O,
+        W = C(F)(F)(F) -> 1 C. Single source of truth for the O:C / N:C ratios
+        used by lipinskiness() and by run_search's FDA-distribution bins."""
+        carbon = nitrogen = oxygen = 0
+        for token in self.SMILE:
+            if token == 'C' or token == 'W':
+                carbon += 1
+            elif token == 'N':
+                nitrogen += 1
+            elif token == 'O' or token == 'M':
+                oxygen += 1
+            elif token == 'U':
+                oxygen += 2
+        return carbon, nitrogen, oxygen
 
     def frag_lipinskiness(self, combined_smiles) -> float:
 
@@ -650,6 +681,13 @@ class State:
         )
 
     def heuristic(self, m: Move) -> float:
+        """Log-score of a move; 0.0 when the heuristic has no information."""
+        value = self._heuristic_or_none(m)
+        return 0.0 if value is None else value
+
+    def _heuristic_or_none(self, m: Move):
+        """heuristic() but returning None (not 0.0) when there is no information,
+        so legal_moves() can tell "unknown" apart from log(1.0) == 0.0."""
 
         mv = 'a'
         if m.doubleLink:
@@ -679,7 +717,7 @@ class State:
                         s += self.SMILE[-(self.NGRAM_LEN-i)]
             key = self.NGRAMS.get(s)
             if key is None:
-                return 0.0
+                return None
             ret = key.get(mv)
             if ret is None:
                 # The context s WAS seen in training, but mv never followed
@@ -698,7 +736,7 @@ class State:
                     return math.log(ret)
                 dockings = mast_dict.get(s[-(MAST_NGRAM_LEN-1):]+mv)
                 if dockings is None or len(dockings) ==0:
-                    return ret
+                    return math.log(ret)
                 ave_dockings = sum(dockings)/len(dockings)
                 return math.log(ret) + self.K_MAST * ave_dockings
-        return 0.0
+        return None

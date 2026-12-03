@@ -1,9 +1,8 @@
 # Matches SearchConfig's own field defaults. Useful as a starting point to
 # copy for a new sweep: `cp configs/default.yml configs/my_experiment.yml`.
-protein: up1r59
+protein: ar
 level: 4
 method: revnmcs
-model: chembl_ring
 search_depth: 16
 run: 1
 heuristic_w: 1.0

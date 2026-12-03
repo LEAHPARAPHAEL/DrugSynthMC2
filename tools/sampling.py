@@ -7,11 +7,15 @@ logger = logging.getLogger(__name__)
 
 def softmaxChoice(l, rng=random):
     r = rng.random()
-    total = sum(math.exp(x) for x in l)
+    # Shifting by the max leaves the distribution unchanged but keeps exp()
+    # from underflowing every weight to 0 (-> ZeroDivisionError) when all
+    # log-weights are very negative.
+    shift = max(l)
+    total = sum(math.exp(x - shift) for x in l)
 
     cumulative_prob = 0
     for i, value in enumerate(l):
-        cumulative_prob += math.exp(value) / total
+        cumulative_prob += math.exp(value - shift) / total
 
         if cumulative_prob >= r:
             return i

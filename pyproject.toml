@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dsmc"
+version = "0.1.0"
+description = "DrugSynthMC2: Monte Carlo molecule search with docking and retrosynthesis scoring"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy",
+    "pyyaml",
+    "rdkit",
+    "aizynthfinder==4.4.1",
+]
+
+[project.scripts]
+dsmc = "dsmc.run_search:main"
+dsmc-compare = "dsmc.compare_methods:main"
+
+# The repo root *is* the `dsmc` package (flat layout), so the checkout folder
+# can have any name. Data folders (configs/, docking/<protein>/, ...) are not
+# packages and are read from the current working directory at run time.
+[tool.setuptools]
+packages = [
+    "dsmc",
+    "dsmc.methods",
+    "dsmc.models",
+    "dsmc.tools",
+    "dsmc.docking",
+    "dsmc.synthesis",
+]
+
+[tool.setuptools.package-dir]
+dsmc = "."

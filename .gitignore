@@ -1,2 +1,4 @@
 CLAUDE.md
 *CLAUDE.md
+*.egg-info/
+build/

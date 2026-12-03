@@ -115,8 +115,10 @@ class SearchCheckpointMixin:
     def _get_checkpoint(self):
         if self._checkpoint is None:
             checkpoint_dir = os.environ.get(NMCS_CHECKPOINT_DIR_ENV_VAR, CHECKPOINT_DIR)
-            # registerName may contain a directory.
-            base = os.path.basename(self.registerName)
+            # registerName is "<protein>_<date>/l<level>_r<run>[...]": keep every
+            # part (flattening the "/") so different proteins/dates/methods
+            # running from the same directory never share a checkpoint file.
+            base = self.registerName.replace("/", "_").replace(os.sep, "_")
             path = os.path.join(checkpoint_dir, f"{base}_{self._checkpoint_suffix}.pkl")
             self._checkpoint = Checkpoint(path, version=CHECKPOINT_VERSION, serializer="pickle")
         return self._checkpoint

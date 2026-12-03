@@ -5,6 +5,7 @@ from dsmc.constants import CHECKPOINT_INTERVAL
 
 import copy
 import logging
+import math
 import random
 import time
 
@@ -12,7 +13,6 @@ logger = logging.getLogger(__name__)
 
 _checkpoint_requested = False
 
-# Uses the mean instead of the max as the pruning threshold.
 def request_checkpoint():
     global _checkpoint_requested
     _checkpoint_requested = True
@@ -20,8 +20,12 @@ def request_checkpoint():
 
 def playout(st, heuristic_w):
 
-    best_state = copy.deepcopy(st)
-    best_state_score = best_state.score()
+    # Scoring is expensive (a full AiZynthFinder search), so only do it when
+    # the intermediate states will actually be compared.
+    consider_non_term = type(st).CONSIDER_NON_TERM
+    if consider_non_term:
+        best_state = copy.deepcopy(st)
+        best_state_score = best_state.score()
     while not st.terminal():
         moves = st.legal_moves()
         if len(moves) == 0:
@@ -32,16 +36,17 @@ def playout(st, heuristic_w):
             i = softmaxChoice(weights)
         mv = moves[i]
         st.play(mv)
-        if type(st).CONSIDER_NON_TERM:
+        if consider_non_term:
             sc = st.score()
             if sc > best_state_score:
                 best_state_score = sc
                 best_state = copy.deepcopy(st)
-    if type(st).CONSIDER_NON_TERM:
+    if consider_non_term:
         return best_state
     return st
 
 
+# Uses the mean instead of the max as the pruning threshold.
 class LazyNMCSv3(SearchCheckpointMixin):
 
     _checkpoint_suffix = "lazy_nmcs_checkpoint"
@@ -50,7 +55,9 @@ class LazyNMCSv3(SearchCheckpointMixin):
     def __init__(self):
 
         self.start_time = time.time()
-        self.best_yet = 0.0
+        # State.score() is -synth_score() <= 0, so start below any real score
+        # (0.0 here meant _record_best_yet() never fired).
+        self.best_yet = -math.inf
         self.tresh = []
         self.treshmax = []
         self.timeout = 150.0
@@ -105,7 +112,7 @@ class LazyNMCSv3(SearchCheckpointMixin):
         return [f"Pruned: {self.pruned}  Spared: {self.spared}"]
 
     def _restore_extra_fields(self, data):
-        self.best_yet = data.get("best_yet", 0.0)
+        self.best_yet = data.get("best_yet", -math.inf)
         self.tresh = data.get("tresh", [])
         self.treshmax = data.get("treshmax", [])
         self.pruned = data.get("pruned", 0)

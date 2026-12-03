@@ -24,7 +24,20 @@ NUM_BINS = 20
 # receptor/config files docking.py reads (not written by DSMC itself).
 RESULT_DIR = "result"
 DOCKING_DIR = "docking"
+# Receptor PDBQT filename inside docking/<protein>/<protein>_structures/.
+# Proteins not listed here fall back to "<protein>.pdbqt".
+RECEPTOR_FILES = {
+    "ar": "ar_ap.pdbqt",
+    "her2": "her2_kd.pdbqt",
+}
 CONSECUTIVE_FAILURE_WARNING_INTERVAL = 50
+# run_search.py aborts (non-zero exit) after this many molecules in a row
+# that fail to produce a valid, scored result - almost always a systematic
+# fault (broken docking/GPU/synthesis setup), not bad luck.
+MAX_CONSECUTIVE_FAILURES = 50
+
+# Valid values of SearchConfig.method / --method.
+SEARCH_METHODS = ("revnmcs", "lazy_nmcs_v3", "nrpa")
 
 # compare_methods.py
 MAX_COMPARISON_CONSECUTIVE_FAILURES = 50

@@ -3,6 +3,7 @@ from dsmc.tools.result_writer import writeline
 from dsmc.tools.checkpoint_utils import SearchCheckpointMixin
 from dsmc.constants import CHECKPOINT_INTERVAL, NMCS_LEAF_POOL_SIZE
 
+import atexit
 import copy
 import logging
 import math
@@ -30,6 +31,43 @@ SCORING_BACKEND = os.environ.get("DSMC_SCORING_BACKEND", "synthesis")
 def request_checkpoint():
     global _checkpoint_requested
     _checkpoint_requested = True
+
+
+_pool = None
+
+
+def _init_worker():
+    # "spawn" workers start with default signal dispositions, and the default
+    # for SIGUSR1 is to terminate. Slurm may deliver USR1 to every process of
+    # the job; only the main process handles it (run_search.handle_usr1).
+    signal.signal(signal.SIGUSR1, signal.SIG_IGN)
+
+
+def _get_pool():
+    """One worker pool for the whole process, created on first use.
+
+    Each worker lazily loads AiZynthFinder (slow) and keeps its own
+    synthesis score cache, so recreating the pool for every molecule threw
+    both away. "spawn", not the platform default (Linux's default is "fork",
+    which is unsafe to mix with AiZynthFinder's native-library state
+    (numpy/onnxruntime) if it's already loaded in the parent at fork time -
+    spawn always starts each worker from a clean interpreter instead.
+    """
+    global _pool
+    if _pool is None:
+        _pool = get_context("spawn").Pool(
+            processes=NMCS_LEAF_POOL_SIZE, initializer=_init_worker
+        )
+        atexit.register(_close_pool)
+    return _pool
+
+
+def _close_pool():
+    global _pool
+    if _pool is not None:
+        _pool.terminate()
+        _pool.join()
+        _pool = None
 
 
 def _score_leaf_move(args):
@@ -653,47 +691,37 @@ def launch_nmcs(
     # one-move-at-a-time loop (self.pool stays None).
     pool = None
     if SCORING_BACKEND == "synthesis" and NMCS_LEAF_POOL_SIZE > 1:
-        # "spawn", not the platform default (Linux's default is "fork",
-        # which is unsafe to mix with AiZynthFinder's native-library
-        # state (numpy/onnxruntime) if it's already loaded in the parent
-        # at fork time - spawn always starts each worker from a clean
-        # interpreter instead.
-        pool = get_context("spawn").Pool(processes=NMCS_LEAF_POOL_SIZE)
+        pool = _get_pool()
     expe.pool = pool
 
-    try:
-        checkpoint = expe.load_checkpoint()
-        if checkpoint is not None:
-            # After resuming, keep checkpoint refresh active.
-            expe.checkpoint_active = True
-            expe.last_checkpoint_time = time.time()
-            st = expe.nmcs(
-                protein,
-                init_st,
-                level,
-                heuristic_w,
-                verbose,
-                level,
-                resume_stack=checkpoint["stack"]
-            )
-        else:
-            logger.info(
-                "No NMCS checkpoint found. "
-                "Starting fresh NMCS search."
-            )
-            st = expe.nmcs(
-                protein,
-                init_st,
-                level,
-                heuristic_w,
-                verbose,
-                level,
-                resume_stack=None
-            )
-    finally:
-        if pool is not None:
-            pool.close()
-            pool.join()
+    checkpoint = expe.load_checkpoint()
+    if checkpoint is not None:
+        # After resuming, keep checkpoint refresh active.
+        expe.checkpoint_active = True
+        expe.last_checkpoint_time = time.time()
+        st = expe.nmcs(
+            protein,
+            init_st,
+            level,
+            heuristic_w,
+            verbose,
+            level,
+            resume_stack=checkpoint["stack"]
+        )
+    else:
+        logger.info(
+            "No NMCS checkpoint found. "
+            "Starting fresh NMCS search."
+        )
+        st = expe.nmcs(
+            protein,
+            init_st,
+            level,
+            heuristic_w,
+            verbose,
+            level,
+            resume_stack=None
+        )
 
     # Top-level search successfully completed; remove the
     # mid-search checkpoint so the next molecule starts fresh.

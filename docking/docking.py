@@ -7,6 +7,7 @@ from dsmc.constants import (
     DEFAULT_SEARCH_DEPTH,
     DOCKING_DIR,
     FAILED_DOCKING_SCORE,
+    RECEPTOR_FILES,
     RESULT_DIR,
     SEARCH_DEPTH_ENV_VAR,
     VINA_GPU_BIN as VINA_GPU,
@@ -285,7 +286,10 @@ def vina_multiprocessing(protein, ligand_pdbqt_path, config_file, num_files):
     with open(log_path, "w") as f:
         pass
 
-    protein_file = os.path.join(f"{DOCKING_DIR}/{protein}/{protein}_structures", f"{protein}.pdbqt")
+    protein_file = os.path.join(
+        f"{DOCKING_DIR}/{protein}/{protein}_structures",
+        RECEPTOR_FILES.get(protein, f"{protein}.pdbqt"),
+    )
 
     if not os.path.exists(protein_file):
         logger.error(f"RECEPTOR NOT FOUND | expected={protein_file}")

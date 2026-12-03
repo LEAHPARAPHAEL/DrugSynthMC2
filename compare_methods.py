@@ -5,7 +5,7 @@ import os
 import sys
 import time
 
-from dsmc.cli import add_search_args, parse_known_with_warning
+from dsmc.cli import add_search_args
 from dsmc.config import SearchConfig
 from dsmc.constants import (
     FAILED_DOCKING_SCORE,
@@ -25,7 +25,7 @@ logger = logging.getLogger(__name__)
 
 def parse_args():
     parser = argparse.ArgumentParser(
-        description="Compare revNMCS vs lazy_nmcs_v3 molecule generation"
+        description="Compare revNMCS, lazy_nmcs_v3 and NRPA molecule generation"
     )
     add_search_args(parser)
     parser.add_argument(
@@ -34,17 +34,7 @@ def parse_args():
         default=20,
         help="Completed molecules to generate per method (default: 20)"
     )
-    parser.add_argument(
-        "--heuristic-w", type=float, default=None, dest="heuristic_w",
-        help="Weight applied to the move heuristic during playout (default: 1.0)"
-    )
-    parser.add_argument(
-        "--timeout",
-        type=float,
-        default=None,
-        help="Per-molecule search timeout in seconds (0 = no timeout)"
-    )
-    return parse_known_with_warning(parser, logger)
+    return parser.parse_args()
 
 
 def build_config(args) -> SearchConfig:

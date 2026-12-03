@@ -7,11 +7,12 @@ import math
 import logging
 import sys
 
-from dsmc.cli import add_search_args, parse_known_with_warning
+from dsmc.cli import add_search_args
 from dsmc.config import SearchConfig
 from dsmc.constants import (
     CHECKPOINT_DIR,
     CONSECUTIVE_FAILURE_WARNING_INTERVAL,
+    MAX_CONSECUTIVE_FAILURES,
     NUM_BINS,
     SEARCH_DEPTH_ENV_VAR,
     TARGET_MOLECULE_COUNT,
@@ -40,7 +41,7 @@ FDA_N_TO_C_RATIO = [
 logger = logging.getLogger(__name__)
 
 def parse_args():
-    # example: dsmc --protein up1r59 --level 4 --run 2 --checkpoint
+    # example: dsmc --protein ar --level 4 --run 2 --checkpoint
     parser = argparse.ArgumentParser(description="DrugSynthMC checkpoint run")
     add_search_args(parser)
     parser.add_argument(
@@ -48,7 +49,7 @@ def parse_args():
         action="store_true",
         help="Load/save checkpoint files; if not set, always start from scratch and save nothing"
     )
-    return parse_known_with_warning(parser, logger)
+    return parser.parse_args()
 
 
 def build_config(args) -> SearchConfig:
@@ -60,6 +61,8 @@ def build_config(args) -> SearchConfig:
             "run": args.run,
             "method": args.method,
             "search_depth": args.search_depth,
+            "heuristic_w": args.heuristic_w,
+            "timeout": args.timeout,
             "r": args.r,
             "p": args.p,
             "p_budget": args.p_budget,
@@ -109,6 +112,31 @@ class RunState:
         )
 
 
+def resolve_job_name(config, checkpoint_enabled):
+    """Return (job_name, pointer). job_name embeds the start date, so a run
+    resumed on a later calendar day would otherwise get a different name and
+    miss its own checkpoints. With --checkpoint, the first start records its
+    job name in a small pointer file and every restart reuses it; main()
+    removes the pointer when the run completes. Without --checkpoint the
+    name is always fresh (pointer is None)."""
+    fresh = f"{config.protein}_{time.strftime('%Y%m%d')}/l{config.level}_r{config.run}"
+    if not checkpoint_enabled:
+        return fresh, None
+    pointer = Checkpoint(
+        os.path.join(
+            CHECKPOINT_DIR,
+            f"{config.protein}_l{config.level}_r{config.run}_{config.method}.job"
+        ),
+        serializer="json",
+    )
+    data = pointer.load()
+    if data and data.get("job_name"):
+        logger.info(f"Resuming job {data['job_name']} (from {pointer.path})")
+        return data["job_name"], pointer
+    pointer.save({"job_name": fresh})
+    return fresh, pointer
+
+
 def compute_ratios(bins, current_ratios):
     total = sum(bins)
     if total > 0:
@@ -127,29 +155,14 @@ def find_target_ratio(fda_ratio, current_ratio):
     return target_ratio
 
 
-def count_atoms(smiles):
-    carbon_count = 0.0
-    nitrogen_count = 0.0
-    oxygen_count = 0.0
-    for atom in smiles:
-        if atom == "N":
-            nitrogen_count += 1
-        if atom == "C":
-            carbon_count += 1
-        if atom == "U":
-            oxygen_count += 2
-        if atom == "O":
-            oxygen_count += 1
-        if atom == "M":
-            oxygen_count += 1
-    return carbon_count, nitrogen_count, oxygen_count
-
-
 def update_bins(bins, value):
     for i in range(len(bins)):
         if value < (i + 1) / len(bins):
             bins[i] += 1
-            break
+            return
+    # value >= 1.0 (e.g. more oxygens than carbons) belongs in the last,
+    # open-ended bin instead of being silently dropped.
+    bins[-1] += 1
 
 
 def handle_usr1(run_state, method_module, signum, frame):
@@ -198,13 +211,15 @@ def run_molecule(
             verbose,
             job_name
         )
-    else:
+    elif config.method == "nrpa":
         state = method_module.launch_nrpa(
             config.protein,
             config.level,
             config.timeout,
             job_name
         )
+    else:
+        raise ValueError(f"Unknown method: {config.method!r}")
     if not state.terminal():
         logger.warning(
             "NMCS returned a non-terminal state.\n"
@@ -235,7 +250,7 @@ def run_molecule(
         f"{final_ringcomp_weighted}\n",
         f"{job_name}"
     )
-    carbon_count, nitrogen_count, oxygen_count = count_atoms(state.SMILE)
+    carbon_count, nitrogen_count, oxygen_count = state.atom_counts()
     return (
         final_smile, final_lip, final_kd, final_ringcomp, final_ringcomp_weighted,
         elapsed_time, carbon_count, nitrogen_count, oxygen_count
@@ -260,16 +275,17 @@ def main():
         from dsmc.methods import revNMCS_retrosyn as method_module
     elif config.method == "lazy_nmcs_v3":
         from dsmc.methods import lazy_nmcs_v3 as method_module
-    else:
+    elif config.method == "nrpa":
         from dsmc.methods import nrpa as method_module
+    else:
+        raise ValueError(f"Unknown method: {config.method!r}")
     mol_gen_state = SMILESgen.State.new()
     v = True
     OtoC_bins = [0.0] * NUM_BINS
     NtoC_bins = [0.0] * NUM_BINS
     OtoC_ratio = OtoC_bins.copy()
     NtoC_ratio = NtoC_bins.copy()
-    date_str = time.strftime("%Y%m%d")
-    job_name = f"{config.protein}_{date_str}/l{config.level}_r{config.run}"
+    job_name, job_pointer = resolve_job_name(config, checkpoint_enabled)
     logger.info(
         f"Protein:    {config.protein}\n"
         f"Level:      {config.level}\n"
@@ -291,8 +307,6 @@ def main():
     if run_state.molecule_count > 0:
         OtoC_ratio = compute_ratios(run_state.OtoC_bins, OtoC_ratio)
         NtoC_ratio = compute_ratios(run_state.NtoC_bins, NtoC_ratio)
-    # todo: no cap/abort on repeated failures yet - decide on a policy
-    # once we know what "stuck" looks like for this job
     consecutive_failures = 0
     while run_state.molecule_count < TARGET_MOLECULE_COUNT:
         target_OtoC_ratio = find_target_ratio(FDA_O_TO_C_RATIO, OtoC_ratio)
@@ -303,6 +317,10 @@ def main():
             f"Target O:C ratio: {target_OtoC_ratio}\n"
             f"Target N:C ratio: {target_NtoC_ratio}"
         )
+        # Steer this molecule's Lipinskiness toward the FDA O:C / N:C
+        # distributions (State.lipinskiness() rules 8 and 9).
+        mol_gen_state.target_OtoC_ratio = target_OtoC_ratio
+        mol_gen_state.target_NtoC_ratio = target_NtoC_ratio
         result = run_molecule(
             config,
             method_module,
@@ -314,6 +332,15 @@ def main():
             consecutive_failures += 1
             if consecutive_failures % CONSECUTIVE_FAILURE_WARNING_INTERVAL == 0:
                 logger.warning(f"{consecutive_failures} consecutive molecule failures.")
+            if consecutive_failures >= MAX_CONSECUTIVE_FAILURES:
+                logger.error(
+                    f"Aborting after {consecutive_failures} consecutive molecule "
+                    "failures: this looks like a systematic fault (docking / "
+                    "synthesis / environment), not bad luck."
+                )
+                if run_state.enabled:
+                    run_state.save()
+                sys.exit(1)
             continue
         (
             final_smile, final_lip, final_kd, final_ringcomp, final_ringcomp_weighted,
@@ -342,6 +369,8 @@ def main():
             f"Elapsed time: {elapsed_time:.2f} s"
         )
         v = False
+    if job_pointer is not None:
+        job_pointer.remove()  # run finished: the next start is a new job
     total_runtime = time.perf_counter() - program_start
     logger.info(
         "DrugSynthMC completed\n"
