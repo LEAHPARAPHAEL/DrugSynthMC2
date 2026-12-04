@@ -4,20 +4,20 @@ import os
 import sys
 import time
 
-from dsmc.cli import add_search_args, search_overrides
-from dsmc.config import SearchConfig
-from dsmc.constants import (
+from main.args import add_search_args, search_overrides
+from settings.config import SearchConfig
+from settings.constants import (
     FAILED_DOCKING_SCORE,
     MAX_COMPARISON_CONSECUTIVE_FAILURES,
     SCORE_CACHE_DIR,
     UNSOLVED_SYNTHESIS_SCORE,
 )
-from dsmc.methods.base import make_search
-from dsmc.models import smiles_gen as SMILESgen
-from dsmc.scoring.cache import ScoreCache
-from dsmc.scoring.registry import ScorerContext, make_scorer
-from dsmc.tools.result_writer import writeline
-from dsmc.tools.smiles_utils import get_valid_smiles
+from search.base import make_search
+from game import smiles_gen as SMILESgen
+from scoring.cache import ScoreCache
+from scoring.registry import ScorerContext, make_scorer
+from utils.result_writer import writeline
+from utils.smiles_utils import get_valid_smiles
 
 logger = logging.getLogger(__name__)
 

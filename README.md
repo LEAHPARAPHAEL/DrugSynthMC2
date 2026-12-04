@@ -7,16 +7,16 @@ The code was revised by Rae Khan.
 ## Usage
 
 ```bash
-pip install -e .            # from the repo root; run all commands from the repo root
+pip install -e .            # installs the dependencies only; run every command from the repo root
 # Nested Monte Carlo search, one scorer per level (--level = depth, --level1..N = scorer of single levels):
-python -m dsmc.run_search --protein ar --algorithm nmcs --level 3 \
+python -m main.run_search --protein ar --algorithm nmcs --level 3 \
     --level1 vina --level2 aizynthfinder --level3 lipinski --checkpoint
 # Level 1 defaults to lipinski; an unnamed level uses the scorer of the level below.
 # Scorers: vina, aizynthfinder, askcos, lipinski.
-python -m dsmc.run_search --config configs/lazy_nmcs.yml     # NMCS with lazy pruning (--prune-ratio ...)
-python -m dsmc.run_search --algorithm nrpa --scorer vina     # Nested Rollout Policy Adaptation
-python -m dsmc.run_search --persistent-cache ...                # share scores between processes/runs (score_cache/)
-python -m dsmc.compare_methods --count 5                     # compare the presets in configs/
+python -m main.run_search --config configs/lazy_nmcs.yml     # NMCS with lazy pruning (--prune-ratio ...)
+python -m main.run_search --algorithm nrpa --scorer vina     # Nested Rollout Policy Adaptation
+python -m main.run_search --persistent-cache ...                # share scores between processes/runs (score_cache/)
+python -m main.compare_methods --count 5                     # compare the presets in configs/
 python -m pytest tests                                       # tests (pip install -e .[test])
 ```
 
@@ -29,7 +29,7 @@ Every flag is optional. Precedence: built-in default < `--config` YAML < command
 | Flag | Default | What it does |
 |---|---|---|
 | `--config FILE` | none | YAML file with any of the values below (the presets in `configs/`). Flags on the command line override it. |
-| `--protein NAME` | `ar` | Docking target. Needs `docking/<protein>/<protein>_box.txt` and a receptor PDBQT (see `constants.RECEPTOR_FILES`). |
+| `--protein NAME` | `ar` | Docking target. Needs `data/proteins/<protein>/<protein>_box.txt` and a receptor PDBQT (see `constants.RECEPTOR_FILES`). |
 | `--algorithm {nmcs,nrpa}` | `nmcs` | Search algorithm: nested Monte Carlo search or nested rollout policy adaptation. |
 | `--level N` | 4 | Nesting depth. Higher is much more expensive: a level-N search runs many level-(N-1) searches. For NMCS it also sets how many per-level scorers there are. |
 | `--run N` | `$DSMC_RUN`, else 1 | Run number. It only labels the job (result and checkpoint names), so parallel SLURM array tasks don't collide. It does not seed the random generator. |

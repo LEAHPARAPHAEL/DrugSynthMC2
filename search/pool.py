@@ -14,7 +14,7 @@ import signal
 import time
 from multiprocessing import get_context
 
-from dsmc.scoring.cache import ScoreCache
+from scoring.cache import ScoreCache
 
 _pool = None
 _pool_key = None

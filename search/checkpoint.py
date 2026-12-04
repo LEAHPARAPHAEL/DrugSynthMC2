@@ -19,7 +19,7 @@ try:
 except ImportError:
     np = None
 
-from dsmc.constants import (
+from settings.constants import (
     CHECKPOINT_DIR,
     CHECKPOINT_INTERVAL,
     CHECKPOINT_VERSION,

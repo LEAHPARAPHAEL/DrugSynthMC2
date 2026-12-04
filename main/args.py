@@ -5,12 +5,12 @@ Every flag here defaults to None so SearchConfig.from_sources() can tell
 value", and let a --config YAML file's value win when a flag is omitted.
 
 Example (one scorer per NMCS level):
-    dsmc --algorithm nmcs --level 3 --level1 vina --level2 aizynthfinder --level3 lipinski
+    python -m main.run_search --algorithm nmcs --level 3 --level1 vina --level2 aizynthfinder --level3 lipinski
 """
 
 import argparse
 
-from dsmc.constants import (
+from settings.constants import (
     DEFAULT_RUN,
     DEFAULT_SEARCH_DEPTH,
     MAX_LEVEL_FLAGS,
@@ -20,7 +20,7 @@ from dsmc.constants import (
     SEARCH_ALGORITHMS,
     TIE_BREAKS,
 )
-from dsmc.scoring.registry import SCORER_NAMES
+from scoring.registry import SCORER_NAMES
 
 
 def add_search_args(parser: argparse.ArgumentParser, with_config: bool = True) -> None:

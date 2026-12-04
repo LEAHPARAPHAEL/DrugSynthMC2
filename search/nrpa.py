@@ -11,16 +11,16 @@ import time
 
 import numpy as np
 
-from dsmc.constants import (
+from settings.constants import (
     DEFAULT_WORKERS,
     NRPA_ITERATIONS_PER_LEVEL,
     NRPA_MAX_MOLECULE_CALLS,
     NRPA_POLICY_LENGTH,
 )
-from dsmc.methods import pool
-from dsmc.methods.base import Search, register_search
-from dsmc.models.smiles_gen import State
-from dsmc.scoring.lipinski import INVALID_LIPINSKI_SCORE
+from search import pool
+from search.base import Search, register_search
+from game.smiles_gen import State
+from scoring.lipinski import INVALID_LIPINSKI_SCORE
 
 import random
 

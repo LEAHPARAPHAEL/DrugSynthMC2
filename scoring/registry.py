@@ -4,8 +4,8 @@ plug in a scorer without touching the search code."""
 from dataclasses import dataclass
 from typing import Callable, Dict, Optional
 
-from dsmc.constants import DEFAULT_SEARCH_DEPTH
-from dsmc.scoring.base import Scorer
+from settings.constants import DEFAULT_SEARCH_DEPTH
+from scoring.base import Scorer
 
 # The scorers a user can name on the command line.
 SCORER_NAMES = ("lipinski", "vina", "aizynthfinder", "askcos")
@@ -22,13 +22,13 @@ class ScorerContext:
 
 
 def _make_lipinski(ctx: ScorerContext) -> Scorer:
-    from dsmc.scoring.lipinski import LipinskiScorer
+    from scoring.lipinski import LipinskiScorer
 
     return LipinskiScorer(ctx.o_to_c_target, ctx.n_to_c_target)
 
 
 def _make_vina(ctx: ScorerContext) -> Scorer:
-    from dsmc.scoring.vina import VinaScorer
+    from scoring.vina import VinaScorer
 
     if not ctx.protein:
         raise ValueError("the 'vina' scorer needs a protein")
@@ -36,13 +36,13 @@ def _make_vina(ctx: ScorerContext) -> Scorer:
 
 
 def _make_aizynthfinder(ctx: ScorerContext) -> Scorer:
-    from dsmc.scoring.aizynth import AiZynthScorer
+    from scoring.aizynth import AiZynthScorer
 
     return AiZynthScorer()
 
 
 def _make_askcos(ctx: ScorerContext) -> Scorer:
-    from dsmc.scoring.askcos import AskcosScorer
+    from scoring.askcos import AskcosScorer
 
     return AskcosScorer()
 

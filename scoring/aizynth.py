@@ -6,7 +6,7 @@ call live in this file (there is no separate synthesis module).
 
 import logging
 
-from dsmc.constants import (
+from settings.constants import (
     AIZYNTH_CONFIG_PATH,
     AIZYNTH_ITERATION_LIMIT,
     AIZYNTH_MAX_TRANSFORMS,
@@ -16,7 +16,7 @@ from dsmc.constants import (
     FAILED_SYNTHESIS_SCORE,
     UNSOLVED_SYNTHESIS_SCORE,
 )
-from dsmc.scoring.base import Scorer
+from scoring.base import Scorer
 
 logger = logging.getLogger(__name__)
 

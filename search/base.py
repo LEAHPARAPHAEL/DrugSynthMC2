@@ -3,7 +3,7 @@ resume / run / scoring helpers), the algorithm registry and `playout()`.
 
 A search is an explicit-stack state machine (no recursion), so it can be pickled
 mid-search and resumed after a SLURM kill. One process-wide flag
-(`tools.checkpoint_utils.request_checkpoint`, set by run_search's SIGUSR1
+(`search.checkpoint.request_checkpoint`, set by run_search's SIGUSR1
 handler) asks the running search to checkpoint at its next frame boundary.
 """
 
@@ -12,11 +12,11 @@ import math
 import random
 import time
 
-from dsmc.scoring.cache import ScoreCache
-from dsmc.scoring.registry import make_scorer
-from dsmc.tools.checkpoint_utils import SearchCheckpointMixin
-from dsmc.tools.result_writer import writeline
-from dsmc.tools.sampling import softmax_choice
+from scoring.cache import ScoreCache
+from scoring.registry import make_scorer
+from search.checkpoint import SearchCheckpointMixin
+from utils.result_writer import writeline
+from utils.sampling import softmax_choice
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +33,7 @@ def make_search(config, ctx, job_name, cache=None):
     """Build the search `config.algorithm` names. `ctx` (a ScorerContext) carries
     the protein, Vina depth and O:C / N:C targets the scorers are built with;
     `cache` (a ScoreCache) may be shared by every molecule of a run."""
-    from dsmc.methods import nmcs, nrpa  # noqa: F401  (importing registers them)
+    from search import nmcs, nrpa  # noqa: F401  (importing registers them)
 
     return SEARCHES[config.algorithm](config, ctx, job_name, cache)
 

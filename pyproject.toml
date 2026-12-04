@@ -15,28 +15,17 @@ dependencies = [
     "aizynthfinder==4.4.1",
 ]
 
-[project.scripts]
-dsmc = "dsmc.run_search:main"
-dsmc-compare = "dsmc.compare_methods:main"
-
-# The repo root *is* the `dsmc` package (flat layout), so the checkout folder
-# can have any name. Data folders (configs/, docking/<protein>/, ...) are not
-# packages and are read from the current working directory at run time.
+# The code is NOT installed: the repo root is the import root (top-level packages
+# main, game, search, scoring, settings, utils). Run everything from the repo root
+# with `python -m main.run_search ...` (all data paths are relative to it anyway).
+# `pip install -e .` only installs the dependencies below.
 [tool.setuptools]
-packages = [
-    "dsmc",
-    "dsmc.methods",
-    "dsmc.models",
-    "dsmc.tools",
-    "dsmc.scoring",
-]
-
-[tool.setuptools.package-dir]
-dsmc = "."
+packages = []
 
 [project.optional-dependencies]
 test = ["pytest"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 addopts = "-p no:cacheprovider"

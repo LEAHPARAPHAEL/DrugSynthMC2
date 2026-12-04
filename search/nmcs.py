@@ -24,9 +24,9 @@ import random
 import time
 from typing import Any, List, Optional
 
-from dsmc.constants import DEFAULT_WORKERS
-from dsmc.methods import pool
-from dsmc.methods.base import Search, playout, register_search
+from settings.constants import DEFAULT_WORKERS
+from search import pool
+from search.base import Search, playout, register_search
 
 logger = logging.getLogger(__name__)
 

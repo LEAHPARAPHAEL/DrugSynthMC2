@@ -15,7 +15,7 @@ import dataclasses
 import os
 from typing import Dict, List, Optional
 
-from dsmc.constants import (
+from settings.constants import (
     DEFAULT_RUN,
     DEFAULT_SEARCH_DEPTH,
     DEFAULT_WORKERS,
@@ -24,7 +24,7 @@ from dsmc.constants import (
     SEARCH_ALGORITHMS,
     TIE_BREAKS,
 )
-from dsmc.scoring.registry import SCORER_NAMES
+from scoring.registry import SCORER_NAMES
 
 # The scorer of level 1 when --level1 is not given.
 DEFAULT_LEVEL1_SCORER = "lipinski"

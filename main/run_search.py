@@ -5,9 +5,9 @@ import signal
 import sys
 import time
 
-from dsmc.cli import add_search_args, search_overrides
-from dsmc.config import SearchConfig
-from dsmc.constants import (
+from main.args import add_search_args, search_overrides
+from settings.config import SearchConfig
+from settings.constants import (
     CHECKPOINT_DIR,
     CONSECUTIVE_FAILURE_WARNING_INTERVAL,
     MAX_CONSECUTIVE_FAILURES,
@@ -15,13 +15,13 @@ from dsmc.constants import (
     SCORE_CACHE_DIR,
     TARGET_MOLECULE_COUNT,
 )
-from dsmc.methods.base import make_search
-from dsmc.models import smiles_gen as SMILESgen
-from dsmc.scoring.cache import ScoreCache
-from dsmc.scoring.registry import ScorerContext, make_scorer
-from dsmc.tools import result_writer
-from dsmc.tools.checkpoint_utils import Checkpoint, request_checkpoint
-from dsmc.tools.smiles_utils import get_valid_smiles
+from search.base import make_search
+from game import smiles_gen as SMILESgen
+from scoring.cache import ScoreCache
+from scoring.registry import ScorerContext, make_scorer
+from utils import result_writer
+from search.checkpoint import Checkpoint, request_checkpoint
+from utils.smiles_utils import get_valid_smiles
 
 # todo add source/citation for these target distributions
 # database from drug - from tristan rust
@@ -42,7 +42,7 @@ FDA_N_TO_C_RATIO = [
 logger = logging.getLogger(__name__)
 
 def parse_args():
-    # example: dsmc --protein ar --level 3 --level1 vina --level2 aizynthfinder --level3 lipinski --checkpoint
+    # example: python -m main.run_search --protein ar --level 3 --level1 vina --level2 aizynthfinder --level3 lipinski --checkpoint
     parser = argparse.ArgumentParser(description="DrugSynthMC molecule generation")
     add_search_args(parser)
     parser.add_argument(

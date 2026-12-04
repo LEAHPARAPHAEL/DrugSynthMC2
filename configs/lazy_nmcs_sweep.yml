@@ -1,6 +1,6 @@
 # A lazy-pruning sweep point: prune more aggressively (higher prune_ratio), average
 # two estimate playouts, and use a 3-call sliding mean instead of the cumulative mean.
-# Usage: python -m dsmc.run_search --config configs/lazy_nmcs_sweep.yml
+# Usage: python -m main.run_search --config configs/lazy_nmcs_sweep.yml
 algorithm: nmcs
 level_scorers: {1: aizynthfinder}
 prune_ratio: 0.7

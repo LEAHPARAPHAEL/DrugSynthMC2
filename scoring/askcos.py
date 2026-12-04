@@ -15,7 +15,7 @@ import logging
 import urllib.error
 import urllib.request
 
-from dsmc.constants import (
+from settings.constants import (
     ASKCOS_EXPANSION_TIME,
     ASKCOS_HTTP_MARGIN,
     ASKCOS_MAX_DEPTH,
@@ -25,7 +25,7 @@ from dsmc.constants import (
     FAILED_SYNTHESIS_SCORE,
     UNSOLVED_SYNTHESIS_SCORE,
 )
-from dsmc.scoring.base import Scorer
+from scoring.base import Scorer
 
 logger = logging.getLogger(__name__)
 

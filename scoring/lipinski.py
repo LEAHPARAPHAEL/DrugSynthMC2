@@ -5,8 +5,8 @@ import logging
 from rdkit import Chem
 from rdkit.Chem import Lipinski
 
-from dsmc.constants import NUMBERS
-from dsmc.scoring.base import Scorer
+from settings.constants import NUMBERS
+from scoring.base import Scorer
 
 logger = logging.getLogger(__name__)
 

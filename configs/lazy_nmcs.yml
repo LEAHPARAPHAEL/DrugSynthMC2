@@ -1,7 +1,7 @@
 # NMCS with lazy pruning (the former "lazy_nmcs_v3"): every level judged by
 # retrosynthesis, candidates estimated below mean + (max - mean) * prune_ratio are
 # not searched deeper, Lipinskiness breaks ties, the top frame's result is returned.
-# Usage: python -m dsmc.run_search --config configs/lazy_nmcs.yml
+# Usage: python -m main.run_search --config configs/lazy_nmcs.yml
 protein: ar
 algorithm: nmcs
 level: 4

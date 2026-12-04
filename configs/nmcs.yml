@@ -1,7 +1,7 @@
 # Plain nested Monte Carlo search (the former "revnmcs"): playouts at level 1 are
 # judged by retrosynthesis (levels 1-3), the top level picks by Lipinskiness, and
 # the best molecule seen anywhere is returned (ties broken by the level-1 scorer).
-# Usage: python -m dsmc.run_search --config configs/nmcs.yml
+# Usage: python -m main.run_search --config configs/nmcs.yml
 protein: ar
 algorithm: nmcs
 level: 4

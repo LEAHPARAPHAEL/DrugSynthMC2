@@ -2,7 +2,7 @@
 used by a single module - so nothing needs hunting down across files.
 
 Per-run tunables (protein, search depth, level, method, model, ...) still
-belong in dsmc.config.SearchConfig instead, since those are meant to vary
+belong in settings.config.SearchConfig instead, since those are meant to vary
 per invocation (CLI flag / YAML / env var), not edited here.
 """
 
@@ -19,12 +19,14 @@ TARGET_MOLECULE_COUNT = 1000
 NUM_BINS = 20
 
 # Output/input directory names, relative to wherever a script is run from.
-# RESULT_DIR: per-molecule result CSVs (dsmc.tools.result_writer) and
-# intermediate ligand files (dsmc.scoring.vina). DOCKING_DIR: per-protein
-# receptor/config files docking.py reads (not written by DSMC itself).
+# RESULT_DIR: per-molecule result CSVs (utils.result_writer) and
+# intermediate ligand files (scoring.vina). PROTEINS_DIR: per-protein
+# receptor/config files scoring/vina.py reads (not written by DSMC itself).
+# NGRAM_DB_PATH: n-gram statistics behind the move heuristic (game/smiles_gen.py).
 RESULT_DIR = "result"
-DOCKING_DIR = "docking"
-# Receptor PDBQT filename inside docking/<protein>/<protein>_structures/.
+PROTEINS_DIR = "data/proteins"
+NGRAM_DB_PATH = "data/ngrams/ngram_db_app_inv.json"
+# Receptor PDBQT filename inside data/proteins/<protein>/<protein>_structures/.
 # Proteins not listed here fall back to "<protein>.pdbqt".
 RECEPTOR_FILES = {
     "ar": "ar_ap.pdbqt",
@@ -48,34 +50,34 @@ MAX_LEVEL_FLAGS = 8
 # compare_methods.py: give up on a preset after this many failed molecules in a row.
 MAX_COMPARISON_CONSECUTIVE_FAILURES = 50
 
-# NRPA search depth/budget (dsmc.methods.nrpa).
+# NRPA search depth/budget (search.nrpa).
 NRPA_ITERATIONS_PER_LEVEL = 100
 NRPA_MAX_MOLECULE_CALLS = 80000
 NRPA_POLICY_LENGTH = 16  # one weight per MoveType code
 
-# Checkpoint payload format (dsmc.tools.checkpoint_utils.SearchCheckpointMixin).
+# Checkpoint payload format (search.checkpoint.SearchCheckpointMixin).
 CHECKPOINT_VERSION = 2  # bump if a checkpoint payload's shape changes incompatibly
 CHECKPOINT_INTERVAL = int(os.environ.get("DSMC_CHECKPOINT_INTERVAL", "900"))
 
 # Default Vina-GPU search depth (SearchConfig.search_depth / --search-depth).
 DEFAULT_SEARCH_DEPTH = 16
 
-# Same reasoning for the run number (dsmc.config.SearchConfig.run), read
+# Same reasoning for the run number (settings.config.SearchConfig.run), read
 # directly by cli.py's --run help text too.
 RUN_ENV_VAR = "DSMC_RUN"
 DEFAULT_RUN = 1
 
-# Default of --workers: the size of the shared worker pool (dsmc.methods.pool)
+# Default of --workers: the size of the shared worker pool (search.pool)
 # that evaluates level-1 candidates (random playout + score) in parallel, where
 # almost all docking / synthesis calls happen, and runs the opt-in variants
 # (--pool-estimates, --parallel-level, --nrpa-batch). 1 = no pool.
 DEFAULT_WORKERS = os.cpu_count() or 1
 
 # Directory of the persistent score cache (--persistent-cache): JSONL shards, one
-# per process, so any shared filesystem works (dsmc.scoring.cache).
+# per process, so any shared filesystem works (scoring.cache).
 SCORE_CACHE_DIR = os.environ.get("DSMC_SCORE_CACHE_DIR", "score_cache")
 
-# Vina / Vina-GPU docking (dsmc.scoring.vina).
+# Vina / Vina-GPU docking (scoring.vina).
 VINA_GPU_BIN = os.environ.get(
     "DSMC_VINA_GPU_BIN",
     "/scratch/prj/rcmb_drugsynthmc/DrugSynthMC2/"
@@ -96,7 +98,7 @@ FAILED_DOCKING_SCORE = 1000.0
 FAILED_SYNTHESIS_SCORE = 1000.0
 UNSOLVED_SYNTHESIS_SCORE = 1.0
 
-# Move-generation algorithm defaults (dsmc.models.smiles_gen.State).
+# Move-generation algorithm defaults (game.smiles_gen.State).
 # NGRAM_LEN/PRUNING_MOVE_TR/MIN_RING_LEN/MAX_RING_LEN are
 # class-attribute defaults State can still override; today it doesn't, so
 # these are the effective values.
@@ -120,7 +122,7 @@ ATOM_COVALENCE = {
     'C': 3, 'N': 2, 'O': 1, 'F': 0, 'S': 1, 'U': 1, 'M': 1, 'L': 0, 'W': 0,
 }
 
-# AiZynthFinder synthesis-feasibility check (dsmc.scoring.aizynth).
+# AiZynthFinder synthesis-feasibility check (scoring.aizynth).
 # Default config path matches configs/aizynth_config.yml, whose
 # expansion/filter/stock entries point at ../aizynth_data/ - AiZynthFinder
 # resolves those paths relative to the config file's own directory, not
@@ -133,7 +135,7 @@ AIZYNTH_ITERATION_LIMIT = int(os.environ.get("DSMC_AIZYNTH_ITERATION_LIMIT", "25
 AIZYNTH_MAX_TRANSFORMS = int(os.environ.get("DSMC_AIZYNTH_MAX_TRANSFORMS", "3"))
 AIZYNTH_TIME_LIMIT = float(os.environ.get("DSMC_AIZYNTH_TIME_LIMIT", "10"))
 
-# ASKCOS v2 retrosynthesis server (dsmc.scoring.askcos): a self-hosted deployment
+# ASKCOS v2 retrosynthesis server (scoring.askcos): a self-hosted deployment
 # reached over HTTP. Defaults follow the example script examples/mcts_query.py of
 # askcos2_core (template_relevance / "reaxys" templates, depth 6, 500 iterations),
 # except the time budget per molecule, which is the main cost knob.

@@ -7,12 +7,13 @@ from dataclasses import dataclass, field
 from enum import IntEnum
 from typing import Optional
 
-from dsmc.constants import (
+from settings.constants import (
     ATOM_COVALENCE,
     ATOMS,
     LEGAL_BONDS,
     MAX_RING_LEN,
     MIN_RING_LEN,
+    NGRAM_DB_PATH,
     NGRAM_LEN,
     NGRAM_UNOBSERVED_MOVE_LOG_SCORE,
     NUMBERS,
@@ -26,9 +27,7 @@ logger = logging.getLogger(__name__)
 # Cl -> L
 # C(F)(F)(F) -> W
 
-ngrams_path = "ngrams/ngram_db_app_inv.json"
-
-with open(ngrams_path, 'r') as f:
+with open(NGRAM_DB_PATH, 'r') as f:
     ngrams = json.load(f)
 
 

@@ -1,6 +1,6 @@
 # Deeper Vina-GPU search + deeper NMCS level, for comparing search-quality
 # vs. wall-clock-time against configs/default.yml.
-# Usage: python -m dsmc.run_search --config configs/deep_search.yml
+# Usage: python -m main.run_search --config configs/deep_search.yml
 protein: ar
 level: 6
 search_depth: 32

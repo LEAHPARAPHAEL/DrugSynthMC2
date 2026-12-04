@@ -9,7 +9,7 @@ import atexit
 import logging
 import os
 
-from dsmc.constants import RESULT_DIR
+from settings.constants import RESULT_DIR
 
 logger = logging.getLogger(__name__)
 

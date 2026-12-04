@@ -1,5 +1,5 @@
 # Nested Rollout Policy Adaptation, optimising Vina docking (Lipinskiness breaks ties).
-# Usage: python -m dsmc.run_search --config configs/nrpa.yml
+# Usage: python -m main.run_search --config configs/nrpa.yml
 protein: ar
 algorithm: nrpa
 level: 4

@@ -3,7 +3,7 @@
 Self-contained, like the other scorers: the whole docking pipeline (ligand preparation
 with scrub.py + obabel, Vina-GPU with CPU Vina fallback, output parsing) lives in this
 file. The per-protein inputs (box + receptor files) are plain data under
-`constants.DOCKING_DIR` (`docking/<protein>/`).
+`constants.PROTEINS_DIR` (`data/proteins/<protein>/`).
 """
 
 import hashlib
@@ -13,9 +13,9 @@ import subprocess
 import time
 import uuid
 
-from dsmc.constants import (
+from settings.constants import (
     DEFAULT_SEARCH_DEPTH,
-    DOCKING_DIR,
+    PROTEINS_DIR,
     FAILED_DOCKING_SCORE,
     RECEPTOR_FILES,
     RESULT_DIR,
@@ -24,7 +24,7 @@ from dsmc.constants import (
     VINA_OPENCL_BINARY_PATH as OPENCL_BINARY_PATH,
     VINA_TIMEOUT,
 )
-from dsmc.scoring.base import Scorer
+from scoring.base import Scorer
 
 logger = logging.getLogger(__name__)
 
@@ -297,7 +297,7 @@ def dock_ligand(protein, ligand_pdbqt_path, config_file, search_depth):
     log_path = f"{RESULT_DIR}/{protein}_pdbqt/last_docking_{os.getpid()}.txt"
 
     protein_file = os.path.join(
-        f"{DOCKING_DIR}/{protein}/{protein}_structures",
+        f"{PROTEINS_DIR}/{protein}/{protein}_structures",
         RECEPTOR_FILES.get(protein, f"{protein}.pdbqt"),
     )
 
@@ -335,7 +335,7 @@ def docking_score(protein, smile_string, search_depth):
     """Docking affinity (kcal/mol, lower = better) of a molecule, or
     FAILED_DOCKING_SCORE. `search_depth` is the Vina-GPU search depth."""
 
-    config_file = f"{DOCKING_DIR}/{protein}/{protein}_box.txt"
+    config_file = f"{PROTEINS_DIR}/{protein}/{protein}_box.txt"
 
     ligand_pdbqt_path, ligand_sdf_path = ligand_paths(protein, smile_string)
 
@@ -401,7 +401,7 @@ class VinaScorer(Scorer):
         Computed once per scorer."""
         if self._inputs_digest is None:
             digest = hashlib.sha1()
-            base = f"{DOCKING_DIR}/{self.protein}"
+            base = f"{PROTEINS_DIR}/{self.protein}"
             receptor = RECEPTOR_FILES.get(self.protein, f"{self.protein}.pdbqt")
             for path in (f"{base}/{self.protein}_box.txt", f"{base}/{self.protein}_structures/{receptor}"):
                 try:
