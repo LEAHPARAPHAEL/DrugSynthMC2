@@ -1,9 +1,10 @@
 """Shared save/load file mechanics for DSMC's checkpoints.
 
-Each checkpoint consumer (NMCS search state, outer-run molecule
-counters) keeps its own data shape, serializer, and logging; this
-only centralizes what was duplicated between them: atomic writes,
-the version stamp/check, and "no checkpoint file yet" handling.
+Each checkpoint consumer (search state, outer-run molecule counters) keeps
+its own data shape, serializer, and logging; this only centralizes atomic
+writes, the version stamp/check, "no checkpoint file yet" handling, and the
+one process-wide "a checkpoint was requested" flag (set from the SIGUSR1
+handler in run_search, consumed by whichever search is running).
 """
 
 import json
@@ -18,9 +19,31 @@ try:
 except ImportError:
     np = None
 
-from dsmc.constants import CHECKPOINT_DIR, CHECKPOINT_VERSION, NMCS_CHECKPOINT_DIR_ENV_VAR
+from dsmc.constants import (
+    CHECKPOINT_DIR,
+    CHECKPOINT_INTERVAL,
+    CHECKPOINT_VERSION,
+    NMCS_CHECKPOINT_DIR_ENV_VAR,
+)
 
 logger = logging.getLogger(__name__)
+
+_checkpoint_requested = False
+
+
+def request_checkpoint():
+    """Ask the running search to save a checkpoint at its next safe point.
+    Only sets a flag, so it is safe to call from a signal handler."""
+    global _checkpoint_requested
+    _checkpoint_requested = True
+
+
+def consume_checkpoint_request() -> bool:
+    """True once per request (and clears it)."""
+    global _checkpoint_requested
+    requested = _checkpoint_requested
+    _checkpoint_requested = False
+    return requested
 
 
 class Checkpoint:
@@ -79,29 +102,15 @@ class Checkpoint:
 
 
 class SearchCheckpointMixin:
-    """Shared save/load/refresh logic for the NMCS-family search algorithms
-    (revNMCS, LazyNMCSv3, NRPA), whose stack-based resumable searches all
-    checkpoint the same way and only disagree on *what extra state* goes
-    in the payload.
+    """Shared save/load/refresh logic for the searches (NMCS, NRPA): stack-based
+    resumable searches that checkpoint the same way and only differ in the
+    algorithm-specific payload.
 
-    A subclass must:
-      - call self._init_checkpoint_state() from __init__
-      - set self.registerName and self.start_time itself (unchanged)
-      - set class attributes _checkpoint_suffix (filename suffix, e.g.
-        "nmcs_checkpoint") and _checkpoint_log_label (e.g. "NMCS")
-      - implement _checkpoint_extra_fields(stack, *args) -> dict and
-        _restore_extra_fields(data) -> None for its own algorithm-specific
-        state (best-score-so-far, pruning stats, etc.)
-      - optionally override _checkpoint_extra_log_lines(stack) -> list[str]
-        to add lines to the "checkpoint saved" log message
-
-    _checkpoint_if_needed() itself is NOT provided here: each algorithm
-    module signals a pending checkpoint via its own module-level
-    `_checkpoint_requested` flag (set by that module's request_checkpoint(),
-    which run_search.py calls on the imported method module from a signal
-    handler that has no handle to the live search instance). That flag has
-    to stay module-scoped, so the few lines that check/clear it are left in
-    each method module rather than forced in here.
+    A subclass must set `job_name`, `start_time`, the class attributes
+    `_checkpoint_suffix` (filename suffix) and `_checkpoint_log_label`, call
+    `_init_checkpoint_state()` from __init__, and implement
+    `_checkpoint_payload() -> dict` (its own state besides the stack),
+    `_restore_payload(data)` and optionally `_checkpoint_log_lines(stack)`.
     """
 
     _checkpoint_suffix = "checkpoint"
@@ -115,10 +124,10 @@ class SearchCheckpointMixin:
     def _get_checkpoint(self):
         if self._checkpoint is None:
             checkpoint_dir = os.environ.get(NMCS_CHECKPOINT_DIR_ENV_VAR, CHECKPOINT_DIR)
-            # registerName is "<protein>_<date>/l<level>_r<run>[...]": keep every
-            # part (flattening the "/") so different proteins/dates/methods
-            # running from the same directory never share a checkpoint file.
-            base = self.registerName.replace("/", "_").replace(os.sep, "_")
+            # job_name is "<protein>_<date>/l<level>_r<run>_<algorithm>": keep
+            # every part (flattening the "/") so different proteins / dates /
+            # algorithms running from the same directory never share a file.
+            base = self.job_name.replace("/", "_").replace(os.sep, "_")
             path = os.path.join(checkpoint_dir, f"{base}_{self._checkpoint_suffix}.pkl")
             self._checkpoint = Checkpoint(path, version=CHECKPOINT_VERSION, serializer="pickle")
         return self._checkpoint
@@ -127,15 +136,30 @@ class SearchCheckpointMixin:
     def checkpoint_path(self):
         return self._get_checkpoint().path
 
-    def _checkpoint_extra_log_lines(self, stack):
+    def _checkpoint_payload(self):
+        return {}
+
+    def _restore_payload(self, data):
+        pass
+
+    def _checkpoint_log_lines(self, stack):
         return []
 
-    def save_checkpoint(self, stack, *args):
+    def _checkpoint_if_needed(self, stack):
+        """Call at every safe boundary: saves when SIGUSR1 asked for it, then
+        keeps refreshing every CHECKPOINT_INTERVAL seconds until the job ends."""
+        if consume_checkpoint_request():
+            logger.info(f"{self._checkpoint_log_label} checkpoint request received\nSaving active search...")
+            self.checkpoint_active = True
+            self.save_checkpoint(stack)
+        elif self.checkpoint_active and time.time() - self.last_checkpoint_time >= CHECKPOINT_INTERVAL:
+            self.save_checkpoint(stack)
 
+    def save_checkpoint(self, stack):
         checkpoint = self._get_checkpoint()
         elapsed = time.time() - self.start_time
         data = {
-            "register_name": self.registerName,
+            "job_name": self.job_name,
             "stack": stack,
             # Preserve total elapsed time across chained jobs
             "elapsed": elapsed,
@@ -144,7 +168,7 @@ class SearchCheckpointMixin:
             "numpy_random_state": np.random.get_state() if np is not None else None,
             "saved_at": time.time(),
         }
-        data.update(self._checkpoint_extra_fields(stack, *args))
+        data.update(self._checkpoint_payload())
         checkpoint.save(data)
         self.last_checkpoint_time = time.time()
         log_lines = [
@@ -153,28 +177,23 @@ class SearchCheckpointMixin:
             f"Elapsed search time: {elapsed:.1f} s",
             f"Active stack depth: {len(stack)}",
         ]
-        log_lines.extend(self._checkpoint_extra_log_lines(stack))
+        log_lines.extend(self._checkpoint_log_lines(stack))
         logger.info("\n".join(log_lines))
 
     def load_checkpoint(self):
-
         checkpoint = self._get_checkpoint()
         data = checkpoint.load()
         if data is None:
             return None
-        logger.info(
-            f"{self._checkpoint_log_label} checkpoint found\n"
-            f"Loading: {checkpoint.path}"
-        )
-        if data.get("register_name") != self.registerName:
+        logger.info(f"{self._checkpoint_log_label} checkpoint found\nLoading: {checkpoint.path}")
+        if data.get("job_name") != self.job_name:
             raise RuntimeError(
-                "Checkpoint register name does not match "
-                f"current run.\n"
-                f"Checkpoint: {data.get('register_name')}\n"
-                f"Current:    {self.registerName}"
+                "Checkpoint job name does not match current run.\n"
+                f"Checkpoint: {data.get('job_name')}\n"
+                f"Current:    {self.job_name}"
             )
         elapsed = data.get("elapsed", 0.0)
-        self._restore_extra_fields(data)
+        self._restore_payload(data)
         # Continue elapsed time rather than restarting from zero.
         self.start_time = time.time() - elapsed
         if data.get("python_random_state") is not None:

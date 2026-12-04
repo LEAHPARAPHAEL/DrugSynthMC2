@@ -1,19 +1,47 @@
-from pathlib import Path
+"""Append-only result/trace files: result/<name>.csv.
+
+One line-buffered handle per file stays open for the life of the process (opening
+the file for every line used to dominate the tracing of a search). Appending with
+O_APPEND semantics keeps lines from several processes from interleaving.
+"""
+
+import atexit
 import logging
+import os
 
 from dsmc.constants import RESULT_DIR
 
 logger = logging.getLogger(__name__)
 
-def writeline(line:str, name:str):
+_handles = {}
+
+
+def writeline(line: str, name: str):
+    """Append `line` (should end with a newline) to result/<name>.csv."""
     if not name:
         return
-    file_path = Path(RESULT_DIR)/f"{name}.csv"
+    path = os.path.abspath(os.path.join(RESULT_DIR, f"{name}.csv"))
     try:
-        file_path.parent.mkdir(parents=True, exist_ok=True)
-        # "a" creates the file when missing; the old exists()-then-"w" dance
-        # let two processes creating the same file truncate each other.
-        with file_path.open("a") as file:
-            file.write(line)
-    except (OSError, IOError):
+        handle = _handles.get(path)
+        if handle is None or handle.closed:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            # "a" creates the file when missing (no exists()-then-"w" race);
+            # buffering=1 flushes after every newline, so a killed job loses nothing.
+            handle = _handles[path] = open(path, "a", buffering=1)
+        handle.write(line)
+    except OSError:
         logger.exception("Error writing to file")
+
+
+def close_all():
+    """Close every open result file (also runs at exit; tests call it before
+    deleting result/)."""
+    for handle in _handles.values():
+        try:
+            handle.close()
+        except OSError:
+            pass
+    _handles.clear()
+
+
+atexit.register(close_all)

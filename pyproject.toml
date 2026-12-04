@@ -28,9 +28,15 @@ packages = [
     "dsmc.methods",
     "dsmc.models",
     "dsmc.tools",
-    "dsmc.docking",
-    "dsmc.synthesis",
+    "dsmc.scoring",
 ]
 
 [tool.setuptools.package-dir]
 dsmc = "."
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"

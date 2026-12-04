@@ -5,7 +5,7 @@ import random
 logger = logging.getLogger(__name__)
 
 
-def softmaxChoice(l, rng=random):
+def softmax_choice(l, rng=random):
     r = rng.random()
     # Shifting by the max leaves the distribution unchanged but keeps exp()
     # from underflowing every weight to 0 (-> ZeroDivisionError) when all
@@ -21,5 +21,5 @@ def softmaxChoice(l, rng=random):
             return i
 
     # if no i was returned, move is the last
-    logger.warning(f"softmaxChoice fell through to fallback index: {r=} {total=} {cumulative_prob=} values={l}")
+    logger.warning(f"softmax_choice fell through to fallback index: {r=} {total=} {cumulative_prob=} values={l}")
     return len(l) - 1

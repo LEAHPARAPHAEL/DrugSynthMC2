@@ -2,3 +2,9 @@ CLAUDE.md
 *CLAUDE.md
 *.egg-info/
 build/
+__pycache__/
+*.pyc
+score_cache/
+# local development only (never committed)
+tests/
+.venv/

@@ -1,25 +1,26 @@
 import argparse
-import signal
-import time
-import os
-import copy
-import math
 import logging
+import os
+import signal
 import sys
+import time
 
-from dsmc.cli import add_search_args
+from dsmc.cli import add_search_args, search_overrides
 from dsmc.config import SearchConfig
 from dsmc.constants import (
     CHECKPOINT_DIR,
     CONSECUTIVE_FAILURE_WARNING_INTERVAL,
     MAX_CONSECUTIVE_FAILURES,
     NUM_BINS,
-    SEARCH_DEPTH_ENV_VAR,
+    SCORE_CACHE_DIR,
     TARGET_MOLECULE_COUNT,
 )
+from dsmc.methods.base import make_search
 from dsmc.models import smiles_gen as SMILESgen
+from dsmc.scoring.cache import ScoreCache
+from dsmc.scoring.registry import ScorerContext, make_scorer
 from dsmc.tools import result_writer
-from dsmc.tools.checkpoint_utils import Checkpoint
+from dsmc.tools.checkpoint_utils import Checkpoint, request_checkpoint
 from dsmc.tools.smiles_utils import get_valid_smiles
 
 # todo add source/citation for these target distributions
@@ -41,8 +42,8 @@ FDA_N_TO_C_RATIO = [
 logger = logging.getLogger(__name__)
 
 def parse_args():
-    # example: dsmc --protein ar --level 4 --run 2 --checkpoint
-    parser = argparse.ArgumentParser(description="DrugSynthMC checkpoint run")
+    # example: dsmc --protein ar --level 3 --level1 vina --level2 aizynthfinder --level3 lipinski --checkpoint
+    parser = argparse.ArgumentParser(description="DrugSynthMC molecule generation")
     add_search_args(parser)
     parser.add_argument(
         "--checkpoint",
@@ -53,22 +54,7 @@ def parse_args():
 
 
 def build_config(args) -> SearchConfig:
-    return SearchConfig.from_sources(
-        yaml_path=args.config,
-        cli_overrides={
-            "protein": args.protein,
-            "level": args.level,
-            "run": args.run,
-            "method": args.method,
-            "search_depth": args.search_depth,
-            "heuristic_w": args.heuristic_w,
-            "timeout": args.timeout,
-            "r": args.r,
-            "p": args.p,
-            "p_budget": args.p_budget,
-            "sliding": args.sliding,
-        },
-    )
+    return SearchConfig.from_sources(yaml_path=args.config, cli_overrides=search_overrides(args))
 
 
 class RunState:
@@ -119,13 +105,13 @@ def resolve_job_name(config, checkpoint_enabled):
     job name in a small pointer file and every restart reuses it; main()
     removes the pointer when the run completes. Without --checkpoint the
     name is always fresh (pointer is None)."""
-    fresh = f"{config.protein}_{time.strftime('%Y%m%d')}/l{config.level}_r{config.run}"
+    fresh = f"{config.protein}_{time.strftime('%Y%m%d')}/l{config.level}_r{config.run}_{config.algorithm}"
     if not checkpoint_enabled:
         return fresh, None
     pointer = Checkpoint(
         os.path.join(
             CHECKPOINT_DIR,
-            f"{config.protein}_l{config.level}_r{config.run}_{config.method}.job"
+            f"{config.protein}_l{config.level}_r{config.run}_{config.algorithm}.job"
         ),
         serializer="json",
     )
@@ -165,64 +151,36 @@ def update_bins(bins, value):
     bins[-1] += 1
 
 
-def handle_usr1(run_state, method_module, signum, frame):
-
-    logger.info(
-        "USR1 received from Slurm\n"
-        "Saving checkpoint..."
-    )
-    method_module.request_checkpoint()
-    if run_state.enabled:
-        run_state.save()
-    else:
-        logger.info("Checkpointing disabled - nothing to save.")
-    logger.info("Checkpoint completed")
+def handle_usr1(signum, frame):
+    """SLURM warns the job is about to be killed. Only sets a flag: the running
+    search saves its own checkpoint at its next frame boundary, and RunState is
+    already saved after every completed molecule (no file I/O or logging in a
+    signal handler)."""
+    request_checkpoint()
 
 
 def run_molecule(
     config,
-    method_module,
     mol_gen_state,
     job_name,
-    verbose,
+    o_to_c_target=None,
+    n_to_c_target=None,
+    cache=None,
 ):
-    target_state = copy.deepcopy(mol_gen_state)
+    """Search for one molecule, then score the result. Returns None (molecule not
+    counted) or (smiles, lipinski, docking, elapsed, carbon, nitrogen, oxygen)."""
+    ctx = ScorerContext(
+        protein=config.protein,
+        search_depth=config.search_depth,
+        o_to_c_target=o_to_c_target,
+        n_to_c_target=n_to_c_target,
+    )
+    cache = cache if cache is not None else ScoreCache()
     molecule_start = time.time()
-    if config.method == "revnmcs":
-        state = method_module.launch_nmcs(
-            config.protein,
-            target_state,
-            level=config.level,
-            heuristic_w=config.heuristic_w,
-            verbose=verbose,
-            timeout=config.timeout,
-            register_name=job_name
-        )
-    elif config.method == "lazy_nmcs_v3":
-        state = method_module.launch_lazy_nmcs_v3(
-            target_state,
-            config.level,
-            config.r,
-            config.p,
-            config.p_budget,
-            config.heuristic_w,
-            config.timeout,
-            config.sliding,
-            verbose,
-            job_name
-        )
-    elif config.method == "nrpa":
-        state = method_module.launch_nrpa(
-            config.protein,
-            config.level,
-            config.timeout,
-            job_name
-        )
-    else:
-        raise ValueError(f"Unknown method: {config.method!r}")
+    state = make_search(config, ctx, job_name, cache).run(mol_gen_state.clone())
     if not state.terminal():
         logger.warning(
-            "NMCS returned a non-terminal state.\n"
+            "The search returned a non-terminal state.\n"
             "This molecule will not be counted."
         )
         return None
@@ -231,30 +189,19 @@ def run_molecule(
     if final_smile is None:
         logger.warning("terminal state is not RDKit-valid and will not be counted.")
         return None
-    final_lip = state.lipinskiness()
-    # Ring-composition scoring was a chembl_ring-only feature; kept as
-    # output columns for format compatibility, always 0.0 now.
-    final_ringcomp = 0.0
-    final_ringcomp_weighted = 0.0
-    final_kd = state.kd_score(config.protein)
-    if not isinstance(final_kd, (int, float)) or not math.isfinite(final_kd):
-        logger.warning("terminal molecule has no finite docking score and will not be counted.")
+    final_lip = make_scorer("lipinski", ctx).score(state)
+    vina = make_scorer("vina", ctx)
+    final_kd = cache.score(vina, state)
+    if not isinstance(final_kd, (int, float)) or vina.is_failure(final_kd):
+        logger.warning("final docking failed (no finite docking score); the molecule will not be counted.")
         return None
     elapsed_time = time.time() - molecule_start
     result_writer.writeline(
-        f"{elapsed_time} "
-        f"{final_smile} "
-        f"{final_lip} "
-        f"{final_kd} "
-        f"{final_ringcomp} "
-        f"{final_ringcomp_weighted}\n",
+        f"{elapsed_time} {final_smile} {final_lip} {final_kd}\n",
         f"{job_name}"
     )
     carbon_count, nitrogen_count, oxygen_count = state.atom_counts()
-    return (
-        final_smile, final_lip, final_kd, final_ringcomp, final_ringcomp_weighted,
-        elapsed_time, carbon_count, nitrogen_count, oxygen_count
-    )
+    return final_smile, final_lip, final_kd, elapsed_time, carbon_count, nitrogen_count, oxygen_count
 
 
 def main():
@@ -269,41 +216,23 @@ def main():
     args = parse_args()
     config = build_config(args)
     checkpoint_enabled = args.checkpoint
-    # Must happen before any docking call; docking.py reads this at call time.
-    os.environ[SEARCH_DEPTH_ENV_VAR] = str(config.search_depth)
-    if config.method == "revnmcs":
-        from dsmc.methods import revNMCS_retrosyn as method_module
-    elif config.method == "lazy_nmcs_v3":
-        from dsmc.methods import lazy_nmcs_v3 as method_module
-    elif config.method == "nrpa":
-        from dsmc.methods import nrpa as method_module
-    else:
-        raise ValueError(f"Unknown method: {config.method!r}")
     mol_gen_state = SMILESgen.State.new()
-    v = True
     OtoC_bins = [0.0] * NUM_BINS
     NtoC_bins = [0.0] * NUM_BINS
     OtoC_ratio = OtoC_bins.copy()
     NtoC_ratio = NtoC_bins.copy()
     job_name, job_pointer = resolve_job_name(config, checkpoint_enabled)
     logger.info(
-        f"Protein:    {config.protein}\n"
-        f"Level:      {config.level}\n"
-        f"Run:        {config.run}\n"
-        f"Method:     {config.method}\n"
+        f"{config.describe()}\n"
         f"Job:        {job_name}\n"
         f"Checkpoint: {'on' if checkpoint_enabled else 'off (starting from scratch)'}"
     )
     run_state = RunState(job_name, OtoC_bins, NtoC_bins, checkpoint_enabled)
     if checkpoint_enabled:
         run_state.load()
-    # handle_usr1 takes run_state/method_module explicitly rather than
-    # closing over them, so the dependency is visible at the registration
-    # call below.
-    signal.signal(
-        signal.SIGUSR1,
-        lambda signum, frame: handle_usr1(run_state, method_module, signum, frame)
-    )
+    signal.signal(signal.SIGUSR1, handle_usr1)
+    # shared by every molecule of this run (and, with --persistent-cache, by other processes / runs)
+    cache = ScoreCache(SCORE_CACHE_DIR if config.persistent_cache else None)
     if run_state.molecule_count > 0:
         OtoC_ratio = compute_ratios(run_state.OtoC_bins, OtoC_ratio)
         NtoC_ratio = compute_ratios(run_state.NtoC_bins, NtoC_ratio)
@@ -318,15 +247,14 @@ def main():
             f"Target N:C ratio: {target_NtoC_ratio}"
         )
         # Steer this molecule's Lipinskiness toward the FDA O:C / N:C
-        # distributions (State.lipinskiness() rules 8 and 9).
-        mol_gen_state.target_OtoC_ratio = target_OtoC_ratio
-        mol_gen_state.target_NtoC_ratio = target_NtoC_ratio
+        # distributions (the LipinskiScorer's ratio terms).
         result = run_molecule(
             config,
-            method_module,
             mol_gen_state,
             job_name,
-            v,
+            o_to_c_target=target_OtoC_ratio,
+            n_to_c_target=target_NtoC_ratio,
+            cache=cache,
         )
         if result is None:
             consecutive_failures += 1
@@ -342,10 +270,7 @@ def main():
                     run_state.save()
                 sys.exit(1)
             continue
-        (
-            final_smile, final_lip, final_kd, final_ringcomp, final_ringcomp_weighted,
-            elapsed_time, carbon_count, nitrogen_count, oxygen_count
-        ) = result
+        final_smile, final_lip, final_kd, elapsed_time, carbon_count, nitrogen_count, oxygen_count = result
         if carbon_count > 0:
             OtoC_value = oxygen_count / carbon_count
             NtoC_value = nitrogen_count / carbon_count
@@ -364,11 +289,9 @@ def main():
             f"SMILES: {final_smile}\n"
             f"Lipinskiness: {final_lip}\n"
             f"Docking score: {final_kd}\n"
-            f"Ring composition score: {final_ringcomp}\n"
-            f"Weighted ring composition: {final_ringcomp_weighted}\n"
-            f"Elapsed time: {elapsed_time:.2f} s"
+            f"Elapsed time: {elapsed_time:.2f} s\n"
+            f"Score cache: {cache.stats()}"
         )
-        v = False
     if job_pointer is not None:
         job_pointer.remove()  # run finished: the next start is a new job
     total_runtime = time.perf_counter() - program_start

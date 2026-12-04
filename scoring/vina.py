@@ -1,7 +1,17 @@
+"""AutoDock Vina / Vina-GPU docking affinity (kcal/mol, lower = better).
+
+Self-contained, like the other scorers: the whole docking pipeline (ligand preparation
+with scrub.py + obabel, Vina-GPU with CPU Vina fallback, output parsing) lives in this
+file. The per-protein inputs (box + receptor files) are plain data under
+`constants.DOCKING_DIR` (`docking/<protein>/`).
+"""
+
+import hashlib
 import logging
 import os
 import subprocess
 import time
+import uuid
 
 from dsmc.constants import (
     DEFAULT_SEARCH_DEPTH,
@@ -9,32 +19,33 @@ from dsmc.constants import (
     FAILED_DOCKING_SCORE,
     RECEPTOR_FILES,
     RESULT_DIR,
-    SEARCH_DEPTH_ENV_VAR,
     VINA_GPU_BIN as VINA_GPU,
     VINA_GPU_THREADS,
     VINA_OPENCL_BINARY_PATH as OPENCL_BINARY_PATH,
     VINA_TIMEOUT,
 )
+from dsmc.scoring.base import Scorer
 
 logger = logging.getLogger(__name__)
 
-# Per-process memoization of docking_score() by (protein, smiles, num_files).
-# NMCS/lazy-NMCS/NRPA routinely re-evaluate the same candidate molecule
-# across sibling playouts, and each miss costs ligand prep (scrub.py +
-# obabel subprocesses) plus a full Vina/Vina-GPU run, so a repeat lookup is
-# worth skipping entirely. Only successful affinities are cached;
-# FAILED_DOCKING_SCORE is not, so a transient failure (GPU crash, timeout)
-# can still succeed on a later retry instead of being poisoned forever.
-_score_cache = {}
 
-def prepare_ligand(protein, smile_string):
+def ligand_paths(protein, smile_string):
+    """(pdbqt path, sdf path) of the temporary ligand files of ONE docking call.
+
+    The names are unique per call (SMILES digest + pid + random suffix), so
+    concurrent docking of the same molecule, in one process or several, never
+    shares files; they also stay short for very long SMILES."""
+    directory = f"{RESULT_DIR}/{protein}_pdbqt"
+    digest = hashlib.sha1(smile_string.encode()).hexdigest()[:12]
+    stem = f"{directory}/lig_{digest}_{os.getpid()}_{uuid.uuid4().hex[:8]}"
+    return f"{stem}.pdbqt", f"{stem}.sdf"
+
+
+def prepare_ligand(protein, smile_string, pdbqt_path, ligand_sdf_path):
+    """SMILES -> SDF (scrub.py) -> PDBQT (obabel) at the given paths."""
     logger.info("start preparing ligand")
 
-    pdbqt_dir = f"{RESULT_DIR}/{protein}_pdbqt"
-    os.makedirs(pdbqt_dir, exist_ok=True)
-
-    pdbqt_path = f"{RESULT_DIR}/{protein}_pdbqt/{smile_string}.pdbqt"
-    ligand_sdf_path = f"{RESULT_DIR}/{protein}_pdbqt/{smile_string}.sdf"
+    os.makedirs(f"{RESULT_DIR}/{protein}_pdbqt", exist_ok=True)
 
     # Generate SDF
     try:
@@ -150,7 +161,7 @@ def parse_affinity_values_from_table(table_text):
     return affinities
 
 
-def _run_docking_subprocess(command, engine_label, stop_prefix, protein, cluster_index, ligand_pdbqt_path):
+def _run_docking_subprocess(command, engine_label, stop_prefix, protein, ligand_pdbqt_path):
 
     logger.info(f"Running {engine_label} command: {' '.join(command)}")
     try:
@@ -163,19 +174,19 @@ def _run_docking_subprocess(command, engine_label, stop_prefix, protein, cluster
     except subprocess.TimeoutExpired:
         logger.error(
             f"{engine_label.upper()} TIMEOUT | protein={protein} "
-            f"cluster={cluster_index} ligand={ligand_pdbqt_path}"
+            f"ligand={ligand_pdbqt_path}"
         )
         return None
     except Exception as e:
         logger.error(
             f"{engine_label.upper()} EXCEPTION | protein={protein} "
-            f"cluster={cluster_index} ligand={ligand_pdbqt_path} | exception={e}"
+            f"ligand={ligand_pdbqt_path} | exception={e}"
         )
         return None
     if result.returncode != 0:
         message = (
             f"{engine_label.upper()} FAILED | protein={protein} "
-            f"cluster={cluster_index} ligand={ligand_pdbqt_path} "
+            f"ligand={ligand_pdbqt_path} "
             f"| return_code={result.returncode} "
             f"| STDOUT: {result.stdout} | STDERR: {result.stderr}"
         )
@@ -190,7 +201,7 @@ def _run_docking_subprocess(command, engine_label, stop_prefix, protein, cluster
     if not affinities_table:
         logger.error(
             f"NO {engine_label.upper()} AFFINITY FOUND | protein={protein} "
-            f"cluster={cluster_index} ligand={ligand_pdbqt_path}"
+            f"ligand={ligand_pdbqt_path}"
         )
         return None
 
@@ -204,15 +215,15 @@ def _run_docking_subprocess(command, engine_label, stop_prefix, protein, cluster
 
     best_affinity = min(current_affinities)
 
-    log = f"\n--- Affinity Table for {protein} Cluster {cluster_index} ---\n"
+    log = f"\n--- Affinity Table for {protein} ---\n"
     log += affinities_table
     log += "\n\n"
 
     return best_affinity, log
 
-def run_vina(args):
-    protein, ligand_pdbqt_path, config_file, protein_file, cluster_index = args
-    logger.info(f"Process {os.getpid()} starting CPU Vina docking for cluster {cluster_index}")
+def run_vina(protein, ligand_pdbqt_path, config_file, protein_file):
+    """CPU Vina. Returns (best affinity or None, log text)."""
+    logger.info(f"Process {os.getpid()} starting CPU Vina docking")
 
     command = [
         "vina",
@@ -223,7 +234,7 @@ def run_vina(args):
     ]
 
     outcome = _run_docking_subprocess(
-        command, "CPU Vina", "---", protein, cluster_index, ligand_pdbqt_path
+        command, "CPU Vina", "---", protein, ligand_pdbqt_path
     )
 
     if outcome is None:
@@ -232,22 +243,17 @@ def run_vina(args):
     best_affinity, log = outcome
 
     logger.info(
-        f"Process {os.getpid()} finished CPU docking for cluster {cluster_index} "
+        f"Process {os.getpid()} finished CPU docking "
         f"| CPU Vina affinity for current ligand: {best_affinity}"
     )
 
     return best_affinity, log
 
-def run_vinagpu(args):
-    protein, ligand_pdbqt_path, config_file, protein_file, cluster_index = args
+def run_vinagpu(protein, ligand_pdbqt_path, config_file, protein_file, search_depth):
+    """Vina-GPU, falling back to CPU Vina when it fails.
+    Returns (best affinity or None, log text)."""
 
-    logger.info(f"Process {os.getpid()} starting Vina-GPU docking for cluster {cluster_index}")
-
-    # Set once per process by run_search.py/compare_methods.py from
-    # SearchConfig.search_depth before any docking call; DEFAULT_SEARCH_DEPTH
-    # here is only a fallback for callers that didn't go through those
-    # entry points.
-    search_depth = int(os.environ.get(SEARCH_DEPTH_ENV_VAR, DEFAULT_SEARCH_DEPTH))
+    logger.info(f"Process {os.getpid()} starting Vina-GPU docking")
 
     command = [
         VINA_GPU,
@@ -261,30 +267,34 @@ def run_vinagpu(args):
     ]
 
     outcome = _run_docking_subprocess(
-        command, "Vina-GPU", "Writing ligand", protein, cluster_index, ligand_pdbqt_path
+        command, "Vina-GPU", "Writing ligand", protein, ligand_pdbqt_path
     )
 
     if outcome is None:
         logger.warning("Falling back to CPU Vina...")
-        return run_vina(args)
+        return run_vina(protein, ligand_pdbqt_path, config_file, protein_file)
 
     best_affinity, log = outcome
 
     logger.info(
-        f"Process {os.getpid()} finished Vina-GPU docking for cluster {cluster_index} "
+        f"Process {os.getpid()} finished Vina-GPU docking "
         f"| Vina-GPU affinity for current ligand: {best_affinity}"
     )
 
     return best_affinity, log
 
-def vina_multiprocessing(protein, ligand_pdbqt_path, config_file, num_files):
+def dock_ligand(protein, ligand_pdbqt_path, config_file, search_depth):
+    """Dock one prepared ligand; the best affinity, or None if docking failed.
+
+    Runs in-process: Vina-GPU itself parallelizes via its own --thread flag
+    (VINA_GPU_THREADS), so a worker pool would only add fork/IPC overhead.
+    """
 
     start_time = time.time()
 
-    log_path = f"{DOCKING_DIR}/{protein}.txt"
-
-    with open(log_path, "w") as f:
-        pass
+    # Latest docking log of this process, for inspection only (per pid so that
+    # parallel workers never clobber each other; outside the source tree).
+    log_path = f"{RESULT_DIR}/{protein}_pdbqt/last_docking_{os.getpid()}.txt"
 
     protein_file = os.path.join(
         f"{DOCKING_DIR}/{protein}/{protein}_structures",
@@ -295,85 +305,49 @@ def vina_multiprocessing(protein, ligand_pdbqt_path, config_file, num_files):
         logger.error(f"RECEPTOR NOT FOUND | expected={protein_file}")
         return None
 
-    args_list = [
-        (protein, ligand_pdbqt_path, config_file, protein_file, i)
-        for i in range(1, num_files + 1)
-    ]
-
-    # Vina-GPU docking. Runs in-process (no multiprocessing.Pool): every
-    # caller today passes num_files=1, so the Pool used to spawn a worker
-    # process just to run one synchronous subprocess call on it - pure
-    # fork/IPC overhead with no parallelism gained. Vina-GPU itself already
-    # parallelizes via its own --thread flag (VINA_GPU_THREADS).
     try:
-        results = [run_vinagpu(args) for args in args_list]
-
+        affinity, log_text = run_vinagpu(
+            protein, ligand_pdbqt_path, config_file, protein_file, search_depth
+        )
     except Exception as e:
         logger.error(f"DOCKING FAILED | exception={e}")
         return None
 
-    affinities = []
-    logs = []
-
-    for result in results:
-        try:
-            affinity, log_text = result
-        except (TypeError, ValueError):
-            logger.warning(f"Unexpected docking worker result: {result}")
-            continue
-
-        if affinity is not None:
-            try:
-                affinities.append(float(affinity))
-            except (TypeError, ValueError):
-                pass
-
-        if log_text:
-            logs.append(log_text)
-
     # Save current docking log for inspection only
-    with open(log_path, "a") as log:
-        for log_text in logs:
+    if log_text:
+        os.makedirs(os.path.dirname(log_path), exist_ok=True)
+        with open(log_path, "w") as log:
             log.write(log_text)
 
     time_taken = time.time() - start_time
 
-    # Return affinity ONLY from current worker result(s)
-    if affinities:
-        best_affinity = min(affinities)
-        logger.info(f"min affinity is {best_affinity}, multiprocessing time taken {time_taken}")
+    if affinity is not None:
+        best_affinity = float(affinity)
+        logger.info(f"min affinity is {best_affinity}, docking time taken {time_taken}")
         return best_affinity
 
     logger.warning(
-        f"No valid docking affinities were obtained | multiprocessing_time_taken={time_taken}"
+        f"No valid docking affinities were obtained | docking_time_taken={time_taken}"
     )
     return None
 
-def docking_score(protein, smile_string, num_files):
-    cache_key = (protein, smile_string, num_files)
-    if cache_key in _score_cache:
-        return _score_cache[cache_key]
+def docking_score(protein, smile_string, search_depth):
+    """Docking affinity (kcal/mol, lower = better) of a molecule, or
+    FAILED_DOCKING_SCORE. `search_depth` is the Vina-GPU search depth."""
 
     config_file = f"{DOCKING_DIR}/{protein}/{protein}_box.txt"
 
-    ligand_pdbqt_path = None
-    ligand_sdf_path = f"{RESULT_DIR}/{protein}_pdbqt/{smile_string}.sdf"
+    ligand_pdbqt_path, ligand_sdf_path = ligand_paths(protein, smile_string)
 
     try:
         # Prepare ligand
-        ligand_pdbqt_path, ligand_pdbqt_content = prepare_ligand(protein, smile_string)
-
-        logger.info("multiprocessing started")
+        prepare_ligand(protein, smile_string, ligand_pdbqt_path, ligand_sdf_path)
 
         # todo: run_vinagpu() already falls back to run_vina() internally on
         # failure (see above) - check whether that's still the intended
         # policy, or whether GPU/CPU docking should be invoked separately.
         # Dock ligand
-        best_affinity = vina_multiprocessing(
-            protein, ligand_pdbqt_path, config_file, num_files
-        )
-
-        logger.info("multiprocessing finished")
+        best_affinity = dock_ligand(protein, ligand_pdbqt_path, config_file, search_depth)
 
         # Both GPU and CPU failed
         if best_affinity is None:
@@ -384,7 +358,6 @@ def docking_score(protein, smile_string, num_files):
             )
             return FAILED_DOCKING_SCORE
 
-        _score_cache[cache_key] = best_affinity
         return best_affinity
 
     # Ligand preparation or unexpected failure
@@ -395,16 +368,56 @@ def docking_score(protein, smile_string, num_files):
         )
         return FAILED_DOCKING_SCORE
 
-    # Always clean temporary ligand files
+    # Always clean temporary ligand files (also when preparation failed half-way)
     finally:
-        if ligand_pdbqt_path is not None and os.path.exists(ligand_pdbqt_path):
-            try:
-                os.remove(ligand_pdbqt_path)
-            except OSError as e:
-                logger.warning(f"Could not remove PDBQT: {e}")
+        for path, kind in ((ligand_pdbqt_path, "PDBQT"), (ligand_sdf_path, "SDF")):
+            if os.path.exists(path):
+                try:
+                    os.remove(path)
+                except OSError as e:
+                    logger.warning(f"Could not remove {kind}: {e}")
 
-        if os.path.exists(ligand_sdf_path):
-            try:
-                os.remove(ligand_sdf_path)
-            except OSError as e:
-                logger.warning(f"Could not remove SDF: {e}")
+
+class VinaScorer(Scorer):
+    """Docks the state's molecule against `protein` with `search_depth`
+    (Vina exhaustiveness / Vina-GPU search depth)."""
+
+    name = "vina"
+    maximize = False
+    cheap = False
+    # Temporary ligand files are unique per call (step 4.1), so several
+    # processes may dock concurrently (the GPU/CPU is shared, though).
+    parallel_safe = True
+    failure_value = FAILED_DOCKING_SCORE
+
+    def __init__(self, protein, search_depth=DEFAULT_SEARCH_DEPTH):
+        self.protein = protein
+        self.search_depth = search_depth
+        self._inputs_digest = None
+
+    def inputs_digest(self):
+        """Short digest of the box and receptor files the docking uses, so that a
+        persistent score cache never serves scores of a different binding site.
+        Computed once per scorer."""
+        if self._inputs_digest is None:
+            digest = hashlib.sha1()
+            base = f"{DOCKING_DIR}/{self.protein}"
+            receptor = RECEPTOR_FILES.get(self.protein, f"{self.protein}.pdbqt")
+            for path in (f"{base}/{self.protein}_box.txt", f"{base}/{self.protein}_structures/{receptor}"):
+                try:
+                    with open(path, "rb") as f:
+                        digest.update(f.read())
+                except OSError:
+                    digest.update(b"missing:" + os.path.basename(path).encode())
+            self._inputs_digest = digest.hexdigest()[:12]
+        return self._inputs_digest
+
+    def cache_key_params(self):
+        return (self.protein, self.search_depth, self.inputs_digest())
+
+    def score(self, state) -> float:
+        try:
+            return docking_score(self.protein, state.to_smiles(), self.search_depth)
+        except Exception:
+            logger.exception("Docking error")
+            return FAILED_DOCKING_SCORE

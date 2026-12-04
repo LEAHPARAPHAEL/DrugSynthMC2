@@ -1,77 +1,79 @@
 import argparse
-import copy
 import logging
 import os
 import sys
 import time
 
-from dsmc.cli import add_search_args
+from dsmc.cli import add_search_args, search_overrides
 from dsmc.config import SearchConfig
 from dsmc.constants import (
     FAILED_DOCKING_SCORE,
     MAX_COMPARISON_CONSECUTIVE_FAILURES,
-    SEARCH_DEPTH_ENV_VAR,
+    SCORE_CACHE_DIR,
     UNSOLVED_SYNTHESIS_SCORE,
 )
-from dsmc.methods import revNMCS_retrosyn
-from dsmc.methods import lazy_nmcs_v3
-from dsmc.methods import nrpa
+from dsmc.methods.base import make_search
 from dsmc.models import smiles_gen as SMILESgen
+from dsmc.scoring.cache import ScoreCache
+from dsmc.scoring.registry import ScorerContext, make_scorer
 from dsmc.tools.result_writer import writeline
 from dsmc.tools.smiles_utils import get_valid_smiles
 
 logger = logging.getLogger(__name__)
 
+DEFAULT_PRESETS = ("configs/nmcs.yml", "configs/lazy_nmcs.yml", "configs/nrpa.yml")
+
 
 def parse_args():
     parser = argparse.ArgumentParser(
-        description="Compare revNMCS, lazy_nmcs_v3 and NRPA molecule generation"
+        description="Compare search configurations: every preset (a YAML file holding a full "
+                    "SearchConfig) generates --count molecules, each judged by Vina and AiZynthFinder. "
+                    "Search flags given here override the same key in every preset."
     )
-    add_search_args(parser)
+    parser.add_argument(
+        "--presets", nargs="+", default=list(DEFAULT_PRESETS), metavar="YAML",
+        help=f"Preset files to compare (default: {' '.join(DEFAULT_PRESETS)})"
+    )
+    add_search_args(parser, with_config=False)
     parser.add_argument(
         "--count",
         type=int,
         default=20,
-        help="Completed molecules to generate per method (default: 20)"
+        help="Completed molecules to generate per preset (default: 20)"
     )
     return parser.parse_args()
 
 
-def build_config(args) -> SearchConfig:
-    return SearchConfig.from_sources(
-        yaml_path=args.config,
-        cli_overrides={
-            "protein": args.protein,
-            "level": args.level,
-            "run": args.run,
-            "search_depth": args.search_depth,
-            "r": args.r,
-            "p": args.p,
-            "p_budget": args.p_budget,
-            "sliding": args.sliding,
-            "heuristic_w": args.heuristic_w,
-            "timeout": args.timeout,
-        },
-    )
+def build_configs(args):
+    """[(preset name, SearchConfig)] for every --presets file."""
+    overrides = search_overrides(args)
+    return [
+        (os.path.splitext(os.path.basename(path))[0],
+         SearchConfig.from_sources(yaml_path=path, cli_overrides=overrides))
+        for path in args.presets
+    ]
 
 
-def evaluate_molecule(state, protein):
-    """Judged the same way regardless of DSMC_SCORING_BACKEND, for a fair comparison."""
-    synth = state.synth_score()
-    kd = state.kd_score(protein)
+def evaluate_molecule(state, vina, aizynthfinder, cache=None):
+    """Judged by both Vina and AiZynthFinder whatever the preset optimised, for a fair comparison."""
+    cache = cache if cache is not None else ScoreCache()
+    synth = cache.score(aizynthfinder, state)
+    kd = cache.score(vina, state)
     synthesizable = synth < UNSOLVED_SYNTHESIS_SCORE
     dockable = kd < FAILED_DOCKING_SCORE
     return synthesizable, dockable, synth, kd
 
 
 COMPARISON_CSV_HEADER = (
-    "method,molecule_num,smiles,synth_score,kd_score,"
+    "preset,molecule_num,smiles,synth_score,kd_score,"
     "synthesizable,dockable,elapsed_s\n"
 )
 
 
-def run_method(name, generate_fn, template_state, config, count, job_name, comparison_csv):
-
+def run_preset(name, config, count, job_name, comparison_csv, cache):
+    ctx = ScorerContext(protein=config.protein, search_depth=config.search_depth)
+    vina, aizynthfinder = make_scorer("vina", ctx), make_scorer("aizynthfinder", ctx)
+    template_state = SMILESgen.State.new()
     synthesizable_count = 0
     dockable_count = 0
     both_count = 0
@@ -82,9 +84,9 @@ def run_method(name, generate_fn, template_state, config, count, job_name, compa
     molecule_job_name = f"{job_name}_{name}"
     while completed < count:
         attempts += 1
-        state = copy.deepcopy(template_state)
+        state = template_state.clone()
         start = time.perf_counter()
-        final_state = generate_fn(state, molecule_job_name)
+        final_state = make_search(config, ctx, molecule_job_name, cache).run(state)
         elapsed = time.perf_counter() - start
         if not final_state.terminal():
             consecutive_failures += 1
@@ -110,7 +112,7 @@ def run_method(name, generate_fn, template_state, config, count, job_name, compa
                 break
             continue
         consecutive_failures = 0
-        synthesizable, dockable, synth, kd = evaluate_molecule(final_state, config.protein)
+        synthesizable, dockable, synth, kd = evaluate_molecule(final_state, vina, aizynthfinder, cache)
         completed += 1
         if synthesizable:
             synthesizable_count += 1
@@ -161,46 +163,18 @@ def main():
         stream=sys.stdout,
     )
     args = parse_args()
-    config = build_config(args)
-    # Must happen before any docking call; docking.py reads this at call time.
-    os.environ[SEARCH_DEPTH_ENV_VAR] = str(config.search_depth)
+    presets = build_configs(args)
     date_str = time.strftime("%Y%m%d")
-    job_name = f"{config.protein}_{date_str}/l{config.level}_r{config.run}_compare"
+    first = presets[0][1]
+    job_name = f"{first.protein}_{date_str}/l{first.level}_r{first.run}_compare"
     comparison_csv = f"{job_name}_comparison"
     writeline(COMPARISON_CSV_HEADER, comparison_csv)
-    template_state = SMILESgen.State.new()
-    def gen_revnmcs(state, job):
-        return revNMCS_retrosyn.launch_nmcs(
-            config.protein,
-            state,
-            config.level,
-            config.heuristic_w,
-            False,
-            config.timeout,
-            job
-        )
-    def gen_lazy(state, job):
-        return lazy_nmcs_v3.launch_lazy_nmcs_v3(
-            state,
-            config.level,
-            config.r,
-            config.p,
-            config.p_budget,
-            config.heuristic_w,
-            config.timeout,
-            config.sliding,
-            False,
-            job
-        )
-    def gen_nrpa(state, job):
-        # nrpa.launch_nrpa ignores the passed-in state and always starts
-        # from State.new() internally, so `state` is unused here.
-        return nrpa.launch_nrpa(config.protein, config.level, config.timeout, job)
-    results = [
-        run_method("revnmcs", gen_revnmcs, template_state, config, args.count, job_name, comparison_csv),
-        run_method("lazy_nmcs_v3", gen_lazy, template_state, config, args.count, job_name, comparison_csv),
-        run_method("nrpa", gen_nrpa, template_state, config, args.count, job_name, comparison_csv),
-    ]
+    # one cache for every preset: persistent as soon as one preset asks for it
+    cache = ScoreCache(SCORE_CACHE_DIR if any(c.persistent_cache for _, c in presets) else None)
+    results = []
+    for name, config in presets:
+        logger.info(f"Preset {name}:\n{config.describe()}")
+        results.append(run_preset(name, config, args.count, job_name, comparison_csv, cache))
     print_summary(results)
     logger.info(f"Per-molecule results written to result/{comparison_csv}.csv")
 

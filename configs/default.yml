@@ -1,9 +1,13 @@
-# Matches SearchConfig's own field defaults. Useful as a starting point to
-# copy for a new sweep: `cp configs/default.yml configs/my_experiment.yml`.
+# Matches SearchConfig's own field defaults (every unnamed level of a plain
+# `nmcs` run is scored with Lipinskiness). Useful as a starting point to copy
+# for a new sweep: `cp configs/default.yml configs/my_experiment.yml`.
 protein: ar
+algorithm: nmcs
 level: 4
-method: revnmcs
 search_depth: 16
 run: 1
-heuristic_w: 1.0
+heuristic_weight: 1.0
 timeout: 0.0
+# One scorer per level: level 1 defaults to lipinski, an unnamed level uses the
+# scorer of the level below. Scorers: vina, aizynthfinder, askcos, lipinski.
+# level_scorers: {1: aizynthfinder, 4: lipinski}

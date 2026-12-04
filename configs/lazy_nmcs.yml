@@ -1,0 +1,14 @@
+# NMCS with lazy pruning (the former "lazy_nmcs_v3"): every level judged by
+# retrosynthesis, candidates estimated below mean + (max - mean) * prune_ratio are
+# not searched deeper, Lipinskiness breaks ties, the top frame's result is returned.
+# Usage: python -m dsmc.run_search --config configs/lazy_nmcs.yml
+protein: ar
+algorithm: nmcs
+level: 4
+level_scorers: {1: aizynthfinder}
+prune_ratio: 0.5
+prune_playouts: 1
+prune_window: 0     # 0 = cumulative mean
+width: 0            # 0 = every legal move
+tie_break: lipinski
+result: frame-best
