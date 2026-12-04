@@ -5,8 +5,9 @@ import logging
 from rdkit import Chem
 from rdkit.Chem import Lipinski
 
-from settings.constants import NUMBERS
+from game.rules import NUMBERS
 from scoring.base import Scorer
+from utils.smiles_utils import parse_smiles
 
 logger = logging.getLogger(__name__)
 
@@ -52,15 +53,11 @@ class LipinskiScorer(Scorer):
         if not state.nesting_cycle_to_close:
             return INVALID_LIPINSKI_SCORE
         smile = state.to_smiles()
-        # todo: legal_moves() returning empty (a state's definition of
-        # "terminal") doesn't guarantee RDKit considers the SMILES valid -
-        # MolFromSmiles then logs a parse error straight to stderr (not
-        # through `logger`, since it's RDKit's own C++ logging) and
-        # returns None, handled below. Seen during random-playout testing,
-        # e.g. "CC=CC=C(C(=O)O)C1C(=S" -> "extra open parentheses". Worth
-        # investigating why play()/legal_moves() allow a branch to stay
-        # open at termination, but not fixed here.
-        mol = Chem.MolFromSmiles(smile)
+        # Generator states are always valid molecules (game/CLAUDE.md: every state can be
+        # finished, a terminal state is complete). The old generator ended in dead ends
+        # with a ring or branch still open, e.g. "C1C(N=NC2(SC"; parse_smiles returns None
+        # for such a SMILES (quietly), handled below, so hand-built states stay safe.
+        mol = parse_smiles(smile)
         if mol is None:
             return INVALID_LIPINSKI_SCORE
         mol = Chem.rdmolops.AddHs(mol)

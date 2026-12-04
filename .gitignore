@@ -8,3 +8,4 @@ score_cache/
 # local development only (never committed)
 tests/
 .venv/
+data/

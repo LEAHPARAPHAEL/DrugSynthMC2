@@ -1,0 +1,89 @@
+# Every setting of a DSMC run, with its default value. Run with
+#     python -m main.run_search --config configs/<file>.yml
+# There are no other command-line options. A config file only needs the keys it changes;
+# the keys it does not name keep the values below (this file is the reference, and a good
+# starting point: `cp configs/default.yml configs/my_experiment.yml`, keep what you change).
+# Unknown keys are an error. Paths are relative to the folder you run from (the repo root).
+
+# ---------------------------------------------------------------- run
+protein: ar                  # docking target: data/proteins/<protein>/ (box file + receptor)
+algorithm: nmcs              # nmcs (nested Monte Carlo search) | nrpa (nested rollout policy adaptation)
+level: 2                 # nesting depth; much more expensive when higher
+count: 5                 # molecules to generate (in compare_methods: per preset)
+run: 1                       # run number; only labels result / checkpoint names (not a random seed)
+checkpoint: false            # true = save progress and resume it at the next start; false = always start from scratch
+checkpoint_interval: 900     # seconds between automatic mid-search checkpoints (when checkpoint: true)
+max_consecutive_failures: 50   # abort after this many molecules in a row without a valid result
+failure_warning_interval: 50   # log a warning every this many consecutive failures
+ngrams_file: ngram_db_app_inv.json   # n-gram statistics of the move heuristic, looked up in paths.ngrams_dir
+
+# ---------------------------------------------------------------- effort and parallelism
+heuristic_weight: 1.0        # weight of the n-gram heuristic in playouts (0 = uniform random moves)
+timeout: 0                   # seconds per molecule, 0 = none
+search_depth: 16             # Vina(-GPU) docking effort per ligand
+persistent_cache: false      # share Vina / AiZynthFinder / ASKCOS scores between processes and runs (paths.score_cache_dir)
+workers: 2                # worker processes of the shared pool; null = number of CPUs, 1 = no pool
+                             # (with vina as a level scorer, set it to what the GPU can take)
+
+# ---------------------------------------------------------------- nmcs only
+# One scorer per level: level 1 is lipinski unless named, an unnamed level uses the scorer
+# of the level below. Scorers: lipinski, vina, aizynthfinder, askcos.
+level_scorers: {1: lipinski, 2: aizynthfinder}
+width: 0                     # candidate moves sampled per node; 0 = every legal move
+tie_break: none              # equal scores: none = keep the first | lipinski = higher Lipinskiness wins
+result: best-terminal        # best-terminal = best molecule seen anywhere | frame-best = what the top frame ended with
+best_secondary_scorer: lipinski   # best-terminal ties are broken by this scorer (default: the level-1 scorer)
+pool_estimates: false        # opt-in: pruning estimate playouts of a node run in the worker pool
+parallel_level: 0            # opt-in: run the level-K sub-searches of a level K+1 node in the pool (K = this value; 0 = off)
+# Lazy pruning, off unless prune_ratio is set:
+# prune_ratio: 0.5           # a candidate whose estimate is below mean + (max - mean) * ratio is not searched deeper
+# prune_playouts: 1          # playouts averaged into an estimate (0 = score the unfinished molecule)
+# prune_window: 0            # moving-average window of the mean (0 = plain mean of all estimates)
+
+# ---------------------------------------------------------------- nrpa only (algorithm: nrpa)
+# scorer: vina               # objective NRPA optimises (vina, aizynthfinder, askcos, lipinski); Lipinskiness breaks ties
+# nrpa_batch: 1              # opt-in: level-1 playouts run per pool batch (1 = the original serial algorithm)
+# nrpa_iterations: 100       # iterations per nesting level
+# nrpa_max_molecule_calls: 80000   # playout budget of one search
+
+# ---------------------------------------------------------------- folders
+paths:
+  result_dir: result            # result CSVs, traces and temporary ligand files
+  checkpoint_dir: checkpoint
+  score_cache_dir: score_cache
+  proteins_dir: data/proteins
+  ngrams_dir: data/ngrams
+
+# ---------------------------------------------------------------- rules of the molecule game
+game:
+  ngram_len: 3                  # tokens of context of the n-gram heuristic
+  pruning_move_tr: 0.001        # a move rarer than this (n-gram probability) is never offered
+  min_ring_len: 5
+  max_ring_len: 7
+  unobserved_move_log_score: -50.0   # log-score of a move that never followed this context in the data
+
+# ---------------------------------------------------------------- scorers' backends
+vina:
+  gpu_bin: /scratch/prj/rcmb_drugsynthmc/DrugSynthMC2/Vina-GPU-2.1/AutoDock-Vina-GPU-2.1/AutoDock-Vina-GPU-2-1
+  opencl_path: /scratch/prj/rcmb_drugsynthmc/DrugSynthMC2/Vina-GPU-2.1/AutoDock-Vina-GPU-2.1
+  gpu_threads: 8000             # --thread passed to Vina-GPU
+  timeout: 600                  # seconds per docking call
+  receptor_files:               # receptor PDBQT in <proteins_dir>/<protein>/<protein>_structures/ (default: <protein>.pdbqt)
+    ar: ar_ap.pdbqt
+    her2: her2_kd.pdbqt
+
+aizynthfinder:
+  config_path: configs/aizynth_config.yml
+  stock: zinc                   # names declared in that file
+  policy: uspto
+  iteration_limit: 25
+  max_transforms: 3
+  time_limit: 10                # seconds of tree search per molecule
+
+askcos:                         # self-hosted ASKCOS v2 server, not part of this repo
+  url: http://localhost:9100
+  expansion_time: 5             # seconds of tree search per molecule; the main cost knob
+  max_depth: 6
+  max_iterations: 500
+  retro_model: reaxys           # template set of the server
+  http_margin: 30               # seconds added to expansion_time for the HTTP timeout

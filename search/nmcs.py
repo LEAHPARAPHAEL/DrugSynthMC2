@@ -24,7 +24,6 @@ import random
 import time
 from typing import Any, List, Optional
 
-from settings.constants import DEFAULT_WORKERS
 from search import pool
 from search.base import Search, playout, register_search
 
@@ -50,7 +49,7 @@ def _playout_and_score(task):
 
 
 def _run_subsearch(task):
-    """Runs in a pool worker (--parallel-level): the whole sub-search of one
+    """Runs in a pool worker (parallel_level): the whole sub-search of one
     candidate, serially, with a private random seed. Returns what the parent
     needs to carry on as if the child frame had returned: the result state, the
     best terminal found, the pruning observations (replayed in the parent) and the
@@ -167,18 +166,18 @@ class NMCS(Search):
         self.width = config.width
         self.pruner = Pruner(config.prune_ratio, config.prune_window) if config.pruning else None
         self.prune_playouts = config.prune_playouts
-        self.pool_size = config.workers if config.workers is not None else DEFAULT_WORKERS
+        self.pool_size = config.pool_size()
         self.pool_estimates = config.pool_estimates
         self.parallel_level = config.parallel_level
         if (self.pool_estimates or self.parallel_level) and self.pool_size <= 1:
-            logger.warning("--pool-estimates / --parallel-level need a worker pool "
-                           "(--workers > 1); running serially.")
+            logger.warning("pool_estimates / parallel_level need a worker pool "
+                           "(workers > 1); running serially.")
         # Best terminal molecule of this search, as (state, top utility, secondary utility).
         self.best_terminal = None
         if self.track_best and not self.top_scorer.cheap:
             logger.warning(
-                "--result best-terminal ranks every finished molecule with the top-level "
-                f"scorer ({self.top_scorer.name}), which is expensive; --result frame-best avoids it."
+                "result: best-terminal ranks every finished molecule with the top-level "
+                f"scorer ({self.top_scorer.name}), which is expensive; result: frame-best avoids it."
             )
         self._pool_scorer_cache = {}
 
@@ -350,7 +349,7 @@ class NMCS(Search):
             self._external[(name, smiles)] = raw
 
     def _gen_estimate_batch(self, frame):
-        """--pool-estimates: build every remaining candidate of a level>=2 node, running
+        """pool_estimates: build every remaining candidate of a level>=2 node, running
         all their estimate playouts (and the scoring of those) in one pool round-trip.
         The playouts are then offered to the frame in candidate order, as the serial
         path does, so only the random streams differ."""
@@ -377,7 +376,7 @@ class NMCS(Search):
             frame.candidates.append(Candidate(state, estimate))
 
     def _process_parallel(self, frame):
-        """--parallel-level: every candidate of this level K+1 node that is not pruned
+        """parallel_level: every candidate of this level K+1 node that is not pruned
         gets its level-K sub-search run to the end in a pool worker; the results are
         then taken in candidate order, exactly as child frames returning one by one.
         Pruning decisions are made up front, from the statistics of the generation

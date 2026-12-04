@@ -19,12 +19,8 @@ try:
 except ImportError:
     np = None
 
-from settings.constants import (
-    CHECKPOINT_DIR,
-    CHECKPOINT_INTERVAL,
-    CHECKPOINT_VERSION,
-    NMCS_CHECKPOINT_DIR_ENV_VAR,
-)
+# Checkpoint payload format (SearchCheckpointMixin).
+CHECKPOINT_VERSION = 2  # bump if a checkpoint payload's shape changes incompatibly
 
 logger = logging.getLogger(__name__)
 
@@ -106,7 +102,7 @@ class SearchCheckpointMixin:
     resumable searches that checkpoint the same way and only differ in the
     algorithm-specific payload.
 
-    A subclass must set `job_name`, `start_time`, the class attributes
+    A subclass must set `config` (a settings.config.Config), `job_name`, `start_time`, the class attributes
     `_checkpoint_suffix` (filename suffix) and `_checkpoint_log_label`, call
     `_init_checkpoint_state()` from __init__, and implement
     `_checkpoint_payload() -> dict` (its own state besides the stack),
@@ -123,7 +119,7 @@ class SearchCheckpointMixin:
 
     def _get_checkpoint(self):
         if self._checkpoint is None:
-            checkpoint_dir = os.environ.get(NMCS_CHECKPOINT_DIR_ENV_VAR, CHECKPOINT_DIR)
+            checkpoint_dir = self.config.paths.checkpoint_dir
             # job_name is "<protein>_<date>/l<level>_r<run>_<algorithm>": keep
             # every part (flattening the "/") so different proteins / dates /
             # algorithms running from the same directory never share a file.
@@ -147,12 +143,12 @@ class SearchCheckpointMixin:
 
     def _checkpoint_if_needed(self, stack):
         """Call at every safe boundary: saves when SIGUSR1 asked for it, then
-        keeps refreshing every CHECKPOINT_INTERVAL seconds until the job ends."""
+        keeps refreshing every `checkpoint_interval` seconds until the job ends."""
         if consume_checkpoint_request():
             logger.info(f"{self._checkpoint_log_label} checkpoint request received\nSaving active search...")
             self.checkpoint_active = True
             self.save_checkpoint(stack)
-        elif self.checkpoint_active and time.time() - self.last_checkpoint_time >= CHECKPOINT_INTERVAL:
+        elif self.checkpoint_active and time.time() - self.last_checkpoint_time >= self.config.checkpoint_interval:
             self.save_checkpoint(stack)
 
     def save_checkpoint(self, stack):

@@ -2,7 +2,7 @@
 
 A 16-weight policy (one weight per `MoveType`) is adapted towards the best
 sequence found at every nesting level. The objective is `config.scorer`
-(default vina); Lipinskiness breaks ties. Always starts from `State.new()`. `--nrpa-batch B` (opt-in) runs the level-1 playouts B at a time in the worker pool.
+(default vina); Lipinskiness breaks ties. Always starts from `State.new()`. `nrpa_batch B` (opt-in) runs the level-1 playouts B at a time in the worker pool.
 """
 
 import logging
@@ -11,12 +11,6 @@ import time
 
 import numpy as np
 
-from settings.constants import (
-    DEFAULT_WORKERS,
-    NRPA_ITERATIONS_PER_LEVEL,
-    NRPA_MAX_MOLECULE_CALLS,
-    NRPA_POLICY_LENGTH,
-)
 from search import pool
 from search.base import Search, register_search
 from game.smiles_gen import State
@@ -25,6 +19,8 @@ from scoring.lipinski import INVALID_LIPINSKI_SCORE
 import random
 
 logger = logging.getLogger(__name__)
+
+NRPA_POLICY_LENGTH = 16  # one weight per MoveType code
 
 
 def policy_playout(state, policy, rng=random):
@@ -49,7 +45,7 @@ def policy_playout(state, policy, rng=random):
 
 
 def _playout_and_score(task):
-    """Pool worker (--nrpa-batch): one policy rollout from the start state, then the scorers."""
+    """Pool worker (nrpa_batch): one policy rollout from the start state, then the scorers."""
     policy, seed, scorers = task
     state = policy_playout(State.new(), policy, random.Random(seed))
     return state, {scorer.name: pool.worker_score(scorer, state) for scorer in scorers}
@@ -68,12 +64,13 @@ class NRPA(Search):
         self.lipinski = self._scorer("lipinski")
         self.num_mol_count = 0
         self.batch = config.nrpa_batch
-        self.pool_size = config.workers if config.workers is not None else DEFAULT_WORKERS
+        self.pool_size = config.pool_size()
         if self.batch > 1 and (self.pool_size <= 1 or self.scorer.cheap or not self.scorer.parallel_safe):
-            logger.warning("--nrpa-batch > 1 needs a worker pool (--workers > 1) and an "
+            logger.warning("nrpa_batch > 1 needs a worker pool (workers > 1) and an "
                            f"expensive parallel-safe scorer ({self.scorer.name} is not); running serially.")
             self.batch = 1
-        self.max_mol_count = NRPA_MAX_MOLECULE_CALLS
+        self.iterations = config.nrpa_iterations
+        self.max_mol_count = config.nrpa_max_molecule_calls
         # "No molecule yet": the scorer's failure value (a failed score ties with it),
         # or -inf for a scorer that cannot fail.
         failure = self.scorer.failure_value
@@ -165,10 +162,10 @@ class NRPA(Search):
         self._trace("policy", str(frame["policy"]))
 
     def _run_batch(self, frame):
-        """--nrpa-batch: n playouts of this level-1 frame run in the worker pool, all with the
+        """nrpa_batch: n playouts of this level-1 frame run in the worker pool, all with the
         policy as it is now; then they are absorbed one by one in order (each improvement still
         adapts the policy, so only the later playouts of the batch are 'stale')."""
-        n = min(self.batch, NRPA_ITERATIONS_PER_LEVEL - frame["iteration"],
+        n = min(self.batch, self.iterations - frame["iteration"],
                 self.max_mol_count - 1 - self.num_mol_count)
         policy = list(frame["policy"])
         scorers = [self.scorer] if not self.scorer.cheap else []
@@ -208,7 +205,7 @@ class NRPA(Search):
                     frame["phase"] = "loop_start"
                     continue
             elif phase == "loop_start":
-                if frame["iteration"] >= NRPA_ITERATIONS_PER_LEVEL or self._timed_out():
+                if frame["iteration"] >= self.iterations or self._timed_out():
                     result = self._finish(stack, frame["best_state"])
                 elif self._use_batch(frame):
                     self._run_batch(frame)

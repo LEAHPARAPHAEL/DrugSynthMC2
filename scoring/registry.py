@@ -4,10 +4,9 @@ plug in a scorer without touching the search code."""
 from dataclasses import dataclass
 from typing import Callable, Dict, Optional
 
-from settings.constants import DEFAULT_SEARCH_DEPTH
 from scoring.base import Scorer
 
-# The scorers a user can name on the command line.
+# The scorers a config file can name.
 SCORER_NAMES = ("lipinski", "vina", "aizynthfinder", "askcos")
 
 
@@ -16,7 +15,7 @@ class ScorerContext:
     """Everything a scorer factory may need from the run configuration."""
 
     protein: Optional[str] = None
-    search_depth: int = DEFAULT_SEARCH_DEPTH
+    search_depth: Optional[int] = None   # None = `search_depth` of the active config
     o_to_c_target: Optional[float] = None
     n_to_c_target: Optional[float] = None
 
@@ -32,6 +31,10 @@ def _make_vina(ctx: ScorerContext) -> Scorer:
 
     if not ctx.protein:
         raise ValueError("the 'vina' scorer needs a protein")
+    if ctx.search_depth is None:
+        from settings.config import active
+
+        return VinaScorer(ctx.protein, active().search_depth)
     return VinaScorer(ctx.protein, ctx.search_depth)
 
 

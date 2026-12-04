@@ -1,0 +1,10 @@
+# Comparison run: every preset generates `count` molecules, judged by Vina and AiZynthFinder
+# whatever the preset optimised.
+#     python -m main.compare_methods --config configs/compare.yml
+# `presets` lists the preset files (search settings only, like nmcs.yml); every other key
+# here is shared by all presets and may be any key of configs/default.yml.
+count: 20
+presets:
+  - configs/nmcs.yml
+  - configs/lazy_nmcs.yml
+  - configs/nrpa.yml

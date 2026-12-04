@@ -7,7 +7,7 @@ non-cheap scorers are stored: a failure (1000.0) may be transient, and a cheap
 scorer (Lipinskiness) is faster to recompute than to look up. Hit/miss counters
 feed the per-molecule log line.
 
-Persistent layer (off unless `persist_dir` is given; `--persistent-cache`): every
+Persistent layer (off unless `persist_dir` is given; `persistent_cache`): every
 process appends the scores it computes to its OWN shard
 `<persist_dir>/scores_<host>_<pid>.jsonl` (one JSON object per line), so no two
 processes ever write the same file; that works on any filesystem, NFS/Lustre

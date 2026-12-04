@@ -4,16 +4,10 @@ import os
 import sys
 import time
 
-from main.args import add_search_args, search_overrides
-from settings.config import SearchConfig
-from settings.constants import (
-    FAILED_DOCKING_SCORE,
-    MAX_COMPARISON_CONSECUTIVE_FAILURES,
-    SCORE_CACHE_DIR,
-    UNSOLVED_SYNTHESIS_SCORE,
-)
-from search.base import make_search
+from settings.config import PROCESS_WIDE_KEYS, Config, find_config, read_yaml
+from search.base import make_search, setup_process
 from game import smiles_gen as SMILESgen
+from scoring.base import FAILED_DOCKING_SCORE, UNSOLVED_SYNTHESIS_SCORE
 from scoring.cache import ScoreCache
 from scoring.registry import ScorerContext, make_scorer
 from utils.result_writer import writeline
@@ -21,37 +15,47 @@ from utils.smiles_utils import get_valid_smiles
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_PRESETS = ("configs/nmcs.yml", "configs/lazy_nmcs.yml", "configs/nrpa.yml")
+DEFAULT_PRESETS = ["configs/nmcs.yml", "configs/lazy_nmcs.yml", "configs/nrpa.yml"]
+DEFAULT_COUNT = 20     # molecules per preset when the comparison file has no `count`
 
 
 def parse_args():
     parser = argparse.ArgumentParser(
-        description="Compare search configurations: every preset (a YAML file holding a full "
-                    "SearchConfig) generates --count molecules, each judged by Vina and AiZynthFinder. "
-                    "Search flags given here override the same key in every preset."
+        description="Compare search configurations: every preset generates `count` molecules, "
+                    "each judged by Vina and AiZynthFinder. Everything is set in the comparison "
+                    "config file (see configs/compare.yml)."
     )
     parser.add_argument(
-        "--presets", nargs="+", default=list(DEFAULT_PRESETS), metavar="YAML",
-        help=f"Preset files to compare (default: {' '.join(DEFAULT_PRESETS)})"
-    )
-    add_search_args(parser, with_config=False)
-    parser.add_argument(
-        "--count",
-        type=int,
-        default=20,
-        help="Completed molecules to generate per preset (default: 20)"
+        "--config", default=None, metavar="FILE",
+        help="Comparison config (a path, or a file name of configs/): `presets` lists the preset "
+             "files, every other key is shared by all presets (count, protein, paths, ...). "
+             f"Without it: the presets {' '.join(DEFAULT_PRESETS)}, count {DEFAULT_COUNT}."
     )
     return parser.parse_args()
 
 
 def build_configs(args):
-    """[(preset name, SearchConfig)] for every --presets file."""
-    overrides = search_overrides(args)
-    return [
-        (os.path.splitext(os.path.basename(path))[0],
-         SearchConfig.from_sources(yaml_path=path, cli_overrides=overrides))
-        for path in args.presets
-    ]
+    """[(preset name, Config)] of a comparison config file.
+
+    The file's keys other than `presets` are the settings shared by every preset; each
+    preset file (the search settings, like configs/nmcs.yml) is laid over them. A preset
+    may not set the process-wide keys (paths, game, vina, aizynthfinder, askcos,
+    ngrams_file): the n-gram table, the folders and the binaries are the same for all."""
+    shared = dict(read_yaml(find_config(args.config))) if args.config else {"count": DEFAULT_COUNT}
+    presets = shared.pop("presets", DEFAULT_PRESETS)
+    if not isinstance(presets, list) or not presets:
+        raise ValueError("`presets` must be a non-empty list of config files")
+    configs = []
+    for path in presets:
+        found = find_config(path)
+        own = read_yaml(found)
+        clash = sorted(set(own) & set(PROCESS_WIDE_KEYS))
+        if clash:
+            raise ValueError(f"preset {found} sets {clash}, which are shared by all presets: "
+                             "put them in the comparison config file")
+        configs.append((os.path.splitext(os.path.basename(found))[0],
+                        Config.from_dict({**shared, **own}, where=found)))
+    return configs
 
 
 def evaluate_molecule(state, vina, aizynthfinder, cache=None):
@@ -70,7 +74,8 @@ COMPARISON_CSV_HEADER = (
 )
 
 
-def run_preset(name, config, count, job_name, comparison_csv, cache):
+def run_preset(name, config, job_name, comparison_csv, cache):
+    count = config.count
     ctx = ScorerContext(protein=config.protein, search_depth=config.search_depth)
     vina, aizynthfinder = make_scorer("vina", ctx), make_scorer("aizynthfinder", ctx)
     template_state = SMILESgen.State.new()
@@ -91,7 +96,7 @@ def run_preset(name, config, count, job_name, comparison_csv, cache):
         if not final_state.terminal():
             consecutive_failures += 1
             logger.warning(f"[{name}] attempt {attempts}: non-terminal result, skipped")
-            if consecutive_failures >= MAX_COMPARISON_CONSECUTIVE_FAILURES:
+            if consecutive_failures >= config.max_consecutive_failures:
                 logger.warning(
                     f"[{name}] giving up after {consecutive_failures} "
                     "consecutive non-terminal/invalid attempts"
@@ -103,7 +108,7 @@ def run_preset(name, config, count, job_name, comparison_csv, cache):
         if final_smile is None:
             consecutive_failures += 1
             logger.warning(f"[{name}] attempt {attempts}: RDKit-invalid result, skipped")
-            if consecutive_failures >= MAX_COMPARISON_CONSECUTIVE_FAILURES:
+            if consecutive_failures >= config.max_consecutive_failures:
                 logger.warning(
                     f"[{name}] giving up after {consecutive_failures} "
                     "consecutive non-terminal/invalid attempts"
@@ -164,19 +169,20 @@ def main():
     )
     args = parse_args()
     presets = build_configs(args)
+    setup_process(presets[0][1])   # the process-wide settings are the same for every preset
     date_str = time.strftime("%Y%m%d")
     first = presets[0][1]
     job_name = f"{first.protein}_{date_str}/l{first.level}_r{first.run}_compare"
     comparison_csv = f"{job_name}_comparison"
     writeline(COMPARISON_CSV_HEADER, comparison_csv)
     # one cache for every preset: persistent as soon as one preset asks for it
-    cache = ScoreCache(SCORE_CACHE_DIR if any(c.persistent_cache for _, c in presets) else None)
+    cache = ScoreCache(first.paths.score_cache_dir if any(c.persistent_cache for _, c in presets) else None)
     results = []
     for name, config in presets:
         logger.info(f"Preset {name}:\n{config.describe()}")
-        results.append(run_preset(name, config, args.count, job_name, comparison_csv, cache))
+        results.append(run_preset(name, config, job_name, comparison_csv, cache))
     print_summary(results)
-    logger.info(f"Per-molecule results written to result/{comparison_csv}.csv")
+    logger.info(f"Per-molecule results written to {first.paths.result_dir}/{comparison_csv}.csv")
 
 
 if __name__ == "__main__":

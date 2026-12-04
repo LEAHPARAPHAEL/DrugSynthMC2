@@ -12,9 +12,11 @@ import math
 import random
 import time
 
+from game import smiles_gen
 from scoring.cache import ScoreCache
 from scoring.registry import make_scorer
 from search.checkpoint import SearchCheckpointMixin
+from settings.config import activate
 from utils.result_writer import writeline
 from utils.sampling import softmax_choice
 
@@ -23,8 +25,17 @@ logger = logging.getLogger(__name__)
 SEARCHES = {}
 
 
+def setup_process(config):
+    """Install `config` in this process: make it the active configuration (paths, backend
+    settings; settings.config.active) and configure the game (rules + n-gram table).
+    Every entry point calls it once at start; every pool worker calls it with the parent's
+    configuration (search.pool), so the workers play the same game."""
+    activate(config)
+    smiles_gen.configure(config)
+
+
 def register_search(cls):
-    """Class decorator: make `cls` selectable as `--algorithm <cls.algorithm>`."""
+    """Class decorator: make `cls` selectable as `algorithm: <cls.algorithm>` in the config."""
     SEARCHES[cls.algorithm] = cls
     return cls
 

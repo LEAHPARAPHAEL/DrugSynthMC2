@@ -1,12 +1,24 @@
-"""Typed configuration for a single DSMC search run.
+"""The configuration of a DSMC run: one `Config` object, read from a YAML file.
 
-Precedence, lowest to highest: SearchConfig field defaults < a YAML file
-passed via --config < explicit CLI flags. Both run_search.py and
-compare_methods.py build one of these through SearchConfig.from_sources().
+There are no command-line options besides `--config <file>`: every setting
+(search, scorers, paths, game rules, backends) is a key of the YAML file. Keys
+that the file does not name keep the default of the field below; `configs/default.yml`
+lists every key with its default value and is the file to copy for a new experiment.
 
-NMCS runs one scorer per level (--level N sets the depth, --level1 ..
---levelN <scorer> name the scorer of single levels); see
-resolve_level_scorers() for how the unnamed levels are filled in.
+    python -m main.run_search --config configs/lazy_nmcs.yml
+
+Layout of the YAML file: run / search settings are top-level keys; the settings of
+a backend or of a subsystem are sections (`paths`, `game`, `vina`, `aizynthfinder`,
+`askcos`). Unknown keys are an error (a typo never goes unnoticed).
+
+NMCS runs one scorer per level: `level` sets the depth and `level_scorers` names
+the scorer of single levels; see `resolve_level_scorers()` for how the unnamed
+levels are filled in.
+
+Process-wide state: the code reads paths, backend settings and game rules from the
+*active* configuration (`active()`), which an entry point installs with
+`activate()` (see `search.base.setup_process`). Pool workers are started with a copy
+of it. When nothing was activated the defaults of `Config()` apply.
 """
 
 from __future__ import annotations
@@ -15,31 +27,150 @@ import dataclasses
 import os
 from typing import Dict, List, Optional
 
-from settings.constants import (
-    DEFAULT_RUN,
-    DEFAULT_SEARCH_DEPTH,
-    DEFAULT_WORKERS,
-    RESULT_MODES,
-    RUN_ENV_VAR,
-    SEARCH_ALGORITHMS,
-    TIE_BREAKS,
-)
 from scoring.registry import SCORER_NAMES
 
-# The scorer of level 1 when --level1 is not given.
+# Valid values of the enumerated keys.
+SEARCH_ALGORITHMS = ("nmcs", "nrpa")
+TIE_BREAKS = ("none", "lipinski")
+RESULT_MODES = ("best-terminal", "frame-best")
+
+# The scorer of level 1 when `level_scorers` does not name it.
 DEFAULT_LEVEL1_SCORER = "lipinski"
 DEFAULT_NRPA_SCORER = "vina"
+DEFAULT_NRPA_ITERATIONS = 100
+DEFAULT_NRPA_MAX_MOLECULE_CALLS = 80000
 
-# Fields only meaningful for one algorithm; naming them for the other one is an error.
+# Keys only meaningful for one algorithm; naming them for the other one is an error.
 NMCS_ONLY_FIELDS = (
     "level_scorers", "width", "prune_ratio", "prune_playouts", "prune_window",
     "tie_break", "result", "best_secondary_scorer", "pool_estimates", "parallel_level",
 )
-NRPA_ONLY_FIELDS = ("scorer", "nrpa_batch")
+NRPA_ONLY_FIELDS = ("scorer", "nrpa_batch", "nrpa_iterations", "nrpa_max_molecule_calls")
+
+# Sections of the YAML file. A section of a preset used by compare_methods is
+# process-wide (one n-gram table, one set of folders and binaries for all presets).
+SECTION_NAMES = ("paths", "game", "vina", "aizynthfinder", "askcos")
+PROCESS_WIDE_KEYS = SECTION_NAMES + ("ngrams_file",)
 
 
-def _env_int(name, default):
-    return int(os.environ.get(name, default))
+# --------------------------------------------------------------------- sections
+@dataclasses.dataclass
+class PathsConfig:
+    """Folders, relative to the working directory (the repo root) unless absolute."""
+    result_dir: str = "result"               # result CSVs, traces, temporary ligand files
+    checkpoint_dir: str = "checkpoint"       # --checkpoint files
+    score_cache_dir: str = "score_cache"     # persistent score cache (JSONL shards)
+    proteins_dir: str = "data/proteins"      # <protein>/<protein>_box.txt + receptor files
+    ngrams_dir: str = "data/ngrams"          # folder of `ngrams_file`
+
+
+@dataclasses.dataclass
+class GameConfig:
+    """Rules of the molecule-building game (game.smiles_gen.State)."""
+    ngram_len: int = 3                       # tokens of context of the n-gram heuristic
+    pruning_move_tr: float = 0.001           # a move rarer than this (n-gram probability) is never offered
+    # Every ring closure forms a cycle of min_ring_len..max_ring_len atoms (the smallest cycle through
+    # the closing bond, measured on the molecule), whatever the values: nothing else is hard-coded.
+    min_ring_len: int = 5
+    max_ring_len: int = 7
+    # Log-score of a move whose n-gram context was seen in the data but never followed by
+    # that move (= effectively forbidden, not "unknown"). exp() of it must stay far below
+    # pruning_move_tr (log 0.001 = -6.9), and it must be finite so that
+    # heuristic_weight * score cannot produce +-inf in the softmax.
+    unobserved_move_log_score: float = -50.0
+
+
+DEFAULT_RECEPTOR_FILES = {"ar": "ar_ap.pdbqt", "her2": "her2_kd.pdbqt"}
+
+
+@dataclasses.dataclass
+class VinaConfig:
+    """AutoDock Vina / Vina-GPU docking (scoring.vina). The docking effort per ligand,
+    `search_depth`, is a top-level key."""
+    gpu_bin: str = (
+        "/scratch/prj/rcmb_drugsynthmc/DrugSynthMC2/"
+        "Vina-GPU-2.1/AutoDock-Vina-GPU-2.1/AutoDock-Vina-GPU-2-1"
+    )
+    opencl_path: str = "/scratch/prj/rcmb_drugsynthmc/DrugSynthMC2/Vina-GPU-2.1/AutoDock-Vina-GPU-2.1"
+    gpu_threads: int = 8000                  # --thread passed to Vina-GPU
+    timeout: float = 600.0                   # seconds per docking call
+    # Receptor PDBQT inside <proteins_dir>/<protein>/<protein>_structures/; a protein that is
+    # not listed uses "<protein>.pdbqt". Entries given in a YAML file are added to these.
+    receptor_files: Dict[str, str] = dataclasses.field(default_factory=lambda: dict(DEFAULT_RECEPTOR_FILES))
+
+    def __post_init__(self):
+        if not isinstance(self.receptor_files, dict):
+            raise ValueError(f"vina.receptor_files must be a mapping protein -> file, got {self.receptor_files!r}")
+        self.receptor_files = {**DEFAULT_RECEPTOR_FILES, **self.receptor_files}
+        if self.gpu_threads < 1 or self.timeout <= 0:
+            raise ValueError("vina.gpu_threads must be >= 1 and vina.timeout > 0")
+
+
+@dataclasses.dataclass
+class AizynthConfig:
+    """AiZynthFinder retrosynthesis (scoring.aizynth). The model and stock files are named
+    in the AiZynthFinder config file (`configs/aizynth_config.yml`: `data/aizynth/...`);
+    AiZynthFinder uses those paths as written, i.e. relative to the working directory."""
+    config_path: str = "configs/aizynth_config.yml"
+    stock: str = "zinc"                      # names declared in the AiZynthFinder config file
+    policy: str = "uspto"
+    iteration_limit: int = 25
+    max_transforms: int = 3
+    time_limit: float = 10.0                 # seconds of tree search per molecule
+
+    def __post_init__(self):
+        if not self.stock or not self.policy:
+            raise ValueError("aizynthfinder.stock and aizynthfinder.policy must name entries of the AiZynthFinder config")
+        if self.iteration_limit < 1 or self.max_transforms < 1 or self.time_limit <= 0:
+            raise ValueError("aizynthfinder.iteration_limit / max_transforms must be >= 1 and time_limit > 0")
+
+
+@dataclasses.dataclass
+class AskcosConfig:
+    """Self-hosted ASKCOS v2 server (scoring.askcos). Defaults follow the example script of
+    askcos2_core, except the time budget per molecule, which is the main cost knob."""
+    url: str = "http://localhost:9100"
+    expansion_time: float = 5.0              # seconds of tree search per molecule
+    max_depth: int = 6
+    max_iterations: int = 500
+    retro_model: str = "reaxys"              # template set of the server
+    http_margin: float = 30.0                # seconds added to expansion_time for the HTTP timeout
+
+    def __post_init__(self):
+        if self.expansion_time <= 0 or self.http_margin < 0 or self.max_depth < 1 or self.max_iterations < 1:
+            raise ValueError("askcos: expansion_time must be > 0, max_depth and max_iterations >= 1")
+
+
+_SECTION_CLASSES = {
+    "paths": PathsConfig,
+    "game": GameConfig,
+    "vina": VinaConfig,
+    "aizynthfinder": AizynthConfig,
+    "askcos": AskcosConfig,
+}
+
+
+def cpu_count() -> int:
+    return os.cpu_count() or 1
+
+
+# Every process that scores with AiZynthFinder holds the models and the ZINC stock: measured
+# 2026-12-04 about 2.3 GB resident, 5 GB at the peak while the stock loads (all workers load
+# at the same time).
+AIZYNTH_PROCESS_GB = 5.0
+MEMORY_USABLE = 0.8          # share of the available memory the default worker count may plan for
+
+
+def available_memory_gb() -> Optional[float]:
+    """Memory available to new processes (Linux `MemAvailable`), None when it cannot be read."""
+    try:
+        with open("/proc/meminfo") as f:
+            for line in f:
+                if line.startswith("MemAvailable:"):
+                    return int(line.split()[1]) / 2**20
+    except (OSError, ValueError, IndexError):
+        pass
+    return None
 
 
 def resolve_level_scorers(level: int, overrides: Optional[Dict[int, str]] = None) -> List[str]:
@@ -54,9 +185,9 @@ def resolve_level_scorers(level: int, overrides: Optional[Dict[int, str]] = None
     overrides = overrides or {}
     for key, name in overrides.items():
         if not isinstance(key, int) or key < 1:
-            raise ValueError(f"level scorer keys are levels 1..N, got {key!r}")
+            raise ValueError(f"level_scorers keys are levels 1..N, got {key!r}")
         if key > level:
-            raise ValueError(f"--level{key} given but the search only has {level} level(s) (--level {level})")
+            raise ValueError(f"level_scorers names level {key} but the search only has {level} level(s) (level: {level})")
         if name not in SCORER_NAMES:
             raise ValueError(f"unknown scorer {name!r} for level {key}; choose from {', '.join(SCORER_NAMES)}")
     names = []
@@ -85,15 +216,24 @@ def _normalise_level_scorers(raw) -> Dict[int, str]:
     return out
 
 
+# ----------------------------------------------------------------------- Config
 @dataclasses.dataclass
-class SearchConfig:
-    protein: str = "ar"
-    level: int = 4
+class Config:
+    # ---- run
+    protein: str = "ar"                      # docking target: data/proteins/<protein>/
     algorithm: str = "nmcs"                  # nmcs | nrpa
-    search_depth: int = DEFAULT_SEARCH_DEPTH  # Vina(-GPU) search depth
-    run: int = dataclasses.field(default_factory=lambda: _env_int(RUN_ENV_VAR, DEFAULT_RUN))
-    heuristic_weight: float = 1.0            # weight of the n-gram heuristic in playouts
+    level: int = 4                           # nesting depth of the search
+    count: int = 1000                        # molecules to generate (run_search) / per preset (compare_methods)
+    run: int = 1                             # run number: only labels the result / checkpoint names (not a seed)
+    checkpoint: bool = False                 # save / resume progress (run_search); off = always start from scratch
+    checkpoint_interval: float = 900.0       # seconds between automatic mid-search checkpoints
+    max_consecutive_failures: int = 50       # abort after this many molecules in a row without a valid result
+    failure_warning_interval: int = 50       # log a warning every this many consecutive failures
+    ngrams_file: str = "ngram_db_app_inv.json"  # n-gram statistics, looked up in paths.ngrams_dir
+    # ---- search effort and parallelism
+    heuristic_weight: float = 1.0            # weight of the n-gram heuristic in playouts (0 = uniform)
     timeout: float = 0.0                     # seconds per molecule, 0 = none
+    search_depth: int = 16                   # Vina(-GPU) docking effort per ligand
     persistent_cache: bool = False           # share scores between processes / runs (JSONL shards)
     workers: Optional[int] = None            # worker processes of the shared pool; None = CPU count, 1 = no pool
 
@@ -113,16 +253,40 @@ class SearchConfig:
     # ---- NRPA only ----
     scorer: Optional[str] = None             # default vina
     nrpa_batch: Optional[int] = None         # level-1 playouts per pool batch (1 = the original serial algorithm)
+    nrpa_iterations: Optional[int] = None    # iterations per nesting level (default 100)
+    nrpa_max_molecule_calls: Optional[int] = None  # playout budget of one search (default 80000)
+
+    # ---- sections ----
+    paths: PathsConfig = dataclasses.field(default_factory=PathsConfig)
+    game: GameConfig = dataclasses.field(default_factory=GameConfig)
+    vina: VinaConfig = dataclasses.field(default_factory=VinaConfig)
+    aizynthfinder: AizynthConfig = dataclasses.field(default_factory=AizynthConfig)
+    askcos: AskcosConfig = dataclasses.field(default_factory=AskcosConfig)
 
     def __post_init__(self):
+        # a section given as a plain mapping (Config(vina={"gpu_threads": 1}))
+        for name, cls in _SECTION_CLASSES.items():
+            value = getattr(self, name)
+            if isinstance(value, dict):
+                setattr(self, name, _build(cls, value, name))
+            elif not isinstance(value, cls):
+                raise ValueError(f"{name} must be a mapping, got {value!r}")
         if self.algorithm not in SEARCH_ALGORITHMS:
             raise ValueError(
                 f"Unknown algorithm {self.algorithm!r}; expected one of {list(SEARCH_ALGORITHMS)}"
             )
         if self.level < 1:
-            raise ValueError(f"--level must be >= 1, got {self.level}")
+            raise ValueError(f"level must be >= 1, got {self.level}")
+        if self.count < 1:
+            raise ValueError(f"count must be >= 1, got {self.count}")
         if self.workers is not None and self.workers < 1:
-            raise ValueError(f"--workers must be >= 1, got {self.workers}")
+            raise ValueError(f"workers must be >= 1, got {self.workers}")
+        if self.max_consecutive_failures < 1 or self.failure_warning_interval < 1:
+            raise ValueError("max_consecutive_failures and failure_warning_interval must be >= 1")
+        if self.checkpoint_interval <= 0:
+            raise ValueError("checkpoint_interval must be > 0")
+        if not self.ngrams_file:
+            raise ValueError("ngrams_file must name a file of paths.ngrams_dir")
         self.level_scorers = _normalise_level_scorers(self.level_scorers)
         if self.algorithm == "nrpa":
             self._validate_nrpa()
@@ -133,65 +297,97 @@ class SearchConfig:
         given = [f for f in NMCS_ONLY_FIELDS
                  if getattr(self, f) not in (None, {})]
         if given:
-            raise ValueError(f"{', '.join(given)} only apply to --algorithm nmcs, not nrpa")
+            raise ValueError(f"{', '.join(given)} only apply to algorithm nmcs, not nrpa")
         if self.scorer is None:
             self.scorer = DEFAULT_NRPA_SCORER
         if self.nrpa_batch is None:
             self.nrpa_batch = 1
+        if self.nrpa_iterations is None:
+            self.nrpa_iterations = DEFAULT_NRPA_ITERATIONS
+        if self.nrpa_max_molecule_calls is None:
+            self.nrpa_max_molecule_calls = DEFAULT_NRPA_MAX_MOLECULE_CALLS
         if self.nrpa_batch < 1:
-            raise ValueError("--nrpa-batch must be >= 1")
+            raise ValueError("nrpa_batch must be >= 1")
+        if self.nrpa_iterations < 1 or self.nrpa_max_molecule_calls < 1:
+            raise ValueError("nrpa_iterations and nrpa_max_molecule_calls must be >= 1")
         if self.scorer not in SCORER_NAMES:
             raise ValueError(f"unknown scorer {self.scorer!r}; choose from {', '.join(SCORER_NAMES)}")
         self.level_scorers = None
 
     def _validate_nmcs(self):
-        if self.scorer is not None:
-            raise ValueError("--scorer only applies to --algorithm nrpa; use --level1..--levelN for nmcs")
-        if self.nrpa_batch is not None:
-            raise ValueError("--nrpa-batch only applies to --algorithm nrpa")
+        given = [f for f in NRPA_ONLY_FIELDS if getattr(self, f) is not None]
+        if given:
+            raise ValueError(f"{', '.join(given)} only apply to algorithm nrpa"
+                             + ("; use level_scorers for nmcs" if "scorer" in given else ""))
         resolve_level_scorers(self.level, self.level_scorers)  # validates keys and names
         if self.prune_ratio is None:
             stray = [f for f in ("prune_playouts", "prune_window") if getattr(self, f) is not None]
             if stray:
-                raise ValueError(f"{', '.join(stray)} need --prune-ratio (pruning is off without it)")
+                raise ValueError(f"{', '.join(stray)} need prune_ratio (pruning is off without it)")
         else:
             if self.prune_playouts is None:
                 self.prune_playouts = 1
             if self.prune_window is None:
                 self.prune_window = 0
             if self.prune_playouts < 0 or self.prune_window < 0:
-                raise ValueError("--prune-playouts and --prune-window must be >= 0")
+                raise ValueError("prune_playouts and prune_window must be >= 0")
         if self.pool_estimates is None:
             self.pool_estimates = False
         if self.pool_estimates and not (self.prune_ratio is not None and self.prune_playouts >= 1):
-            raise ValueError("--pool-estimates needs --prune-ratio and --prune-playouts >= 1")
+            raise ValueError("pool_estimates needs prune_ratio and prune_playouts >= 1")
         if self.parallel_level is None:
             self.parallel_level = 0
         if not 0 <= self.parallel_level < self.level:
-            raise ValueError(f"--parallel-level must be 0 (off) or 1..{self.level - 1} (the search has {self.level} level(s))")
+            raise ValueError(f"parallel_level must be 0 (off) or 1..{self.level - 1} (the search has {self.level} level(s))")
         if self.width is None:
             self.width = 0
         if self.width < 0:
-            raise ValueError("--width must be >= 0")
+            raise ValueError("width must be >= 0")
         if self.tie_break is None:
             self.tie_break = "none"
         if self.result is None:
             self.result = "best-terminal"
         if self.tie_break not in TIE_BREAKS:
-            raise ValueError(f"--tie-break must be one of {list(TIE_BREAKS)}, got {self.tie_break!r}")
+            raise ValueError(f"tie_break must be one of {list(TIE_BREAKS)}, got {self.tie_break!r}")
         if self.result not in RESULT_MODES:
-            raise ValueError(f"--result must be one of {list(RESULT_MODES)}, got {self.result!r}")
+            raise ValueError(f"result must be one of {list(RESULT_MODES)}, got {self.result!r}")
         if self.best_secondary_scorer is not None:
             if self.best_secondary_scorer not in SCORER_NAMES:
-                raise ValueError(f"unknown scorer {self.best_secondary_scorer!r} for --best-secondary-scorer")
+                raise ValueError(f"unknown scorer {self.best_secondary_scorer!r} for best_secondary_scorer")
             if self.result != "best-terminal":
-                raise ValueError("--best-secondary-scorer only applies with --result best-terminal")
+                raise ValueError("best_secondary_scorer only applies with result: best-terminal")
         self.level_scorers = {k: v for k, v in sorted(self.level_scorers.items())}
 
     # ------------------------------------------------------------------ helpers
     @property
     def pruning(self) -> bool:
         return self.prune_ratio is not None
+
+    def uses_aizynthfinder(self) -> bool:
+        """True when AiZynthFinder scores the search (a level scorer, or the NRPA scorer)."""
+        names = self.resolved_level_scorers() if self.algorithm == "nmcs" else [self.scorer]
+        return "aizynthfinder" in names
+
+    def memory_worker_cap(self) -> Optional[int]:
+        """How many AiZynthFinder processes fit in the available memory (None = no limit known
+        or AiZynthFinder is not used). At least 1."""
+        available = available_memory_gb()
+        if available is None or not self.uses_aizynthfinder():
+            return None
+        return max(1, int(available * MEMORY_USABLE // AIZYNTH_PROCESS_GB))
+
+    def pool_size(self) -> int:
+        """Worker processes of the shared pool (1 = everything runs in the main process).
+        `workers` is used as given; when it is not set the pool has one worker per CPU, but
+        no more than the memory allows when AiZynthFinder is a scorer (each worker loads it)."""
+        if self.workers is not None:
+            return self.workers
+        cap = self.memory_worker_cap()
+        return min(cpu_count(), cap) if cap is not None else cpu_count()
+
+    def ngrams_path(self) -> str:
+        """The n-gram file: `ngrams_file` looked up in `paths.ngrams_dir` (an absolute path is kept)."""
+        return os.path.join(self.paths.ngrams_dir, self.ngrams_file)
 
     def resolved_level_scorers(self) -> List[str]:
         """NMCS: scorer name per level (index 0 = level 1)."""
@@ -206,11 +402,14 @@ class SearchConfig:
             f"Protein:    {self.protein}",
             f"Algorithm:  {self.algorithm}",
             f"Level:      {self.level}",
+            f"Molecules:  {self.count}",
             f"Run:        {self.run}",
-            f"Heuristic weight: {self.heuristic_weight}   Timeout: {self.timeout}",
+            f"N-grams:    {self.ngrams_path()}",
+            f"Heuristic weight: {self.heuristic_weight}   Timeout: {self.timeout}   Vina search depth: {self.search_depth}",
         ]
         if self.algorithm == "nrpa":
-            lines.append(f"Scorer:     {self.scorer} (tie-break: lipinski)   Batch: {self.nrpa_batch}")
+            lines.append(f"Scorer:     {self.scorer} (tie-break: lipinski)   Batch: {self.nrpa_batch}   "
+                         f"Iterations/level: {self.nrpa_iterations}   Call limit: {self.nrpa_max_molecule_calls}")
         else:
             names = self.resolved_level_scorers()
             for lvl in range(self.level, 0, -1):
@@ -231,8 +430,18 @@ class SearchConfig:
             if self.pool_estimates or self.parallel_level:
                 lines.append(f"Pool variants: estimates {'on' if self.pool_estimates else 'off'}, "
                              f"parallel level {self.parallel_level or 'off'}")
-        lines.append(f"Persistent score cache: {'on' if self.persistent_cache else 'off'}   "
-                     f"Workers: {self.workers if self.workers is not None else f'{DEFAULT_WORKERS} (default)'}")
+        if self.workers is not None:
+            workers = str(self.workers)
+        elif self.pool_size() < cpu_count():
+            workers = f"{self.pool_size()} (CPU count {cpu_count()}, limited by memory: AiZynthFinder needs ~{AIZYNTH_PROCESS_GB:g} GB per worker)"
+        else:
+            workers = f"{self.pool_size()} (CPU count)"
+        lines.append(f"Persistent score cache: {'on' if self.persistent_cache else 'off'}   Workers: {workers}")
+        cap = self.memory_worker_cap()
+        if self.workers is not None and cap is not None and self.workers > cap:
+            lines.append(f"WARNING: {self.workers} workers with AiZynthFinder need about "
+                         f"{self.workers * AIZYNTH_PROCESS_GB:g} GB; only {available_memory_gb():.1f} GB are available "
+                         f"(about {cap} workers fit). The system may kill the run: lower `workers`.")
         return "\n".join(lines)
 
     def fingerprint(self) -> dict:
@@ -248,6 +457,8 @@ class SearchConfig:
         if self.algorithm == "nrpa":
             data["scorer"] = self.scorer
             data["nrpa_batch"] = self.nrpa_batch
+            data["nrpa_iterations"] = self.nrpa_iterations
+            data["nrpa_max_molecule_calls"] = self.nrpa_max_molecule_calls
         else:
             data.update(
                 level_scorers=self.resolved_level_scorers(),
@@ -263,28 +474,74 @@ class SearchConfig:
             )
         return data
 
+    # ----------------------------------------------------------------- loading
     @classmethod
-    def from_sources(cls, yaml_path=None, cli_overrides=None) -> "SearchConfig":
-        """Merge dataclass defaults, then a YAML file's contents, then non-None CLI
-        overrides. `level_scorers` merges level by level (a CLI --level2 replaces
-        only level 2 of the YAML mapping)."""
-        data = {}
-        if yaml_path:
-            import yaml  # only needed when --config is actually used
+    def from_dict(cls, data: Optional[dict], where: str = "config") -> "Config":
+        """Build a Config from a mapping (the contents of a YAML file); keys that are
+        missing keep their default, unknown keys are an error."""
+        return _build(cls, data or {}, where)
 
-            with open(yaml_path) as f:
-                loaded = yaml.safe_load(f) or {}
-            valid_fields = {field.name for field in dataclasses.fields(cls)}
-            unknown = set(loaded) - valid_fields
-            if unknown:
-                raise ValueError(f"Unknown key(s) in {yaml_path}: {sorted(unknown)}")
-            data.update(loaded)
-        level_scorers = _normalise_level_scorers(data.get("level_scorers"))
-        for key, value in (cli_overrides or {}).items():
-            if key == "level_scorers":
-                level_scorers.update(_normalise_level_scorers(value))
-            elif value is not None:
-                data[key] = value
-        if level_scorers:
-            data["level_scorers"] = level_scorers
-        return cls(**data)
+    @classmethod
+    def from_yaml(cls, path) -> "Config":
+        """Read a YAML file (a path, or the name of a file in `configs/`, see `find_config`)."""
+        found = find_config(path)
+        return cls.from_dict(read_yaml(found), where=found)
+
+
+def _build(cls, data, where):
+    if not isinstance(data, dict):
+        raise ValueError(f"{where} must be a mapping of keys to values, got {data!r}")
+    valid = {field.name for field in dataclasses.fields(cls)}
+    unknown = set(data) - valid
+    if unknown:
+        raise ValueError(f"Unknown key(s) in {where}: {sorted(unknown)}")
+    kwargs = {}
+    for key, value in data.items():
+        if cls is Config and key in _SECTION_CLASSES:
+            kwargs[key] = _build(_SECTION_CLASSES[key], {} if value is None else value, f"{where}.{key}")
+        else:
+            kwargs[key] = value
+    return cls(**kwargs)
+
+
+def find_config(name) -> str:
+    """Path of the config file `name`: the path itself when it exists, else the file of
+    that name in `configs/` (with or without the `.yml` suffix)."""
+    name = os.fspath(name)
+    candidates = [name, os.path.join("configs", name), os.path.join("configs", name + ".yml")]
+    for candidate in candidates:
+        if os.path.isfile(candidate):
+            return candidate
+    raise FileNotFoundError(f"config file not found: {name!r} (looked for {', '.join(candidates)})")
+
+
+def read_yaml(path) -> dict:
+    import yaml  # only needed when a config file is actually read
+
+    with open(path) as f:
+        loaded = yaml.safe_load(f)
+    if loaded is None:
+        return {}
+    if not isinstance(loaded, dict):
+        raise ValueError(f"{path} must contain a mapping of keys to values")
+    return loaded
+
+
+# ------------------------------------------------------------- active configuration
+_active: Optional[Config] = None
+
+
+def active() -> Config:
+    """The configuration this process runs with (the defaults when none was activated)."""
+    global _active
+    if _active is None:
+        _active = Config()
+    return _active
+
+
+def activate(config: Config) -> Config:
+    """Make `config` the process-wide configuration read by the scorers, the result
+    writer, the checkpoints and the game. Returns it."""
+    global _active
+    _active = config
+    return config

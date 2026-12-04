@@ -2,6 +2,11 @@
 
 import math
 
+# Sentinel scores (lower = better for docking and synthesis, so a failure must be high).
+FAILED_DOCKING_SCORE = 1000.0
+FAILED_SYNTHESIS_SCORE = 1000.0
+UNSOLVED_SYNTHESIS_SCORE = 1.0
+
 
 class Scorer:
     """Turns a `State` into one raw number.

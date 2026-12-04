@@ -6,21 +6,12 @@ call live in this file (there is no separate synthesis module).
 
 import logging
 
-from settings.constants import (
-    AIZYNTH_CONFIG_PATH,
-    AIZYNTH_ITERATION_LIMIT,
-    AIZYNTH_MAX_TRANSFORMS,
-    AIZYNTH_POLICY_NAME,
-    AIZYNTH_STOCK_NAME,
-    AIZYNTH_TIME_LIMIT,
-    FAILED_SYNTHESIS_SCORE,
-    UNSOLVED_SYNTHESIS_SCORE,
-)
-from scoring.base import Scorer
+from scoring.base import FAILED_SYNTHESIS_SCORE, UNSOLVED_SYNTHESIS_SCORE, Scorer
+from settings.config import active
 
 logger = logging.getLogger(__name__)
 
-# ONE AiZynthFinder per process, shared by every AiZynthScorer instance: scorers are
+# ONE AiZynthFinder per process (built from the active config's `aizynthfinder` section), shared by every AiZynthScorer instance: scorers are
 # rebuilt for each molecule and the models/stock take long to load, so the instance
 # cannot live on the scorer (which also has to stay picklable for the worker pool).
 _finder = None
@@ -33,16 +24,10 @@ def _get_finder():
     if _finder is not None:
         return _finder
 
-    if not AIZYNTH_STOCK_NAME or not AIZYNTH_POLICY_NAME:
-        raise RuntimeError(
-            "DSMC_AIZYNTH_STOCK and DSMC_AIZYNTH_POLICY must both be set "
-            "to the stock/policy names declared in "
-            f"{AIZYNTH_CONFIG_PATH} before the aizynthfinder scorer can run."
-        )
-
+    settings = active().aizynthfinder
     logger.info(
-        f"Loading AiZynthFinder (config={AIZYNTH_CONFIG_PATH}, "
-        f"stock={AIZYNTH_STOCK_NAME}, policy={AIZYNTH_POLICY_NAME}) "
+        f"Loading AiZynthFinder (config={settings.config_path}, "
+        f"stock={settings.stock}, policy={settings.policy}) "
         "- once per process"
     )
 
@@ -50,15 +35,15 @@ def _get_finder():
     # other scorers) does not require aizynthfinder.
     from aizynthfinder.aizynthfinder import AiZynthFinder
 
-    finder = AiZynthFinder(configfile=AIZYNTH_CONFIG_PATH)
-    finder.stock.select(AIZYNTH_STOCK_NAME)
-    finder.expansion_policy.select(AIZYNTH_POLICY_NAME)
+    finder = AiZynthFinder(configfile=settings.config_path)
+    finder.stock.select(settings.stock)
+    finder.expansion_policy.select(settings.policy)
 
     # Verified against aizynthfinder==4.4.1; re-check these attribute paths and the
     # extract_statistics() keys used in AiZynthScorer.score() when upgrading.
-    finder.config.search.iteration_limit = AIZYNTH_ITERATION_LIMIT
-    finder.config.search.max_transforms = AIZYNTH_MAX_TRANSFORMS
-    finder.config.search.time_limit = AIZYNTH_TIME_LIMIT
+    finder.config.search.iteration_limit = settings.iteration_limit
+    finder.config.search.max_transforms = settings.max_transforms
+    finder.config.search.time_limit = settings.time_limit
 
     _finder = finder
     return _finder
@@ -74,19 +59,29 @@ class AiZynthScorer(Scorer):
     failure_value = FAILED_SYNTHESIS_SCORE
 
     def cache_key_params(self):
+        settings = active().aizynthfinder
         return (
-            AIZYNTH_CONFIG_PATH,
-            AIZYNTH_STOCK_NAME,
-            AIZYNTH_POLICY_NAME,
-            AIZYNTH_ITERATION_LIMIT,
-            AIZYNTH_MAX_TRANSFORMS,
-            AIZYNTH_TIME_LIMIT,
+            settings.config_path,
+            settings.stock,
+            settings.policy,
+            settings.iteration_limit,
+            settings.max_transforms,
+            settings.time_limit,
         )
 
     def score(self, state) -> float:
+        smiles = state.to_smiles()
+        # A SMILES RDKit cannot read is a plain failure: AiZynthFinder would only raise on it,
+        # after the model loading in a fresh worker. The generator no longer produces such
+        # states (game/CLAUDE.md); this guards states built by hand and future rule changes.
+        from utils.smiles_utils import parse_smiles
+
+        if parse_smiles(smiles) is None:
+            logger.debug(f"AiZynthFinder: not a valid SMILES, not searched: {smiles}")
+            return FAILED_SYNTHESIS_SCORE
         try:
             finder = _get_finder()
-            finder.target_smiles = state.to_smiles()
+            finder.target_smiles = smiles
             finder.tree_search()
             finder.build_routes()
             stats = finder.extract_statistics()

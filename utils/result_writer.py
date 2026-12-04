@@ -1,4 +1,4 @@
-"""Append-only result/trace files: result/<name>.csv.
+"""Append-only result/trace files: <result_dir>/<name>.csv (`paths.result_dir`, default result/).
 
 One line-buffered handle per file stays open for the life of the process (opening
 the file for every line used to dominate the tracing of a search). Appending with
@@ -9,7 +9,7 @@ import atexit
 import logging
 import os
 
-from settings.constants import RESULT_DIR
+from settings.config import active
 
 logger = logging.getLogger(__name__)
 
@@ -20,7 +20,7 @@ def writeline(line: str, name: str):
     """Append `line` (should end with a newline) to result/<name>.csv."""
     if not name:
         return
-    path = os.path.abspath(os.path.join(RESULT_DIR, f"{name}.csv"))
+    path = os.path.abspath(os.path.join(active().paths.result_dir, f"{name}.csv"))
     try:
         handle = _handles.get(path)
         if handle is None or handle.closed:

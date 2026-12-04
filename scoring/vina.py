@@ -3,7 +3,8 @@
 Self-contained, like the other scorers: the whole docking pipeline (ligand preparation
 with scrub.py + obabel, Vina-GPU with CPU Vina fallback, output parsing) lives in this
 file. The per-protein inputs (box + receptor files) are plain data under
-`constants.PROTEINS_DIR` (`data/proteins/<protein>/`).
+`paths.proteins_dir` of the config (`data/proteins/<protein>/`). Paths, binaries and
+timeouts come from the `paths` and `vina` sections of the active config (settings.config).
 """
 
 import hashlib
@@ -13,20 +14,16 @@ import subprocess
 import time
 import uuid
 
-from settings.constants import (
-    DEFAULT_SEARCH_DEPTH,
-    PROTEINS_DIR,
-    FAILED_DOCKING_SCORE,
-    RECEPTOR_FILES,
-    RESULT_DIR,
-    VINA_GPU_BIN as VINA_GPU,
-    VINA_GPU_THREADS,
-    VINA_OPENCL_BINARY_PATH as OPENCL_BINARY_PATH,
-    VINA_TIMEOUT,
-)
-from scoring.base import Scorer
+from scoring.base import FAILED_DOCKING_SCORE, Scorer
+from settings.config import active
 
 logger = logging.getLogger(__name__)
+
+
+def receptor_path(protein):
+    """The receptor PDBQT of `protein` (see `vina.receptor_files` in the config)."""
+    receptor = active().vina.receptor_files.get(protein, f"{protein}.pdbqt")
+    return os.path.join(f"{active().paths.proteins_dir}/{protein}/{protein}_structures", receptor)
 
 
 def ligand_paths(protein, smile_string):
@@ -35,7 +32,7 @@ def ligand_paths(protein, smile_string):
     The names are unique per call (SMILES digest + pid + random suffix), so
     concurrent docking of the same molecule, in one process or several, never
     shares files; they also stay short for very long SMILES."""
-    directory = f"{RESULT_DIR}/{protein}_pdbqt"
+    directory = f"{active().paths.result_dir}/{protein}_pdbqt"
     digest = hashlib.sha1(smile_string.encode()).hexdigest()[:12]
     stem = f"{directory}/lig_{digest}_{os.getpid()}_{uuid.uuid4().hex[:8]}"
     return f"{stem}.pdbqt", f"{stem}.sdf"
@@ -45,7 +42,7 @@ def prepare_ligand(protein, smile_string, pdbqt_path, ligand_sdf_path):
     """SMILES -> SDF (scrub.py) -> PDBQT (obabel) at the given paths."""
     logger.info("start preparing ligand")
 
-    os.makedirs(f"{RESULT_DIR}/{protein}_pdbqt", exist_ok=True)
+    os.makedirs(f"{active().paths.result_dir}/{protein}_pdbqt", exist_ok=True)
 
     # Generate SDF
     try:
@@ -169,7 +166,7 @@ def _run_docking_subprocess(command, engine_label, stop_prefix, protein, ligand_
             command,
             capture_output=True,
             text=True,
-            timeout=VINA_TIMEOUT,
+            timeout=active().vina.timeout,
         )
     except subprocess.TimeoutExpired:
         logger.error(
@@ -255,15 +252,16 @@ def run_vinagpu(protein, ligand_pdbqt_path, config_file, protein_file, search_de
 
     logger.info(f"Process {os.getpid()} starting Vina-GPU docking")
 
+    vina = active().vina
     command = [
-        VINA_GPU,
+        vina.gpu_bin,
         "--receptor", protein_file,
         "--ligand", ligand_pdbqt_path,
         "--config", config_file,
         "--search_depth", str(search_depth),
-        "--thread", str(VINA_GPU_THREADS),
+        "--thread", str(vina.gpu_threads),
         "--num_modes", "1",
-        "--opencl_binary_path", OPENCL_BINARY_PATH,
+        "--opencl_binary_path", vina.opencl_path,
     ]
 
     outcome = _run_docking_subprocess(
@@ -287,19 +285,16 @@ def dock_ligand(protein, ligand_pdbqt_path, config_file, search_depth):
     """Dock one prepared ligand; the best affinity, or None if docking failed.
 
     Runs in-process: Vina-GPU itself parallelizes via its own --thread flag
-    (VINA_GPU_THREADS), so a worker pool would only add fork/IPC overhead.
+    (vina.gpu_threads), so a worker pool would only add fork/IPC overhead.
     """
 
     start_time = time.time()
 
     # Latest docking log of this process, for inspection only (per pid so that
     # parallel workers never clobber each other; outside the source tree).
-    log_path = f"{RESULT_DIR}/{protein}_pdbqt/last_docking_{os.getpid()}.txt"
+    log_path = f"{active().paths.result_dir}/{protein}_pdbqt/last_docking_{os.getpid()}.txt"
 
-    protein_file = os.path.join(
-        f"{PROTEINS_DIR}/{protein}/{protein}_structures",
-        RECEPTOR_FILES.get(protein, f"{protein}.pdbqt"),
-    )
+    protein_file = receptor_path(protein)
 
     if not os.path.exists(protein_file):
         logger.error(f"RECEPTOR NOT FOUND | expected={protein_file}")
@@ -335,7 +330,7 @@ def docking_score(protein, smile_string, search_depth):
     """Docking affinity (kcal/mol, lower = better) of a molecule, or
     FAILED_DOCKING_SCORE. `search_depth` is the Vina-GPU search depth."""
 
-    config_file = f"{PROTEINS_DIR}/{protein}/{protein}_box.txt"
+    config_file = f"{active().paths.proteins_dir}/{protein}/{protein}_box.txt"
 
     ligand_pdbqt_path, ligand_sdf_path = ligand_paths(protein, smile_string)
 
@@ -390,9 +385,10 @@ class VinaScorer(Scorer):
     parallel_safe = True
     failure_value = FAILED_DOCKING_SCORE
 
-    def __init__(self, protein, search_depth=DEFAULT_SEARCH_DEPTH):
+    def __init__(self, protein, search_depth=None):
+        """`search_depth` None = the `search_depth` of the active config."""
         self.protein = protein
-        self.search_depth = search_depth
+        self.search_depth = search_depth if search_depth is not None else active().search_depth
         self._inputs_digest = None
 
     def inputs_digest(self):
@@ -401,9 +397,8 @@ class VinaScorer(Scorer):
         Computed once per scorer."""
         if self._inputs_digest is None:
             digest = hashlib.sha1()
-            base = f"{PROTEINS_DIR}/{self.protein}"
-            receptor = RECEPTOR_FILES.get(self.protein, f"{self.protein}.pdbqt")
-            for path in (f"{base}/{self.protein}_box.txt", f"{base}/{self.protein}_structures/{receptor}"):
+            base = f"{active().paths.proteins_dir}/{self.protein}"
+            for path in (f"{base}/{self.protein}_box.txt", receptor_path(self.protein)):
                 try:
                     with open(path, "rb") as f:
                         digest.update(f.read())

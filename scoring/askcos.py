@@ -6,7 +6,7 @@ Score: 0.0 if the tree search found at least one pathway to buyable compounds
 (server down, HTTP error, unreadable answer). It is binary on purpose: of the
 response only `result.stats.total_paths` / `first_path_time` are documented (by
 the server's example script); a finer score (route length / plausibility) needs
-the `paths` part of a real response. Use `--tie-break lipinski` (or a higher level
+the `paths` part of a real response. Use `tie_break: lipinski` (or a higher level
 with another scorer) so the many equal scores are still ordered.
 """
 
@@ -15,17 +15,8 @@ import logging
 import urllib.error
 import urllib.request
 
-from settings.constants import (
-    ASKCOS_EXPANSION_TIME,
-    ASKCOS_HTTP_MARGIN,
-    ASKCOS_MAX_DEPTH,
-    ASKCOS_MAX_ITERATIONS,
-    ASKCOS_RETRO_MODEL,
-    ASKCOS_URL,
-    FAILED_SYNTHESIS_SCORE,
-    UNSOLVED_SYNTHESIS_SCORE,
-)
-from scoring.base import Scorer
+from scoring.base import FAILED_SYNTHESIS_SCORE, UNSOLVED_SYNTHESIS_SCORE, Scorer
+from settings.config import active
 
 logger = logging.getLogger(__name__)
 
@@ -94,14 +85,19 @@ class AskcosScorer(Scorer):
     parallel_safe = True  # plain HTTP client; the server decides how many requests it runs at once
     failure_value = FAILED_SYNTHESIS_SCORE
 
-    def __init__(self, url=ASKCOS_URL, expansion_time=ASKCOS_EXPANSION_TIME,
-                 max_depth=ASKCOS_MAX_DEPTH, max_iterations=ASKCOS_MAX_ITERATIONS,
-                 retro_model=ASKCOS_RETRO_MODEL):
-        self.url = url.rstrip("/")
-        self.expansion_time = expansion_time
-        self.max_depth = max_depth
-        self.max_iterations = max_iterations
-        self.retro_model = retro_model
+    def __init__(self, url=None, expansion_time=None, max_depth=None, max_iterations=None,
+                 retro_model=None, http_margin=None):
+        """Every setting not given comes from the `askcos` section of the active config.
+        The values are kept on the scorer (not read at call time), so a pool worker uses
+        the very values of the parent."""
+        settings = active().askcos
+        pick = lambda value, default: default if value is None else value
+        self.url = pick(url, settings.url).rstrip("/")
+        self.expansion_time = pick(expansion_time, settings.expansion_time)
+        self.max_depth = pick(max_depth, settings.max_depth)
+        self.max_iterations = pick(max_iterations, settings.max_iterations)
+        self.retro_model = pick(retro_model, settings.retro_model)
+        self.http_margin = pick(http_margin, settings.http_margin)
 
     def cache_key_params(self):
         return (self.url, self.retro_model, self.expansion_time, self.max_depth, self.max_iterations)
@@ -121,7 +117,7 @@ class AskcosScorer(Scorer):
             headers={"Content-Type": "application/json", "Accept": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(request, timeout=self.expansion_time + ASKCOS_HTTP_MARGIN) as response:
+        with urllib.request.urlopen(request, timeout=self.expansion_time + self.http_margin) as response:
             body = json.loads(response.read().decode("utf-8"))
         total_paths = body["result"]["stats"]["total_paths"]
         return 0.0 if total_paths > 0 else UNSOLVED_SYNTHESIS_SCORE

@@ -5,23 +5,17 @@ import signal
 import sys
 import time
 
-from main.args import add_search_args, search_overrides
-from settings.config import SearchConfig
-from settings.constants import (
-    CHECKPOINT_DIR,
-    CONSECUTIVE_FAILURE_WARNING_INTERVAL,
-    MAX_CONSECUTIVE_FAILURES,
-    NUM_BINS,
-    SCORE_CACHE_DIR,
-    TARGET_MOLECULE_COUNT,
-)
-from search.base import make_search
+from settings.config import Config, active
+from search.base import make_search, setup_process
 from game import smiles_gen as SMILESgen
 from scoring.cache import ScoreCache
 from scoring.registry import ScorerContext, make_scorer
 from utils import result_writer
 from search.checkpoint import Checkpoint, request_checkpoint
 from utils.smiles_utils import get_valid_smiles
+
+# Number of bins of the O:C / N:C ratio distributions below (one per FDA_*_RATIO entry).
+NUM_BINS = 20
 
 # todo add source/citation for these target distributions
 # database from drug - from tristan rust
@@ -42,19 +36,21 @@ FDA_N_TO_C_RATIO = [
 logger = logging.getLogger(__name__)
 
 def parse_args():
-    # example: python -m main.run_search --protein ar --level 3 --level1 vina --level2 aizynthfinder --level3 lipinski --checkpoint
-    parser = argparse.ArgumentParser(description="DrugSynthMC molecule generation")
-    add_search_args(parser)
+    # example: python -m main.run_search --config configs/nmcs.yml
+    parser = argparse.ArgumentParser(
+        description="DrugSynthMC molecule generation. Everything is set in the config file "
+                    "(see configs/default.yml for every key and its default)."
+    )
     parser.add_argument(
-        "--checkpoint",
-        action="store_true",
-        help="Load/save checkpoint files; if not set, always start from scratch and save nothing"
+        "--config", default=None, metavar="FILE",
+        help="YAML config file (a path, or a file name of configs/); keys it does not name keep "
+             "their default. Without it the defaults of configs/default.yml apply."
     )
     return parser.parse_args()
 
 
-def build_config(args) -> SearchConfig:
-    return SearchConfig.from_sources(yaml_path=args.config, cli_overrides=search_overrides(args))
+def build_config(args) -> Config:
+    return Config.from_yaml(args.config) if args.config else Config()
 
 
 class RunState:
@@ -65,12 +61,13 @@ class RunState:
     parallel variables.
     """
 
-    def __init__(self, job_name, OtoC_bins, NtoC_bins, enabled):
+    def __init__(self, job_name, OtoC_bins, NtoC_bins, enabled, checkpoint_dir=None):
         self.molecule_count = 0
         self.OtoC_bins = OtoC_bins
         self.NtoC_bins = NtoC_bins
         self.enabled = enabled
-        path = os.path.join(CHECKPOINT_DIR, f"{job_name}_checkpoint.json")
+        checkpoint_dir = checkpoint_dir if checkpoint_dir is not None else active().paths.checkpoint_dir
+        path = os.path.join(checkpoint_dir, f"{job_name}_checkpoint.json")
         self._checkpoint = Checkpoint(path, serializer="json")
 
     def load(self):
@@ -101,16 +98,16 @@ class RunState:
 def resolve_job_name(config, checkpoint_enabled):
     """Return (job_name, pointer). job_name embeds the start date, so a run
     resumed on a later calendar day would otherwise get a different name and
-    miss its own checkpoints. With --checkpoint, the first start records its
+    miss its own checkpoints. With `checkpoint: true`, the first start records its
     job name in a small pointer file and every restart reuses it; main()
-    removes the pointer when the run completes. Without --checkpoint the
+    removes the pointer when the run completes. Without checkpointing the
     name is always fresh (pointer is None)."""
     fresh = f"{config.protein}_{time.strftime('%Y%m%d')}/l{config.level}_r{config.run}_{config.algorithm}"
     if not checkpoint_enabled:
         return fresh, None
     pointer = Checkpoint(
         os.path.join(
-            CHECKPOINT_DIR,
+            config.paths.checkpoint_dir,
             f"{config.protein}_l{config.level}_r{config.run}_{config.algorithm}.job"
         ),
         serializer="json",
@@ -212,10 +209,11 @@ def main():
         stream=sys.stdout,
     )
     program_start = time.perf_counter()
-    logger.info("Starting DrugSynthMC checkpoint run")
+    logger.info("Starting DrugSynthMC run")
     args = parse_args()
     config = build_config(args)
-    checkpoint_enabled = args.checkpoint
+    setup_process(config)   # active configuration + game rules and n-gram table
+    checkpoint_enabled = config.checkpoint
     mol_gen_state = SMILESgen.State.new()
     OtoC_bins = [0.0] * NUM_BINS
     NtoC_bins = [0.0] * NUM_BINS
@@ -227,17 +225,17 @@ def main():
         f"Job:        {job_name}\n"
         f"Checkpoint: {'on' if checkpoint_enabled else 'off (starting from scratch)'}"
     )
-    run_state = RunState(job_name, OtoC_bins, NtoC_bins, checkpoint_enabled)
+    run_state = RunState(job_name, OtoC_bins, NtoC_bins, checkpoint_enabled, config.paths.checkpoint_dir)
     if checkpoint_enabled:
         run_state.load()
     signal.signal(signal.SIGUSR1, handle_usr1)
     # shared by every molecule of this run (and, with --persistent-cache, by other processes / runs)
-    cache = ScoreCache(SCORE_CACHE_DIR if config.persistent_cache else None)
+    cache = ScoreCache(config.paths.score_cache_dir if config.persistent_cache else None)
     if run_state.molecule_count > 0:
         OtoC_ratio = compute_ratios(run_state.OtoC_bins, OtoC_ratio)
         NtoC_ratio = compute_ratios(run_state.NtoC_bins, NtoC_ratio)
     consecutive_failures = 0
-    while run_state.molecule_count < TARGET_MOLECULE_COUNT:
+    while run_state.molecule_count < config.count:
         target_OtoC_ratio = find_target_ratio(FDA_O_TO_C_RATIO, OtoC_ratio)
         target_NtoC_ratio = find_target_ratio(FDA_N_TO_C_RATIO, NtoC_ratio)
         logger.info(
@@ -258,9 +256,9 @@ def main():
         )
         if result is None:
             consecutive_failures += 1
-            if consecutive_failures % CONSECUTIVE_FAILURE_WARNING_INTERVAL == 0:
+            if consecutive_failures % config.failure_warning_interval == 0:
                 logger.warning(f"{consecutive_failures} consecutive molecule failures.")
-            if consecutive_failures >= MAX_CONSECUTIVE_FAILURES:
+            if consecutive_failures >= config.max_consecutive_failures:
                 logger.error(
                     f"Aborting after {consecutive_failures} consecutive molecule "
                     "failures: this looks like a systematic fault (docking / "
