@@ -82,7 +82,7 @@ Each section is a mapping; name only the keys you change.
 | Section | Keys (defaults in `configs/default.yml`) |
 |---|---|
 | `paths` | `result_dir`, `checkpoint_dir`, `score_cache_dir`, `proteins_dir`, `ngrams_dir`. |
-| `game` | Rules of the molecule game: `ngram_len`, `pruning_move_tr`, `min_ring_len`, `max_ring_len`, `unobserved_move_log_score`. |
+| `game` | Rules of the molecule game: `ngram_len`, `pruning_move_tr`, `min_ring_len`, `max_ring_len`, `unobserved_move_log_score`, `max_tokens` (token budget, 60), `ring_open_min_valence` (3), `max_open_rings` (2), `shortcuts_use_bond_table` (true). |
 | `vina` | `gpu_bin`, `opencl_path` (locations of the Vina-GPU binary and its OpenCL files; the defaults are cluster paths), `gpu_threads` (`--thread` of Vina-GPU), `timeout`, `receptor_files` (protein -> receptor file; your entries are added to the built-in `ar` and `her2`). |
 | `aizynthfinder` | `config_path`, `stock`, `policy`, `iteration_limit`, `max_transforms`, `time_limit`. |
 | `askcos` | `url`, `expansion_time`, `max_depth`, `max_iterations`, `retro_model`, `http_margin`. The server is not part of this repo: deploy ASKCOS v2 separately and make sure the compute nodes can reach it. `expansion_time` is the main cost knob. |

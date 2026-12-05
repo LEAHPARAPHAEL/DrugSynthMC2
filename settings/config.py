@@ -78,6 +78,32 @@ class GameConfig:
     # pruning_move_tr (log 0.001 = -6.9), and it must be finite so that
     # heuristic_weight * score cannot produce +-inf in the softmax.
     unobserved_move_log_score: float = -50.0
+    # Token budget: a molecule that has grown past this many tokens switches to finish mode (only the
+    # moves that complete it are offered), so it is the size limit of most guided molecules. The Rust
+    # original of the generator used 20, the cyanide version 60.
+    max_tokens: int = 60
+    # Free valence an atom needs for a ring to be opened on it: 3 = a carbon with one bond so far (the
+    # generator has always done that), 4 = only the first atom. 2 (N could open rings, as in the Rust
+    # original) is refused: the finishability search then runs away in some states (game/CLAUDE.md).
+    ring_open_min_valence: int = 3
+    # At most this many rings are open at the same time ("to avoid weirdly concatenated rings").
+    max_open_rings: int = 2
+    # Do the shortcut atoms (U = S(=O)(=O), M = S(=O), L = Cl, W = CF3) obey the bond table
+    # (game/rules.py LEGAL_BONDS)? true (owner decision 2026-12-05): the table sees the element they
+    # stand for (S, S, Cl, C), before and after them, so there is no S-Cl / S-S / N-Cl / O-Cl bond and
+    # U / M can be followed by an atom (sulfonamides, sulfones). false: the behaviour of the original
+    # generators: as a new atom they may attach to anything, and only another shortcut atom may follow
+    # them (so U / M end a chain). See game/CLAUDE.md.
+    shortcuts_use_bond_table: bool = True
+
+    def __post_init__(self):
+        if self.max_tokens < 1:
+            raise ValueError("game.max_tokens must be >= 1")
+        if not 3 <= self.ring_open_min_valence <= 4:
+            raise ValueError("game.ring_open_min_valence must be 3 or 4 (a value of 2 was tried: the finishability "
+                             "search then does not terminate in some states, see game/CLAUDE.md)")
+        if not 1 <= self.max_open_rings <= 4:
+            raise ValueError("game.max_open_rings must be between 1 and 4 (the values tested)")
 
 
 DEFAULT_RECEPTOR_FILES = {"ar": "ar_ap.pdbqt", "her2": "her2_kd.pdbqt"}
@@ -453,6 +479,8 @@ class Config:
             "level": self.level,
             "search_depth": self.search_depth,
             "heuristic_weight": self.heuristic_weight,
+            "game": dataclasses.asdict(self.game),      # a search must resume under the same rules of the game
+            "ngrams_file": self.ngrams_file,
         }
         if self.algorithm == "nrpa":
             data["scorer"] = self.scorer

@@ -61,6 +61,10 @@ game:
   min_ring_len: 5               # every ring closure forms a cycle of min_ring_len..max_ring_len atoms
   max_ring_len: 7               # (smallest cycle through the closing bond, measured on the molecule)
   unobserved_move_log_score: -50.0   # log-score of a move that never followed this context in the data
+  max_tokens: 60                # token budget: past it a molecule only completes itself (finish mode); the Rust original used 20
+  ring_open_min_valence: 3      # free valence an atom needs for a ring to be opened on it (3 = a carbon with one bond so far; 3 or 4)
+  max_open_rings: 2             # rings open at the same time, at most (1 to 4)
+  shortcuts_use_bond_table: true    # do U (S(=O)(=O)), M (S(=O)), L (Cl), W (CF3) obey the bond table like plain atoms? false = the original generators' behaviour (game/CLAUDE.md)
 
 # ---------------------------------------------------------------- scorers' backends
 vina:
