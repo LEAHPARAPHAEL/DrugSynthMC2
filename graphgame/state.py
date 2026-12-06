@@ -1,0 +1,546 @@
+"""The molecule as a graph, grown one atom at a time (a second generator, next to game.smiles_gen.State).
+
+State: the atoms (symbol, charge) and bonds so far. Growth is breadth-first: the FOCUS is the oldest atom
+that may still get neighbours (atoms before it are "grown": nothing more is added to them, except ring
+closures, which any atom with a free valence can receive). There are no ring digits and no open rings or
+branches: a ring is made by a CLOSURE between the focus and an earlier atom, so the ring size is the
+shortest cycle through the new bond (exact), and every state is already a molecule: STOP fills every
+free valence with hydrogen.
+
+Moves (namedtuple Move(kind, a, b, c)):
+  atom     (element, charge, bond order)   a new atom bonded to the focus
+  unit     (unit index, attach position)   an aromatic ring from the catalogue, bonded to the focus by a single bond
+  fuse     (classes, atom, atom)           an aromatic ring grown on an aromatic bond (focus, atom), tail from focus to atom
+  close    (partner, bond order)           a bond between the focus and another atom (a new ring)
+  advance                                  the focus gets no more neighbours; the next atom becomes the focus
+  stop                                     the molecule is finished
+
+Legality (the only hard rules; everything else is a prior, not written yet):
+  * every atom has an environment the data allows (graphgame.model): a finished atom has an entry in
+    `hfill`; an atom that may still grow has a finishing weight `W`; a move is illegal when an atom would
+    be left that cannot be finished, hence no dead end exists;
+  * the lightest finished molecule that the state can still become weighs at most `max_mol_weight`, and
+    when it is below `min_mol_weight` the molecule can still grow (an atom that takes one more carbon);
+  * aromatic atoms exist only inside units; an aromatic ring system must stay kekulizable;
+  * a closure makes a ring of `min_ring_size`..`max_ring_size` atoms, and `max_rings` / `max_ring_system`
+    hold (the caps are the data's unless the config overrides them); no triple bond in a ring under 8 atoms.
+"""
+
+import logging
+from collections import deque, namedtuple
+
+from rdkit import Chem
+
+from graphgame.config import GraphGameConfig
+from graphgame.model import BOND_AROMATIC, CLASS_INFO, H_MASS, INF, Model, element_of, kekulizable, mass_of
+
+logger = logging.getLogger(__name__)
+
+_ELEMENT_CODE = {"C": 0, "N": 1, "O": 2, "S": 3, "F": 4, "Cl": 5}
+
+
+class Move(namedtuple("Move", "kind a b c")):
+    """A move (see the module docstring). `move_type` (0-11) is the class NRPA keeps a policy weight for."""
+    __slots__ = ()
+
+    @property
+    def move_type(self) -> int:
+        if self.kind == "atom":
+            return _ELEMENT_CODE.get(self.a, 6)
+        return {"unit": 7, "fuse": 8, "close": 9, "advance": 10, "stop": 11}[self.kind]
+
+
+_ADVANCE = Move("advance", 0, 0, 0)
+_STOP = Move("stop", 0, 0, 0)
+_BOND_TYPES = {1: Chem.BondType.SINGLE, 2: Chem.BondType.DOUBLE, 3: Chem.BondType.TRIPLE, 4: Chem.BondType.AROMATIC}
+
+
+class _Unit:
+    """An aromatic ring of the catalogue, ready to be attached at one of its positions."""
+
+    def __init__(self, classes, model: Model):
+        self.classes = classes
+        n = len(classes)
+        self.symbols = [CLASS_INFO[c][0] for c in classes]
+        self.pi = [CLASS_INFO[c][1] for c in classes]
+        self.sub = [CLASS_INFO[c][2] for c in classes]
+        self.exo = [CLASS_INFO[c][3] for c in classes]
+        self.keys = []
+        for q in range(n):
+            nbrs = [(BOND_AROMATIC, self.symbols[(q - 1) % n]), (BOND_AROMATIC, self.symbols[(q + 1) % n])]
+            if self.exo[q]:
+                nbrs.append((2, self.exo[q]))
+            self.keys.append((self.symbols[q], 0, tuple(sorted(nbrs))))
+        self.exo_cost = sum(model.W.get((e, 0, ((2, self.symbols[q]),)), INF) for q, e in enumerate(self.exo) if e)
+        self.cost = [model.W.get(k, INF) for k in self.keys]
+        seen, self.positions = set(), []
+        for p in range(n):
+            if not self.sub[p]:
+                continue
+            forward = tuple(classes[(p + k) % n] for k in range(n))
+            backward = tuple(classes[(p - k) % n] for k in range(n))
+            signature = min(forward, backward)
+            if signature not in seen:
+                seen.add(signature)
+                self.positions.append(p)
+        self.usable = INF not in self.cost and self.exo_cost < INF
+        self.takes_carbon = [self.sub[q] and model.can_take_carbon(self.keys[q]) for q in range(n)]
+
+
+class GraphState:
+    MODEL: Model = None
+    CFG: GraphGameConfig = None
+    CAPS: dict = None
+    UNITS: list = []
+    PRIOR = None                  # graphgame.prior.Prior or None (uniform priors)
+
+    @classmethod
+    def configure(cls, model: Model, cfg: GraphGameConfig = None, prior=None):
+        cls.MODEL = model
+        cls.PRIOR = prior
+        cls.CFG = cfg or GraphGameConfig()
+        cls.CAPS = cls.CFG.resolved_caps(model)
+        cls.UNITS = [u for u in (_Unit(c, model) for c in model.units) if u.usable]
+
+    # ------------------------------------------------------------------ construction
+
+    @classmethod
+    def new(cls) -> "GraphState":
+        s = cls()
+        s.el, s.charge, s.pi, s.sub, s.nbrs = ["C"], [0], [False], [True], [[]]
+        s.focus, s.rings, s.stopped, s.seq = 0, [], False, []
+        s.lb = cls.MODEL.W.get(("C", 0, ()), INF)
+        if s.lb == INF:
+            raise ValueError("the model cannot finish a molecule that starts with a carbon")
+        s._reset_memos()
+        return s
+
+    def _reset_memos(self):
+        self._moves = None
+        self._smiles = None
+
+    def clone(self) -> "GraphState":
+        s = self.__class__.__new__(self.__class__)
+        s.el, s.charge, s.pi, s.sub = list(self.el), list(self.charge), list(self.pi), list(self.sub)
+        s.nbrs = [list(x) for x in self.nbrs]
+        s.focus, s.rings, s.stopped, s.lb = self.focus, list(self.rings), self.stopped, self.lb
+        s.seq = list(self.seq)
+        s._reset_memos()
+        return s
+
+    def __getstate__(self):
+        state = dict(self.__dict__)
+        state["_moves"] = None
+        return state
+
+    # ------------------------------------------------------------------ small helpers
+
+    def _key(self, i, extra=None):
+        nbrs = [(b, self.el[j]) for j, b in self.nbrs[i]]
+        if extra:
+            nbrs.extend(extra)
+        nbrs.sort()
+        return (self.el[i], self.charge[i], tuple(nbrs))
+
+    def _cost(self, i, key=None):
+        """Finishing weight of atom i (INF: cannot be finished)."""
+        table = self.MODEL.W if i >= self.focus else self.MODEL.Wh
+        return table.get(key if key is not None else self._key(i), INF)
+
+    def _takes_carbon(self, i, key):
+        return i >= self.focus and self.sub[i] and self.MODEL.can_take_carbon(key)
+
+    def _ring_ok(self, size, atoms) -> bool:
+        caps = self.CAPS
+        if not caps["min_ring_size"] <= size <= caps["max_ring_size"] or len(self.rings) + 1 > caps["max_rings"]:
+            return False
+        group, joined, grew = [False] * len(self.rings), set(atoms), True
+        while grew:
+            grew = False
+            for k, ring in enumerate(self.rings):
+                if not group[k] and ring & joined:
+                    group[k], grew = True, True
+                    joined |= ring
+        return sum(group) + 1 <= caps["max_ring_system"]
+
+    def _accepts_ok(self, after_lb, after_cap) -> bool:
+        """The invariants of a state: weight within the maximum, and growth possible while below the minimum."""
+        cfg = self.CFG
+        return after_lb <= cfg.max_mol_weight + 1e-9 and (after_lb >= cfg.min_mol_weight - 1e-9 or after_cap >= 1)
+
+    # ------------------------------------------------------------------ legal moves
+
+    def legal_moves(self) -> list:
+        if self._moves is None:
+            self._moves = self._compute_moves()
+        return list(self._moves)
+
+    def terminal(self) -> bool:
+        return self.stopped
+
+    def move_log_priors(self) -> list:
+        """Log-weight of each legal move for the playouts (heuristic_weight x this): from the fitted prior, else 0."""
+        moves = self.legal_moves()
+        return self.PRIOR.log_priors(self, moves) if self.PRIOR is not None and moves else [0.0] * len(moves)
+
+    def _compute_moves(self) -> list:
+        if self.stopped:
+            return []
+        moves = []
+        n = len(self.el)
+        if self.focus < n:
+            cap_total = sum(1 for i in range(self.focus, n) if self._takes_carbon(i, self._key(i)))
+            f = self.focus
+            kf = self._key(f)
+            wf = self.MODEL.W.get(kf, INF)
+            cap_f = self._takes_carbon(f, kf)
+            moves += self._atom_moves(f, kf, wf, cap_total, cap_f)
+            moves += self._unit_moves(f, kf, wf, cap_total, cap_f)
+            moves += self._fuse_moves(f, cap_total, cap_f)
+            moves += self._closure_moves(f, cap_total, cap_f)
+            if kf in self.MODEL.Wh:
+                after_lb = self.lb - wf + self.MODEL.Wh[kf]
+                if self._accepts_ok(after_lb, cap_total - cap_f):
+                    moves.append(_ADVANCE)
+        if self._can_stop():
+            moves.append(_STOP)
+        if not moves:
+            logger.error("graph generator dead end: no legal move (atoms %s)", self.el)
+        return moves
+
+    def _can_stop(self) -> bool:
+        hfill = self.MODEL.hfill
+        total = 0.0
+        for i in range(len(self.el)):
+            key = self._key(i)
+            if key not in hfill:
+                return False
+            total += self.MODEL.Wh[key]
+        return total >= self.CFG.min_mol_weight - 1e-9
+
+    def _atom_moves(self, f, kf, wf, cap_total, cap_f):
+        if not self.sub[f]:
+            return []
+        out = []
+        aromatic = self.el[f].islower()
+        for element, charge in self.MODEL.types:
+            for bond in ((1,) if aromatic else (1, 2, 3)):
+                k2 = self._key(f, ((bond, element),))
+                w2 = self.MODEL.W.get(k2)
+                child = (element, charge, ((bond, self.el[f]),))
+                wc = self.MODEL.W.get(child)
+                if w2 is None or wc is None:
+                    continue
+                cap2 = cap_total - cap_f + self._takes_carbon(f, k2) + self.MODEL.can_take_carbon(child)
+                if self._accepts_ok(self.lb - wf + w2 + wc, cap2):
+                    out.append(Move("atom", element, charge, bond))
+        return out
+
+    def _unit_moves(self, f, kf, wf, cap_total, cap_f):
+        if not self.sub[f]:
+            return []
+        out = []
+        for index, unit in enumerate(self.UNITS):
+            n = len(unit.classes)
+            for p in unit.positions:
+                k2 = self._key(f, ((1, unit.symbols[p]),))
+                w2 = self.MODEL.W.get(k2)
+                attach = (unit.symbols[p], 0, tuple(sorted(unit.keys[p][2] + ((1, self.el[f]),))))
+                wa = self.MODEL.W.get(attach)
+                if w2 is None or wa is None:
+                    continue
+                lb2 = self.lb - wf + w2 + wa + sum(unit.cost) - unit.cost[p] + unit.exo_cost
+                new_cap = sum(1 for q in range(n) if q != p and unit.takes_carbon[q])
+                cap2 = cap_total - cap_f + self._takes_carbon(f, k2) + new_cap
+                if self._accepts_ok(lb2, cap2) and self._ring_ok(n, ()):
+                    out.append(Move("unit", index, p, 0))
+        return out
+
+    def _plain_aromatic_carbon(self, i) -> bool:
+        key = self._key(i)
+        return key[0] == "c" and key[1] == 0 and len(key[2]) == 2 and key[2][0][0] == BOND_AROMATIC == key[2][1][0] and self.sub[i]
+
+    def _fuse_moves(self, f, cap_total, cap_f):
+        if not self.MODEL.tails or not self._plain_aromatic_carbon(f):
+            return []
+        out = []
+        for g, bond in self.nbrs[f]:
+            if bond != BOND_AROMATIC or not self._plain_aromatic_carbon(g):
+                continue
+            for tail in self.MODEL.tails:
+                for classes in {tail, tail[::-1]}:      # both orientations, one when the tail is symmetric
+                    move = self._fuse_if_legal(f, g, classes, cap_total, cap_f)
+                    if move:
+                        out.append(move)
+        return out
+
+    def _fuse_if_legal(self, f, g, classes, cap_total, cap_f):
+        m = len(classes)
+        symbols = [CLASS_INFO[c][0] for c in classes]
+        kf2 = self._key(f, ((BOND_AROMATIC, symbols[0]),))
+        kg2 = self._key(g, ((BOND_AROMATIC, symbols[-1]),))
+        wf, wg = self._cost(f), self._cost(g)
+        w_f2, w_g2 = self._cost(f, kf2), self._cost(g, kg2)
+        if INF in (wf, wg, w_f2, w_g2):
+            return None
+        lb2 = self.lb - wf - wg + w_f2 + w_g2
+        new_cap = 0
+        for q, c in enumerate(classes):
+            before = symbols[q - 1] if q else "c"
+            after = symbols[q + 1] if q + 1 < m else "c"
+            nbrs = [(BOND_AROMATIC, before), (BOND_AROMATIC, after)]
+            if CLASS_INFO[c][3]:
+                nbrs.append((2, CLASS_INFO[c][3]))
+                cost = self.MODEL.W.get((CLASS_INFO[c][3], 0, ((2, symbols[q]),)), INF)
+                if cost == INF:
+                    return None
+                lb2 += cost
+            key = (symbols[q], 0, tuple(sorted(nbrs)))
+            cost = self.MODEL.W.get(key, INF)
+            if cost == INF:
+                return None
+            lb2 += cost
+            new_cap += CLASS_INFO[c][2] and self.MODEL.can_take_carbon(key)
+        cap2 = cap_total - cap_f - self._takes_carbon(g, self._key(g)) + new_cap
+        if not self._accepts_ok(lb2, cap2) or not self._ring_ok(m + 2, (f, g) + tuple(range(len(self.el), len(self.el) + m))):
+            return None
+        if not self._kekulizable_after_fusion(f, g, classes):
+            return None
+        return Move("fuse", classes, f, g)
+
+    def _kekulizable_after_fusion(self, f, g, classes) -> bool:
+        component, stack = {f, g}, [f, g]
+        while stack:
+            u = stack.pop()
+            for v, b in self.nbrs[u]:
+                if b == BOND_AROMATIC and v not in component:
+                    component.add(v)
+                    stack.append(v)
+        pi = {i for i in component if self.pi[i]}
+        edges = [(u, v) for u in component for v, b in self.nbrs[u] if b == BOND_AROMATIC and u < v]
+        base = len(self.el)
+        previous = f
+        for q, c in enumerate(classes):
+            atom = base + q
+            if CLASS_INFO[c][1]:
+                pi.add(atom)
+            edges.append((previous, atom))
+            previous = atom
+        edges.append((previous, g))
+        return kekulizable(pi, edges)
+
+    def _aromatic_components(self):
+        comp, label = {}, 0
+        for i in range(len(self.el)):
+            if self.el[i].islower() and i not in comp:
+                stack = [i]
+                comp[i] = label
+                while stack:
+                    u = stack.pop()
+                    for v, b in self.nbrs[u]:
+                        if b == BOND_AROMATIC and v not in comp:
+                            comp[v] = label
+                            stack.append(v)
+                label += 1
+        return comp
+
+    def _paths_from(self, f):
+        """Shortest-path tree from f, as far as the largest ring needs: {atom: (distance, parent, bond)}."""
+        limit = self.CAPS["max_ring_size"] - 1
+        tree = {f: (0, None, 0)}
+        queue = deque([f])
+        while queue:
+            u = queue.popleft()
+            d = tree[u][0]
+            if d >= limit:
+                continue
+            for v, b in self.nbrs[u]:
+                if v not in tree:
+                    tree[v] = (d + 1, u, b)
+                    queue.append(v)
+        return tree
+
+    def _closure_moves(self, f, cap_total, cap_f):
+        if not self.sub[f] or len(self.el) < 3:
+            return []
+        out = []
+        tree = self._paths_from(f)
+        aromatic_comp = None
+        aromatic_rings = [r for r in self.rings if all(self.el[i].islower() for i in r)]
+        kf = self._key(f)
+        wf = self.MODEL.W.get(kf, INF)
+        for j, (d, _, _) in tree.items():
+            size = d + 1
+            if d < 2 or not self.sub[j] or size < self.CAPS["min_ring_size"]:
+                continue
+            path = self._path(tree, j)
+            if size < 8 and 3 in self._path_bonds(tree, j):
+                continue
+            if size < self.CFG.aromatic_bridge_min_ring and self._bridges_an_aromatic_ring(path, aromatic_rings):
+                continue
+            if self.el[f].islower() and self.el[j].islower():
+                aromatic_comp = aromatic_comp or self._aromatic_components()
+                if aromatic_comp[f] == aromatic_comp[j]:
+                    continue
+            if not self._ring_ok(size, path):
+                continue
+            wj = self._cost(j)
+            for bond in ((1,) if self.el[f].islower() or self.el[j].islower() else (1, 2)):
+                kf2, kj2 = self._key(f, ((bond, self.el[j]),)), self._key(j, ((bond, self.el[f]),))
+                w_f2, w_j2 = self.MODEL.W.get(kf2), self._cost(j, kj2)
+                if w_f2 is None or w_j2 == INF:
+                    continue
+                cap2 = (cap_total - cap_f - self._takes_carbon(j, self._key(j)) + self._takes_carbon(f, kf2)
+                        + self._takes_carbon(j, kj2))
+                if self._accepts_ok(self.lb - wf - wj + w_f2 + w_j2, cap2):
+                    out.append(Move("close", j, bond, 0))
+        return out
+
+    @staticmethod
+    def _bridges_an_aromatic_ring(path, aromatic_rings) -> bool:
+        """Does the new cycle run across an aromatic ring: three consecutive atoms of it in one aromatic ring,
+        the middle one in no other aromatic ring? (Fusing a ring on ONE bond of an aromatic ring is fine, and so
+        is a path through a fusion atom, as in acenaphthene.)"""
+        for u, m, v in zip(path, path[1:], path[2:]):
+            inside = [ring for ring in aromatic_rings if m in ring]
+            if len(inside) == 1 and u in inside[0] and v in inside[0]:
+                return True
+        return False
+
+    @staticmethod
+    def _path(tree, j):
+        out = []
+        while j is not None:
+            out.append(j)
+            j = tree[j][1]
+        return out
+
+    @staticmethod
+    def _path_bonds(tree, j):
+        out = []
+        while tree[j][1] is not None:
+            out.append(tree[j][2])
+            j = tree[j][1]
+        return out
+
+    # ------------------------------------------------------------------ play
+
+    def play(self, move: Move):
+        self.seq.append(move)
+        kind = move.kind
+        if kind == "atom":
+            self._add_atom(move.a, move.b)
+            self._bond(self.focus, len(self.el) - 1, move.c)
+        elif kind == "unit":
+            self._add_unit(self.UNITS[move.a], move.b)
+        elif kind == "fuse":
+            self._add_tail(move.a, move.b, move.c)
+        elif kind == "close":
+            tree = self._paths_from(self.focus)
+            self.rings.append(frozenset(self._path(tree, move.a)))
+            self._bond(self.focus, move.a, move.b)
+        elif kind == "advance":
+            self.focus += 1
+        elif kind == "stop":
+            self.stopped = True
+        else:
+            raise ValueError(f"unknown move {move!r}")
+        self.lb = sum(self._cost(i) for i in range(len(self.el)))
+        self._reset_memos()
+
+    def _add_atom(self, symbol, charge, pi=False, sub=True):
+        self.el.append(symbol)
+        self.charge.append(charge)
+        self.pi.append(pi)
+        self.sub.append(sub)
+        self.nbrs.append([])
+
+    def _bond(self, a, b, order):
+        self.nbrs[a].append((b, order))
+        self.nbrs[b].append((a, order))
+
+    def _add_unit(self, unit, position):
+        n = len(unit.classes)
+        base = len(self.el)
+        order = [(position + k) % n for k in range(n)]
+        for q in order:
+            self._add_atom(unit.symbols[q], 0, unit.pi[q], unit.sub[q])
+        for k in range(n):
+            self._bond(base + k, base + (k + 1) % n, BOND_AROMATIC)
+        self._bond(self.focus, base, 1)
+        for k, q in enumerate(order):
+            if unit.exo[q]:
+                self._add_atom(unit.exo[q], 0)
+                self._bond(base + k, len(self.el) - 1, 2)
+        self.rings.append(frozenset(range(base, base + n)))
+
+    def _add_tail(self, classes, f, g):
+        base = len(self.el)
+        previous = f
+        for q, c in enumerate(classes):
+            symbol, pi, sub, exo = CLASS_INFO[c]
+            self._add_atom(symbol, 0, pi, sub)
+            self._bond(previous, base + q, BOND_AROMATIC)
+            previous = base + q
+        self._bond(previous, g, BOND_AROMATIC)
+        for q, c in enumerate(classes):
+            if CLASS_INFO[c][3]:
+                self._add_atom(CLASS_INFO[c][3], 0)
+                self._bond(base + q, len(self.el) - 1, 2)
+        self.rings.append(frozenset([f, g] + list(range(base, base + len(classes)))))
+        for i in (f, g):                              # the fusion atoms take no substituent any more
+            self.sub[i] = False
+
+    # ------------------------------------------------------------------ the molecule
+
+    def is_complete(self) -> bool:
+        hfill = self.MODEL.hfill
+        return all(self._key(i) in hfill for i in range(len(self.el)))
+
+    def mol_weight(self) -> float:
+        """Weight with every free valence filled by hydrogen (None while some atom cannot be filled)."""
+        total = 0.0
+        for i in range(len(self.el)):
+            nh = self.MODEL.hfill.get(self._key(i))
+            if nh is None:
+                return None
+            total += mass_of(self.el[i]) + nh * H_MASS
+        return total
+
+    def rigid_bond_and_ring_counts(self) -> tuple:
+        """(double + triple bonds, rings) for the Lipinskiness score; an aromatic ring counts its Kekule double bonds."""
+        multiple = sum(1 for i, nbrs in enumerate(self.nbrs) for j, b in nbrs if i < j and b in (2, 3))
+        aromatic = sum(1 for i, nbrs in enumerate(self.nbrs) for j, b in nbrs if i < j and b == BOND_AROMATIC)
+        return multiple + aromatic // 2, len(self.rings)
+
+    def atom_counts(self) -> tuple:
+        symbols = [element_of(e).upper() for e in self.el]
+        return symbols.count("C"), symbols.count("N"), symbols.count("O")
+
+    def to_smiles(self) -> str:
+        if self._smiles is None:
+            self._smiles = self._build_smiles()
+        return self._smiles
+
+    def _build_smiles(self) -> str:
+        mol = Chem.RWMol()
+        for i in range(len(self.el)):
+            atom = Chem.Atom(element_of(self.el[i]))
+            atom.SetIsAromatic(self.el[i].islower())
+            atom.SetFormalCharge(self.charge[i])
+            nh = self.MODEL.hfill.get(self._key(i))
+            if nh is not None:
+                atom.SetNumExplicitHs(nh)
+                atom.SetNoImplicit(True)
+            mol.AddAtom(atom)
+        for i, neighbours in enumerate(self.nbrs):
+            for j, order in neighbours:
+                if i < j:
+                    mol.AddBond(i, j, _BOND_TYPES[order])
+                    if order == BOND_AROMATIC:
+                        mol.GetBondBetweenAtoms(i, j).SetIsAromatic(True)
+        try:
+            Chem.SanitizeMol(mol)
+            return Chem.MolToSmiles(mol)
+        except Exception:               # a guard: the rules are meant to make this impossible
+            return ""

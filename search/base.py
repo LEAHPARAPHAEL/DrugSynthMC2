@@ -16,7 +16,7 @@ from game import smiles_gen
 from scoring.cache import ScoreCache
 from scoring.registry import make_scorer
 from search.checkpoint import SearchCheckpointMixin
-from settings.config import activate
+from settings.config import activate, active
 from utils.result_writer import writeline
 from utils.sampling import softmax_choice
 
@@ -31,7 +31,19 @@ def setup_process(config):
     Every entry point calls it once at start; every pool worker calls it with the parent's
     configuration (search.pool), so the workers play the same game."""
     activate(config)
-    smiles_gen.configure(config)
+    if config.generator == "graph":
+        from graphgame import runtime
+        runtime.configure(config)       # fitted model + prior, from graph.cache_dir or fitted once
+    else:
+        smiles_gen.configure(config)
+
+
+def new_state():
+    """The start state of the generator the active configuration names."""
+    if active().generator == "graph":
+        from graphgame.state import GraphState
+        return GraphState.new()
+    return smiles_gen.State.new()
 
 
 def register_search(cls):

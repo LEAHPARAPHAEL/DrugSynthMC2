@@ -6,8 +6,7 @@ import sys
 import time
 
 from settings.config import Config, active
-from search.base import make_search, setup_process
-from game import smiles_gen as SMILESgen
+from search.base import make_search, new_state, setup_process
 from scoring.cache import ScoreCache
 from scoring.registry import ScorerContext, make_scorer
 from utils import result_writer
@@ -214,7 +213,7 @@ def main():
     config = build_config(args)
     setup_process(config)   # active configuration + game rules and n-gram table
     checkpoint_enabled = config.checkpoint
-    mol_gen_state = SMILESgen.State.new()
+    mol_gen_state = new_state()
     OtoC_bins = [0.0] * NUM_BINS
     NtoC_bins = [0.0] * NUM_BINS
     OtoC_ratio = OtoC_bins.copy()

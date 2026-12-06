@@ -1,0 +1,14 @@
+# Reachability of the reference drugs for the graph generator (python -m evaluation.evaluate_graph).
+# Every key with its default (tested). A tool config, not a run config.
+reference: data/drugs/standardized.csv
+min_count: 3
+output_dir: result/evaluation_graph
+seed: 0
+sample: 800                  # reference molecules built per variant (null = all)
+variants:                    # the same molecules are built under each variant of the graph generator's rules
+  - name: as configured
+    graph: {}
+  - name: min weight 100
+    graph: {min_mol_weight: 100.0}
+  - name: min weight 100, no ring caps
+    graph: {min_mol_weight: 100.0, max_rings: null, max_ring_system: null, min_ring_size: null, max_ring_size: null}

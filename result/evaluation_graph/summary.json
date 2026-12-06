@@ -1,0 +1,240 @@
+{
+ "reference_size": 9348,
+ "sample": 800,
+ "variants": {
+  "as configured": {
+   "built": 0.915,
+   "reasons": [
+    [
+     "molecular weight below the minimum",
+     24
+    ],
+    [
+     "aromatic atom shared by three rings or not a plain carbon (peri-fused system)",
+     18
+    ],
+    [
+     "no aliphatic carbon to start from (the first atom of the generator is a carbon)",
+     10
+    ],
+    [
+     "fused ring tail cccs: this fused ring tail (c=O,c,c,s) is in fewer than min_count molecules",
+     2
+    ],
+    [
+     "atom environment not in the whitelist: C[H0](-c,-c,-c,-c)",
+     1
+    ],
+    [
+     "no aromatic unit of the catalogue for the ring ['c', 'n', 'c=O', 'nH', 'c', 'n'] (seen in < min_count molecules, or unusable)",
+     1
+    ],
+    [
+     "fused ring tail nsn: this fused ring tail (n,s,n) is in fewer than min_count molecules",
+     1
+    ],
+    [
+     "no aromatic unit of the catalogue for the ring ['nH', 'c=O', 's', 'c', 'c'] (seen in < min_count molecules, or unusable)",
+     1
+    ],
+    [
+     "atom environment not in the whitelist: c[H0](=S,~nh,~s)",
+     1
+    ],
+    [
+     "atom environment not in the whitelist: N[H1](-S,-nh)",
+     1
+    ],
+    [
+     "atom environment not in the whitelist: C[H0](-F,-F,-O,-c)",
+     1
+    ],
+    [
+     "aromatic neighbour that no ring can fuse",
+     1
+    ],
+    [
+     "atom environment not in the whitelist: nh[H1](~c,~s)",
+     1
+    ],
+    [
+     "atom environment not in the whitelist: c[H0](-S,~c,~o)",
+     1
+    ],
+    [
+     "atom environment not in the whitelist: N+[H0](-C,-C,-O,-c)",
+     1
+    ],
+    [
+     "atom environment not in the whitelist: C[H0](-Cl,-N,=C)",
+     1
+    ],
+    [
+     "aromatic ring atom outside the classes of the catalogue (C with 3 bonds, charge 0)",
+     1
+    ],
+    [
+     "atom environment not in the whitelist: nh[H0](-N,~c,~n)",
+     1
+    ]
+   ],
+   "seconds": 29.4
+  },
+  "min weight 100": {
+   "built": 0.93875,
+   "reasons": [
+    [
+     "aromatic atom shared by three rings or not a plain carbon (peri-fused system)",
+     18
+    ],
+    [
+     "no aliphatic carbon to start from (the first atom of the generator is a carbon)",
+     11
+    ],
+    [
+     "molecular weight below the minimum",
+     4
+    ],
+    [
+     "fused ring tail cccs: this fused ring tail (c=O,c,c,s) is in fewer than min_count molecules",
+     2
+    ],
+    [
+     "atom environment not in the whitelist: C[H0](-c,-c,-c,-c)",
+     1
+    ],
+    [
+     "no aromatic unit of the catalogue for the ring ['c', 'n', 'c=O', 'nH', 'c', 'n'] (seen in < min_count molecules, or unusable)",
+     1
+    ],
+    [
+     "fused ring tail nsn: this fused ring tail (n,s,n) is in fewer than min_count molecules",
+     1
+    ],
+    [
+     "no aromatic unit of the catalogue for the ring ['nH', 'c=O', 's', 'c', 'c'] (seen in < min_count molecules, or unusable)",
+     1
+    ],
+    [
+     "atom environment not in the whitelist: c[H0](=S,~nh,~s)",
+     1
+    ],
+    [
+     "atom environment not in the whitelist: N[H1](-S,-nh)",
+     1
+    ],
+    [
+     "atom environment not in the whitelist: C[H0](-F,-F,-O,-c)",
+     1
+    ],
+    [
+     "aromatic neighbour that no ring can fuse",
+     1
+    ],
+    [
+     "atom environment not in the whitelist: nh[H1](~c,~s)",
+     1
+    ],
+    [
+     "atom environment not in the whitelist: c[H0](-S,~c,~o)",
+     1
+    ],
+    [
+     "atom environment not in the whitelist: N+[H0](-C,-C,-O,-c)",
+     1
+    ],
+    [
+     "atom environment not in the whitelist: C[H0](-Cl,-N,=C)",
+     1
+    ],
+    [
+     "aromatic ring atom outside the classes of the catalogue (C with 3 bonds, charge 0)",
+     1
+    ],
+    [
+     "atom environment not in the whitelist: nh[H0](-N,~c,~n)",
+     1
+    ]
+   ],
+   "seconds": 30.0
+  },
+  "min weight 100, no ring caps": {
+   "built": 0.93875,
+   "reasons": [
+    [
+     "aromatic atom shared by three rings or not a plain carbon (peri-fused system)",
+     18
+    ],
+    [
+     "no aliphatic carbon to start from (the first atom of the generator is a carbon)",
+     11
+    ],
+    [
+     "molecular weight below the minimum",
+     4
+    ],
+    [
+     "fused ring tail cccs: this fused ring tail (c=O,c,c,s) is in fewer than min_count molecules",
+     2
+    ],
+    [
+     "atom environment not in the whitelist: C[H0](-c,-c,-c,-c)",
+     1
+    ],
+    [
+     "no aromatic unit of the catalogue for the ring ['c', 'n', 'c=O', 'nH', 'c', 'n'] (seen in < min_count molecules, or unusable)",
+     1
+    ],
+    [
+     "fused ring tail nsn: this fused ring tail (n,s,n) is in fewer than min_count molecules",
+     1
+    ],
+    [
+     "no aromatic unit of the catalogue for the ring ['nH', 'c=O', 's', 'c', 'c'] (seen in < min_count molecules, or unusable)",
+     1
+    ],
+    [
+     "atom environment not in the whitelist: c[H0](=S,~nh,~s)",
+     1
+    ],
+    [
+     "atom environment not in the whitelist: N[H1](-S,-nh)",
+     1
+    ],
+    [
+     "atom environment not in the whitelist: C[H0](-F,-F,-O,-c)",
+     1
+    ],
+    [
+     "aromatic neighbour that no ring can fuse",
+     1
+    ],
+    [
+     "atom environment not in the whitelist: nh[H1](~c,~s)",
+     1
+    ],
+    [
+     "atom environment not in the whitelist: c[H0](-S,~c,~o)",
+     1
+    ],
+    [
+     "atom environment not in the whitelist: N+[H0](-C,-C,-O,-c)",
+     1
+    ],
+    [
+     "atom environment not in the whitelist: C[H0](-Cl,-N,=C)",
+     1
+    ],
+    [
+     "aromatic ring atom outside the classes of the catalogue (C with 3 bonds, charge 0)",
+     1
+    ],
+    [
+     "atom environment not in the whitelist: nh[H0](-N,~c,~n)",
+     1
+    ]
+   ],
+   "seconds": 29.8
+  }
+ }
+}

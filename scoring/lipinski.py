@@ -50,7 +50,7 @@ class LipinskiScorer(Scorer):
         return (self.o_to_c_target, self.n_to_c_target)
 
     def score(self, state) -> float:
-        if not state.nesting_cycle_to_close:
+        if not getattr(state, "nesting_cycle_to_close", True):     # (the token game's stack of open branches)
             return INVALID_LIPINSKI_SCORE
         smile = state.to_smiles()
         # Generator states are always valid molecules (game/CLAUDE.md: every state can be
@@ -68,11 +68,14 @@ class LipinskiScorer(Scorer):
         carbon_count, nitrogen_count, oxygen_count = state.atom_counts()
         n_rigid_bonds = 0
         n_rings = 0
-        for token in state.tokens:
-            if token in ('=', '#'):
-                n_rigid_bonds += 1
-            if token in NUMBERS:
-                n_rings += 0.5
+        if hasattr(state, "rigid_bond_and_ring_counts"):          # the graph generator has no tokens
+            n_rigid_bonds, n_rings = state.rigid_bond_and_ring_counts()
+        else:
+            for token in state.tokens:
+                if token in ('=', '#'):
+                    n_rigid_bonds += 1
+                if token in NUMBERS:
+                    n_rings += 0.5
         total = lipinski_rules_1_to_7(
             n_hbond_donor, n_hbond_acceptor, molecular_weight, n_atoms, n_rigid_bonds, n_rings
         )

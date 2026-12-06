@@ -15,7 +15,8 @@ checkpoint: false            # true = save progress and resume it at the next st
 checkpoint_interval: 900     # seconds between automatic mid-search checkpoints (when checkpoint: true)
 max_consecutive_failures: 50   # abort after this many molecules in a row without a valid result
 failure_warning_interval: 50   # log a warning every this many consecutive failures
-ngrams_file: ngram_db_app_inv.json   # n-gram statistics of the move heuristic, looked up in paths.ngrams_dir
+ngrams_file: ngram_db_app_inv.json   # n-gram statistics of the move heuristic, looked up in paths.ngrams_dir (generator: tokens)
+generator: tokens            # tokens = the SMILES token game (`game` section) | graph = the data-driven graph generator (`graph` section)
 
 # ---------------------------------------------------------------- effort and parallelism
 heuristic_weight: 1.0        # weight of the n-gram heuristic in playouts (0 = uniform random moves)
@@ -65,6 +66,22 @@ game:
   ring_open_min_valence: 3      # free valence an atom needs for a ring to be opened on it (3 = a carbon with one bond so far; 3 or 4)
   max_open_rings: 2             # rings open at the same time, at most (1 to 4)
   shortcuts_use_bond_table: true    # do U (S(=O)(=O)), M (S(=O)), L (Cl), W (CF3) obey the bond table like plain atoms? false = the original generators' behaviour (game/CLAUDE.md)
+
+# ---------------------------------------------------------------- the graph generator (generator: graph)
+graph:
+  min_mol_weight: 150.0         # STOP is illegal below this weight (hydrogen-filled molecular weight, Da)
+  max_mol_weight: 800.0         # no move may make the lightest finished molecule heavier than this
+  max_rings: data               # ring caps: data = the largest value reached by >= min_count reference molecules, an integer overrides, null = no cap
+  max_ring_system: data         # rings in one group of rings that share atoms
+  min_ring_size: data           # atoms of the smallest cycle through a new ring bond
+  max_ring_size: data
+  aromatic_bridge_min_ring: 11  # a ring running across an aromatic ring needs at least this many atoms
+  reference: data/drugs/standardized.csv   # reference molecules (python -m preprocessing.standardize), column `smiles`
+  min_count: 3                  # a pattern must occur in at least this many reference molecules
+  cache_dir: data/graph         # fitted model and prior (small JSON files, named by a digest of their inputs)
+  use_prior: true               # playout prior counted in the reference (heuristic_weight scales it; false = uniform over legal moves)
+  stop_ramp_start: 0.8          # prior only: STOP preference rises from this fraction of max_mol_weight ...
+  stop_ramp_strength: 5.0       # ... by this many log-odds at max_mol_weight (0 = no ramp)
 
 # ---------------------------------------------------------------- scorers' backends
 vina:

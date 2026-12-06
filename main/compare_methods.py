@@ -5,8 +5,7 @@ import sys
 import time
 
 from settings.config import PROCESS_WIDE_KEYS, Config, find_config, read_yaml
-from search.base import make_search, setup_process
-from game import smiles_gen as SMILESgen
+from search.base import make_search, new_state, setup_process
 from scoring.base import FAILED_DOCKING_SCORE, UNSOLVED_SYNTHESIS_SCORE
 from scoring.cache import ScoreCache
 from scoring.registry import ScorerContext, make_scorer
@@ -78,7 +77,7 @@ def run_preset(name, config, job_name, comparison_csv, cache):
     count = config.count
     ctx = ScorerContext(protein=config.protein, search_depth=config.search_depth)
     vina, aizynthfinder = make_scorer("vina", ctx), make_scorer("aizynthfinder", ctx)
-    template_state = SMILESgen.State.new()
+    template_state = new_state()
     synthesizable_count = 0
     dockable_count = 0
     both_count = 0

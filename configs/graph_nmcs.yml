@@ -1,0 +1,4 @@
+# NMCS on the graph generator (needs data/drugs/standardized.csv; the first start fits and caches the model and prior in data/graph/).
+generator: graph
+level: 2
+count: 10

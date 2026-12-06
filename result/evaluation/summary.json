@@ -1,0 +1,1779 @@
+{
+  "reference_size": 9348,
+  "generator_config": "configs/default.yml",
+  "reach_sample_size": 800,
+  "reachability": {
+    "rules as configured": {
+      "molecules": 800,
+      "built": 0.515,
+      "built and terminal": 0.39,
+      "undecided (search limit)": 0.3675,
+      "search exhausted": 0.0,
+      "static reasons": 0.1175,
+      "reasons": [
+        [
+          "search-limit",
+          294
+        ],
+        [
+          "ring smaller than the minimum size",
+          63
+        ],
+        [
+          "charged atom (the vocabulary has no charges)",
+          20
+        ],
+        [
+          "bond O-S order 1 not in the bond table",
+          8
+        ],
+        [
+          "bond S-S order 1 not in the bond table",
+          2
+        ],
+        [
+          "bond O-O order 1 not in the bond table",
+          1
+        ],
+        [
+          "bond N-S order 2 not in the bond table",
+          1
+        ]
+      ],
+      "seconds": 637.8347754478455
+    },
+    "+ token budget 200": {
+      "molecules": 800,
+      "built": 0.5825,
+      "built and terminal": 0.41875,
+      "undecided (search limit)": 0.3,
+      "search exhausted": 0.0,
+      "static reasons": 0.1175,
+      "reasons": [
+        [
+          "search-limit",
+          240
+        ],
+        [
+          "ring smaller than the minimum size",
+          63
+        ],
+        [
+          "charged atom (the vocabulary has no charges)",
+          20
+        ],
+        [
+          "bond O-S order 1 not in the bond table",
+          8
+        ],
+        [
+          "bond S-S order 1 not in the bond table",
+          2
+        ],
+        [
+          "bond O-O order 1 not in the bond table",
+          1
+        ],
+        [
+          "bond N-S order 2 not in the bond table",
+          1
+        ]
+      ],
+      "seconds": 567.2533497810364
+    },
+    "+ 4 open rings": {
+      "molecules": 800,
+      "built": 0.61375,
+      "built and terminal": 0.4275,
+      "undecided (search limit)": 0.26875,
+      "search exhausted": 0.0,
+      "static reasons": 0.1175,
+      "reasons": [
+        [
+          "search-limit",
+          215
+        ],
+        [
+          "ring smaller than the minimum size",
+          63
+        ],
+        [
+          "charged atom (the vocabulary has no charges)",
+          20
+        ],
+        [
+          "bond O-S order 1 not in the bond table",
+          8
+        ],
+        [
+          "bond S-S order 1 not in the bond table",
+          2
+        ],
+        [
+          "bond O-O order 1 not in the bond table",
+          1
+        ],
+        [
+          "bond N-S order 2 not in the bond table",
+          1
+        ]
+      ],
+      "seconds": 716.6799159049988
+    },
+    "+ ring sizes 3-8": {
+      "molecules": 800,
+      "built": 0.69625,
+      "built and terminal": 0.46875,
+      "undecided (search limit)": 0.26375,
+      "search exhausted": 0.0,
+      "static reasons": 0.04,
+      "reasons": [
+        [
+          "search-limit",
+          211
+        ],
+        [
+          "charged atom (the vocabulary has no charges)",
+          20
+        ],
+        [
+          "bond O-S order 1 not in the bond table",
+          8
+        ],
+        [
+          "bond S-S order 1 not in the bond table",
+          2
+        ],
+        [
+          "bond O-O order 1 not in the bond table",
+          1
+        ],
+        [
+          "bond N-S order 2 not in the bond table",
+          1
+        ]
+      ],
+      "seconds": 699.6637990474701
+    }
+  },
+  "reference_unseen_share": 0.013333333333333334,
+  "reference_novelty": {
+    "mean": 0.5493879544953642,
+    "median": 0.5513722730471499,
+    "share >= 0.9": 0.014666666666666666,
+    "share >= 0.7": 0.24333333333333335,
+    "share < 0.4": 0.25
+  },
+  "generated": {
+    "1.0": {
+      "count": 2000,
+      "valid": 1.0,
+      "unique": 0.986,
+      "hit budget": 0.826,
+      "tokens": 60.2265,
+      "comparison": [
+        {
+          "name": "heavy atoms",
+          "reference_mean": 25.7599486521181,
+          "generated_mean": 31.65,
+          "reference_p10_p50_p90": [
+            15.0,
+            25.0,
+            37.0
+          ],
+          "generated_p10_p50_p90": [
+            16.0,
+            34.0,
+            39.0
+          ],
+          "ks": 0.5260423620025674
+        },
+        {
+          "name": "molecular weight",
+          "reference_mean": 364.20606397090296,
+          "generated_mean": 457.3240340000002,
+          "reference_p10_p50_p90": [
+            210.2505,
+            355.49250000000006,
+            527.6578000000002
+          ],
+          "generated_p10_p50_p90": [
+            245.23279999999997,
+            486.4975000000002,
+            565.8711000000003
+          ],
+          "ks": 0.536770432178006
+        },
+        {
+          "name": "logP",
+          "reference_mean": 2.941827580231067,
+          "generated_mean": 2.9703413700000025,
+          "reference_p10_p50_p90": [
+            0.40325000000000016,
+            3.0325000000000015,
+            5.363640000000006
+          ],
+          "generated_p10_p50_p90": [
+            -0.039619999999999884,
+            2.8611850000000025,
+            6.029223000000007
+          ],
+          "ks": 0.08705519897304234
+        },
+        {
+          "name": "H-bond donors",
+          "reference_mean": 1.6813222079589216,
+          "generated_mean": 3.1495,
+          "reference_p10_p50_p90": [
+            0.0,
+            1.0,
+            3.0
+          ],
+          "generated_p10_p50_p90": [
+            1.0,
+            3.0,
+            5.0
+          ],
+          "ks": 0.4066876337184424
+        },
+        {
+          "name": "H-bond acceptors",
+          "reference_mean": 4.664741121095421,
+          "generated_mean": 6.442,
+          "reference_p10_p50_p90": [
+            2.0,
+            4.0,
+            8.0
+          ],
+          "generated_p10_p50_p90": [
+            3.0,
+            7.0,
+            10.0
+          ],
+          "ks": 0.35494758237056057
+        },
+        {
+          "name": "polar surface area",
+          "reference_mean": 77.37192019683354,
+          "generated_mean": 105.95744999999998,
+          "reference_p10_p50_p90": [
+            29.020000000000003,
+            72.845,
+            127.77800000000008
+          ],
+          "generated_p10_p50_p90": [
+            44.620000000000005,
+            106.56499999999998,
+            165.27
+          ],
+          "ks": 0.30450663243474535
+        },
+        {
+          "name": "rotatable bonds",
+          "reference_mean": 5.333868207103124,
+          "generated_mean": 10.54,
+          "reference_p10_p50_p90": [
+            1.0,
+            5.0,
+            10.0
+          ],
+          "generated_p10_p50_p90": [
+            3.0,
+            11.0,
+            17.0
+          ],
+          "ks": 0.5315551989730423
+        },
+        {
+          "name": "rings",
+          "reference_mean": 3.0512409071459135,
+          "generated_mean": 2.1605,
+          "reference_p10_p50_p90": [
+            1.0,
+            3.0,
+            5.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            2.0,
+            4.0
+          ],
+          "ks": 0.23825096277278568
+        },
+        {
+          "name": "aromatic rings",
+          "reference_mean": 1.8489516474112109,
+          "generated_mean": 0.1475,
+          "reference_p10_p50_p90": [
+            0.0,
+            2.0,
+            3.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "ks": 0.7019657680787335
+        },
+        {
+          "name": "fraction sp3 carbon",
+          "reference_mean": 0.4227204723075159,
+          "generated_mean": 0.49034198727124356,
+          "reference_p10_p50_p90": [
+            0.13043478260869565,
+            0.4,
+            0.75
+          ],
+          "generated_p10_p50_p90": [
+            0.2727272727272727,
+            0.5,
+            0.7
+          ],
+          "ks": 0.22135430038510912
+        },
+        {
+          "name": "fraction of atoms in rings",
+          "reference_mean": 0.5926700147510837,
+          "generated_mean": 0.34464220487765995,
+          "reference_p10_p50_p90": [
+            0.3333333333333333,
+            0.625,
+            0.8181818181818182
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.35294117647058826,
+            0.5806451612903226
+          ],
+          "ks": 0.5405145485665384
+        },
+        {
+          "name": "O:C ratio",
+          "reference_mean": 0.18629742223104445,
+          "generated_mean": 0.19223565331960993,
+          "reference_p10_p50_p90": [
+            0.038461538461538464,
+            0.15,
+            0.35714285714285715
+          ],
+          "generated_p10_p50_p90": [
+            0.04,
+            0.16,
+            0.34782608695652173
+          ],
+          "ks": 0.05814955070603334
+        },
+        {
+          "name": "N:C ratio",
+          "reference_mean": 0.15147597588985498,
+          "generated_mean": 0.17661429790387637,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.125,
+            0.3125
+          ],
+          "generated_p10_p50_p90": [
+            0.04,
+            0.16,
+            0.3181818181818182
+          ],
+          "ks": 0.15833889602053913
+        },
+        {
+          "name": "spiro atoms present",
+          "reference_mean": 0.0323063756953359,
+          "generated_mean": 0.0025,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ks": 0.02980637569533595
+        },
+        {
+          "name": "bridgehead atoms present",
+          "reference_mean": 0.05038510911424904,
+          "generated_mean": 0.0105,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ks": 0.03988510911424903
+        },
+        {
+          "name": "has 3-ring",
+          "reference_mean": 0.046961916987590925,
+          "generated_mean": 0.0,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ks": 0.04696191698759089
+        },
+        {
+          "name": "has 4-ring",
+          "reference_mean": 0.03712023962344887,
+          "generated_mean": 0.0,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ks": 0.0371202396234489
+        },
+        {
+          "name": "has 5-ring",
+          "reference_mean": 0.5125160462130937,
+          "generated_mean": 0.4895,
+          "reference_p10_p50_p90": [
+            0.0,
+            1.0,
+            1.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "ks": 0.023016046213093666
+        },
+        {
+          "name": "has 6-ring",
+          "reference_mean": 0.9100342319212665,
+          "generated_mean": 0.697,
+          "reference_p10_p50_p90": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            1.0,
+            1.0
+          ],
+          "ks": 0.21303423192126658
+        },
+        {
+          "name": "has 7-ring",
+          "reference_mean": 0.05166880616174583,
+          "generated_mean": 0.308,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "ks": 0.2563311938382542
+        },
+        {
+          "name": "has 8-ring",
+          "reference_mean": 0.003102267864783911,
+          "generated_mean": 0.0,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ks": 0.0031022678647839586
+        },
+        {
+          "name": "has ring of 9+",
+          "reference_mean": 0.012409071459135643,
+          "generated_mean": 0.0,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ks": 0.012409071459135612
+        },
+        {
+          "name": "group: amide",
+          "reference_mean": 0.36649550706033374,
+          "generated_mean": 0.532,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            1.0,
+            1.0
+          ],
+          "ks": 0.16550449293966624
+        },
+        {
+          "name": "group: sulfonamide",
+          "reference_mean": 0.06279418057338468,
+          "generated_mean": 0.064,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ks": 0.00120581942661524
+        },
+        {
+          "name": "group: sulfone",
+          "reference_mean": 0.018185708172871202,
+          "generated_mean": 0.0475,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ks": 0.029314291827128747
+        },
+        {
+          "name": "group: sulfoxide",
+          "reference_mean": 0.005134788189987163,
+          "generated_mean": 0.038,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ks": 0.032865211810012895
+        },
+        {
+          "name": "group: carboxylic acid",
+          "reference_mean": 0.1555412922550278,
+          "generated_mean": 0.102,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "ks": 0.053541292255027795
+        },
+        {
+          "name": "group: ester",
+          "reference_mean": 0.1389602053915276,
+          "generated_mean": 0.1025,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "ks": 0.03646020539152761
+        },
+        {
+          "name": "group: ketone",
+          "reference_mean": 0.11414206247325631,
+          "generated_mean": 0.3505,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "ks": 0.23635793752674372
+        },
+        {
+          "name": "group: aldehyde",
+          "reference_mean": 0.007595207531022679,
+          "generated_mean": 0.1275,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "ks": 0.11990479246897723
+        },
+        {
+          "name": "group: nitrile",
+          "reference_mean": 0.03647839109970047,
+          "generated_mean": 0.0325,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ks": 0.003978391099700551
+        },
+        {
+          "name": "group: alkyne",
+          "reference_mean": 0.018078733418913136,
+          "generated_mean": 0.046,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ks": 0.027921266581086956
+        },
+        {
+          "name": "group: CF3",
+          "reference_mean": 0.06033376123234917,
+          "generated_mean": 0.124,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "ks": 0.06366623876765087
+        },
+        {
+          "name": "group: aryl halide",
+          "reference_mean": 0.23673513050919984,
+          "generated_mean": 0.014,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ks": 0.2227351305091998
+        },
+        {
+          "name": "group: alkyl halide",
+          "reference_mean": 0.1025887890457852,
+          "generated_mean": 0.361,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "ks": 0.2584112109542148
+        },
+        {
+          "name": "group: ether",
+          "reference_mean": 0.491869918699187,
+          "generated_mean": 0.575,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            1.0,
+            1.0
+          ],
+          "ks": 0.08313008130081306
+        },
+        {
+          "name": "group: hydroxyl",
+          "reference_mean": 0.43078733418913134,
+          "generated_mean": 0.536,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            1.0,
+            1.0
+          ],
+          "ks": 0.10521266581086858
+        },
+        {
+          "name": "group: primary amine",
+          "reference_mean": 0.1652759948652118,
+          "generated_mean": 0.255,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "ks": 0.08972400513478818
+        },
+        {
+          "name": "group: secondary amine",
+          "reference_mean": 0.3882113821138211,
+          "generated_mean": 0.7625,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            1.0,
+            1.0
+          ],
+          "ks": 0.3742886178861789
+        },
+        {
+          "name": "group: tertiary amine",
+          "reference_mean": 0.41527599486521183,
+          "generated_mean": 0.2495,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "ks": 0.16577599486521177
+        },
+        {
+          "name": "group: thioether",
+          "reference_mean": 0.07520325203252033,
+          "generated_mean": 0.18,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "ks": 0.10479674796747973
+        },
+        {
+          "name": "group: thiol",
+          "reference_mean": 0.004599914420196833,
+          "generated_mean": 0.0225,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ks": 0.01790008557980316
+        },
+        {
+          "name": "group: N-N bond",
+          "reference_mean": 0.029097133076593923,
+          "generated_mean": 0.1875,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "ks": 0.1584028669234061
+        },
+        {
+          "name": "group: N-O bond",
+          "reference_mean": 0.052845528455284556,
+          "generated_mean": 0.0885,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ks": 0.03565447154471546
+        },
+        {
+          "name": "group: S-S or O-O bond",
+          "reference_mean": 0.004278990158322636,
+          "generated_mean": 0.0,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ks": 0.004278990158322671
+        },
+        {
+          "name": "group: cumulene",
+          "reference_mean": 0.0004278990158322636,
+          "generated_mean": 0.001,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ks": 0.0005721009841677116
+        },
+        {
+          "name": "group: aromatic ring",
+          "reference_mean": 0.8405006418485238,
+          "generated_mean": 0.1435,
+          "reference_p10_p50_p90": [
+            0.0,
+            1.0,
+            1.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "ks": 0.6970006418485237
+        }
+      ],
+      "unseen environments": {
+        "share": 0.4115,
+        "most_common": [
+          [
+            "S[H0](-C,-N)",
+            167
+          ],
+          [
+            "C[H0](~C,~C,=C)",
+            76
+          ],
+          [
+            "C[H0](-F,-F,=C)",
+            73
+          ],
+          [
+            "S[H0](-N,-N)",
+            65
+          ],
+          [
+            "C[H0](-N,-O,=C)",
+            60
+          ],
+          [
+            "S[H0](-C,-N,=O)",
+            38
+          ],
+          [
+            "C[H2](=N)",
+            37
+          ],
+          [
+            "N[H1](-N,-S)",
+            33
+          ]
+        ]
+      },
+      "novelty": {
+        "mean": 0.20627963017391024,
+        "median": 0.19444444444444445,
+        "share >= 0.9": 0.0013333333333333333,
+        "share >= 0.7": 0.002,
+        "share < 0.4": 0.982
+      }
+    },
+    "0.0": {
+      "count": 2000,
+      "valid": 1.0,
+      "unique": 0.7635,
+      "hit budget": 0.266,
+      "tokens": 31.2905,
+      "comparison": [
+        {
+          "name": "heavy atoms",
+          "reference_mean": 25.7599486521181,
+          "generated_mean": 20.4855,
+          "reference_p10_p50_p90": [
+            15.0,
+            25.0,
+            37.0
+          ],
+          "generated_p10_p50_p90": [
+            3.0,
+            16.0,
+            43.0
+          ],
+          "ks": 0.36965725288831836
+        },
+        {
+          "name": "molecular weight",
+          "reference_mean": 364.20606397090296,
+          "generated_mean": 346.5905465,
+          "reference_p10_p50_p90": [
+            210.2505,
+            355.49250000000006,
+            527.6578000000002
+          ],
+          "generated_p10_p50_p90": [
+            41.053,
+            278.3055,
+            725.9831
+          ],
+          "ks": 0.32576850663243473
+        },
+        {
+          "name": "logP",
+          "reference_mean": 2.941827580231067,
+          "generated_mean": 0.622138225000001,
+          "reference_p10_p50_p90": [
+            0.40325000000000016,
+            3.0325000000000015,
+            5.363640000000006
+          ],
+          "generated_p10_p50_p90": [
+            -1.1801800000000002,
+            0.6002,
+            2.5040400000000034
+          ],
+          "ks": 0.5548284124946512
+        },
+        {
+          "name": "H-bond donors",
+          "reference_mean": 1.6813222079589216,
+          "generated_mean": 2.416,
+          "reference_p10_p50_p90": [
+            0.0,
+            1.0,
+            3.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            2.0,
+            6.0
+          ],
+          "ks": 0.20707381258023105
+        },
+        {
+          "name": "H-bond acceptors",
+          "reference_mean": 4.664741121095421,
+          "generated_mean": 8.449,
+          "reference_p10_p50_p90": [
+            2.0,
+            4.0,
+            8.0
+          ],
+          "generated_p10_p50_p90": [
+            1.0,
+            7.0,
+            18.0
+          ],
+          "ks": 0.36538960205391524
+        },
+        {
+          "name": "polar surface area",
+          "reference_mean": 77.37192019683354,
+          "generated_mean": 99.14617999999999,
+          "reference_p10_p50_p90": [
+            29.020000000000003,
+            72.845,
+            127.77800000000008
+          ],
+          "generated_p10_p50_p90": [
+            12.03,
+            75.255,
+            221.74699999999999
+          ],
+          "ks": 0.2545926401369276
+        },
+        {
+          "name": "rotatable bonds",
+          "reference_mean": 5.333868207103124,
+          "generated_mean": 7.388,
+          "reference_p10_p50_p90": [
+            1.0,
+            5.0,
+            10.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            6.0,
+            18.0
+          ],
+          "ks": 0.23895785194694052
+        },
+        {
+          "name": "rings",
+          "reference_mean": 3.0512409071459135,
+          "generated_mean": 1.0995,
+          "reference_p10_p50_p90": [
+            1.0,
+            3.0,
+            5.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            1.0,
+            3.0
+          ],
+          "ks": 0.5097216516902011
+        },
+        {
+          "name": "aromatic rings",
+          "reference_mean": 1.8489516474112109,
+          "generated_mean": 0.0265,
+          "reference_p10_p50_p90": [
+            0.0,
+            2.0,
+            3.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ks": 0.8144657680787335
+        },
+        {
+          "name": "fraction sp3 carbon",
+          "reference_mean": 0.4227204723075159,
+          "generated_mean": 0.6199534423830821,
+          "reference_p10_p50_p90": [
+            0.13043478260869565,
+            0.4,
+            0.75
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.6666666666666666,
+            1.0
+          ],
+          "ks": 0.4111298673513051
+        },
+        {
+          "name": "fraction of atoms in rings",
+          "reference_mean": 0.5926700147510837,
+          "generated_mean": 0.1994061097045851,
+          "reference_p10_p50_p90": [
+            0.3333333333333333,
+            0.625,
+            0.8181818181818182
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.1282051282051282,
+            0.525
+          ],
+          "ks": 0.6375269576379975
+        },
+        {
+          "name": "O:C ratio",
+          "reference_mean": 0.18629742223104445,
+          "generated_mean": 0.37679723548618727,
+          "reference_p10_p50_p90": [
+            0.038461538461538464,
+            0.15,
+            0.35714285714285715
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.3125,
+            1.0
+          ],
+          "ks": 0.37406846384253317
+        },
+        {
+          "name": "N:C ratio",
+          "reference_mean": 0.15147597588985498,
+          "generated_mean": 0.5494241713081526,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.125,
+            0.3125
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.5,
+            1.0
+          ],
+          "ks": 0.6284296106118956
+        },
+        {
+          "name": "spiro atoms present",
+          "reference_mean": 0.0323063756953359,
+          "generated_mean": 0.0035,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ks": 0.02880637569533595
+        },
+        {
+          "name": "bridgehead atoms present",
+          "reference_mean": 0.05038510911424904,
+          "generated_mean": 0.0155,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ks": 0.034885109114249024
+        },
+        {
+          "name": "has 3-ring",
+          "reference_mean": 0.046961916987590925,
+          "generated_mean": 0.0,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ks": 0.04696191698759089
+        },
+        {
+          "name": "has 4-ring",
+          "reference_mean": 0.03712023962344887,
+          "generated_mean": 0.0,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ks": 0.0371202396234489
+        },
+        {
+          "name": "has 5-ring",
+          "reference_mean": 0.5125160462130937,
+          "generated_mean": 0.2815,
+          "reference_p10_p50_p90": [
+            0.0,
+            1.0,
+            1.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "ks": 0.23101604621309374
+        },
+        {
+          "name": "has 6-ring",
+          "reference_mean": 0.9100342319212665,
+          "generated_mean": 0.261,
+          "reference_p10_p50_p90": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "ks": 0.6490342319212665
+        },
+        {
+          "name": "has 7-ring",
+          "reference_mean": 0.05166880616174583,
+          "generated_mean": 0.3025,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "ks": 0.25083119383825414
+        },
+        {
+          "name": "has 8-ring",
+          "reference_mean": 0.003102267864783911,
+          "generated_mean": 0.0,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ks": 0.0031022678647839586
+        },
+        {
+          "name": "has ring of 9+",
+          "reference_mean": 0.012409071459135643,
+          "generated_mean": 0.0,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ks": 0.012409071459135612
+        },
+        {
+          "name": "group: amide",
+          "reference_mean": 0.36649550706033374,
+          "generated_mean": 0.068,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ks": 0.2984955070603338
+        },
+        {
+          "name": "group: sulfonamide",
+          "reference_mean": 0.06279418057338468,
+          "generated_mean": 0.2475,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "ks": 0.18470581942661535
+        },
+        {
+          "name": "group: sulfone",
+          "reference_mean": 0.018185708172871202,
+          "generated_mean": 0.125,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "ks": 0.10681429182712876
+        },
+        {
+          "name": "group: sulfoxide",
+          "reference_mean": 0.005134788189987163,
+          "generated_mean": 0.039,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ks": 0.033865211810012896
+        },
+        {
+          "name": "group: carboxylic acid",
+          "reference_mean": 0.1555412922550278,
+          "generated_mean": 0.0075,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ks": 0.14804129225502782
+        },
+        {
+          "name": "group: ester",
+          "reference_mean": 0.1389602053915276,
+          "generated_mean": 0.0035,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ks": 0.1354602053915277
+        },
+        {
+          "name": "group: ketone",
+          "reference_mean": 0.11414206247325631,
+          "generated_mean": 0.005,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ks": 0.10914206247325631
+        },
+        {
+          "name": "group: aldehyde",
+          "reference_mean": 0.007595207531022679,
+          "generated_mean": 0.11,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "ks": 0.10240479246897727
+        },
+        {
+          "name": "group: nitrile",
+          "reference_mean": 0.03647839109970047,
+          "generated_mean": 0.1125,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "ks": 0.07602160890029952
+        },
+        {
+          "name": "group: alkyne",
+          "reference_mean": 0.018078733418913136,
+          "generated_mean": 0.17,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "ks": 0.15192126658108696
+        },
+        {
+          "name": "group: CF3",
+          "reference_mean": 0.06033376123234917,
+          "generated_mean": 0.1955,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "ks": 0.13516623876765088
+        },
+        {
+          "name": "group: aryl halide",
+          "reference_mean": 0.23673513050919984,
+          "generated_mean": 0.004,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ks": 0.2327351305091998
+        },
+        {
+          "name": "group: alkyl halide",
+          "reference_mean": 0.1025887890457852,
+          "generated_mean": 0.4835,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "ks": 0.3809112109542149
+        },
+        {
+          "name": "group: ether",
+          "reference_mean": 0.491869918699187,
+          "generated_mean": 0.419,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "ks": 0.07286991869918691
+        },
+        {
+          "name": "group: hydroxyl",
+          "reference_mean": 0.43078733418913134,
+          "generated_mean": 0.1795,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "ks": 0.2512873341891314
+        },
+        {
+          "name": "group: primary amine",
+          "reference_mean": 0.1652759948652118,
+          "generated_mean": 0.0705,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ks": 0.09477599486521182
+        },
+        {
+          "name": "group: secondary amine",
+          "reference_mean": 0.3882113821138211,
+          "generated_mean": 0.296,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "ks": 0.09221138211382107
+        },
+        {
+          "name": "group: tertiary amine",
+          "reference_mean": 0.41527599486521183,
+          "generated_mean": 0.072,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ks": 0.3432759948652119
+        },
+        {
+          "name": "group: thioether",
+          "reference_mean": 0.07520325203252033,
+          "generated_mean": 0.519,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            1.0,
+            1.0
+          ],
+          "ks": 0.4437967479674797
+        },
+        {
+          "name": "group: thiol",
+          "reference_mean": 0.004599914420196833,
+          "generated_mean": 0.084,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ks": 0.07940008557980316
+        },
+        {
+          "name": "group: N-N bond",
+          "reference_mean": 0.029097133076593923,
+          "generated_mean": 0.412,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "ks": 0.38290286692340614
+        },
+        {
+          "name": "group: N-O bond",
+          "reference_mean": 0.052845528455284556,
+          "generated_mean": 0.382,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "ks": 0.32915447154471544
+        },
+        {
+          "name": "group: S-S or O-O bond",
+          "reference_mean": 0.004278990158322636,
+          "generated_mean": 0.0,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ks": 0.004278990158322671
+        },
+        {
+          "name": "group: cumulene",
+          "reference_mean": 0.0004278990158322636,
+          "generated_mean": 0.005,
+          "reference_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ks": 0.004572100984167715
+        },
+        {
+          "name": "group: aromatic ring",
+          "reference_mean": 0.8405006418485238,
+          "generated_mean": 0.026,
+          "reference_p10_p50_p90": [
+            0.0,
+            1.0,
+            1.0
+          ],
+          "generated_p10_p50_p90": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ks": 0.8145006418485237
+        }
+      ],
+      "unseen environments": {
+        "share": 0.873,
+        "most_common": [
+          [
+            "S[H0](-C,-N)",
+            754
+          ],
+          [
+            "S[H0](-N,-N)",
+            346
+          ],
+          [
+            "C[H1](-S,=N)",
+            230
+          ],
+          [
+            "N[H1](-N,-S)",
+            173
+          ],
+          [
+            "C[H1](-O,=N)",
+            165
+          ],
+          [
+            "N[H0](-S,=N)",
+            163
+          ],
+          [
+            "N[H0](-C,-N,-S)",
+            156
+          ],
+          [
+            "N[H1](-N,-N)",
+            153
+          ]
+        ]
+      },
+      "novelty": {
+        "mean": 0.1755373532910803,
+        "median": 0.15873015873015872,
+        "share >= 0.9": 0.0013333333333333333,
+        "share >= 0.7": 0.0013333333333333333,
+        "share < 0.4": 0.984
+      }
+    }
+  }
+}

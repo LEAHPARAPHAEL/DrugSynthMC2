@@ -1,0 +1,28 @@
+# Settings of `python -m preprocessing.standardize --config configs/standardize.yml`: it turns the
+# downloaded drug lists into one standardized, deduplicated reference set (see preprocessing/standardize.py
+# for the steps). This file lists every key with its default (a test checks that).
+
+sources:                          # one entry per input CSV, in priority order (the first spelling of a molecule is kept)
+  - path: data/drugs/chembl_drugs.csv
+    label: chembl                 # short name kept in the output column `sources`
+    delimiter: ";"
+    smiles_column: Smiles
+    id_column: Parent Molecule
+    name_column: Name
+    phase_column: Phase           # clinical phase, 4 = approved; -1 (unknown) is stored as empty
+    where:                        # keep only the rows whose column holds one of these values
+      Drug Type: ["1:Synthetic Small Molecule"]    # drops polymers and inorganics
+  - path: data/drugs/proteiniq_drugs.csv
+    label: proteiniq
+    smiles_column: SMILES
+    id_column: ChEMBL ID
+    name_column: Name
+
+allowed_elements: [C, N, O, S, F, Cl]    # a molecule with any other element is rejected ("element:Br")
+allowed_charged_groups:                  # SMARTS; the atoms they match may keep a formal charge, any other charge rejects the molecule
+  nitro: "[N+](=O)[O-]"
+  n_oxide: "[#7+][O-]"
+max_mol_weight: 800.0                    # g/mol, the scope of the project
+min_heavy_atoms: 5
+output: data/drugs/standardized.csv
+rejected: data/drugs/rejected.csv        # source, id, name, reason, input SMILES of every rejected molecule

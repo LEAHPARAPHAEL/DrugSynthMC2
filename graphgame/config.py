@@ -1,0 +1,71 @@
+"""Parameters of the graph generator (to become a section of `settings.config.Config` when it is plugged in)."""
+
+from dataclasses import dataclass
+from typing import Optional, Union
+
+Cap = Union[int, str, None]     # "data" = the permissive default of the model, an int = override, None = no cap
+
+
+@dataclass
+class GraphGameConfig:
+    # Molecular weight of the molecule with every free valence filled by hydrogen (what STOP produces).
+    # STOP is illegal below the minimum (and so is any move after which the molecule could no longer grow
+    # to it); a move that would make the lightest possible finished molecule exceed the maximum is illegal.
+    min_mol_weight: float = 150.0
+    max_mol_weight: float = 800.0
+    # Ring caps. "data" = the largest value reached by >= min_count molecules of the reference set,
+    # an integer overrides it, null removes the cap.
+    max_rings: Cap = "data"                  # rings in the whole molecule
+    max_ring_system: Cap = "data"            # rings in one group of rings that share atoms
+    min_ring_size: Cap = "data"              # atoms of the smallest cycle through a new ring bond
+    max_ring_size: Cap = "data"
+    # A ring that runs across an aromatic ring (along two of its bonds, through an atom that is in no other
+    # ring) is a macrocycle in the data: the smallest ones have 11 atoms (7 molecules show a 5-atom one, an
+    # artefact of aromaticity perception). Smaller rings of that kind are refused.
+    aromatic_bridge_min_ring: int = 11
+    # Where the data comes from (the run's `graph` section): the reference molecules the patterns are counted in,
+    # the minimum number of molecules a pattern needs, a folder for the fitted model / prior (a few KB, reused
+    # by every process and every run with the same reference and rules), and whether to use the prior
+    # (`heuristic_weight` of the run then scales it; false = uniform playouts).
+    reference: str = "data/drugs/standardized.csv"
+    min_count: int = 3
+    cache_dir: str = "data/graph"
+    use_prior: bool = True
+    # Prior only (the search is free to ignore it): the STOP preference rises from this fraction of
+    # max_mol_weight up, by `stop_ramp_strength` log-odds at the maximum (graphgame.prior).
+    stop_ramp_start: float = 0.8
+    stop_ramp_strength: float = 5.0          # log-odds added to the STOP preference at max_mol_weight (0 = no ramp)
+
+    def __post_init__(self):
+        if self.max_mol_weight < self.min_mol_weight + 30:
+            raise ValueError("graph.max_mol_weight must be at least 30 above graph.min_mol_weight")
+        for name in ("max_rings", "max_ring_system", "min_ring_size", "max_ring_size"):
+            value = getattr(self, name)
+            if not (value is None or value == "data" or (isinstance(value, int) and not isinstance(value, bool) and value >= 1)):
+                raise ValueError(f"graph.{name} must be 'data', null or an integer >= 1, got {value!r}")
+        if self.min_count < 1:
+            raise ValueError("graph.min_count must be >= 1")
+        if not self.reference or not self.cache_dir:
+            raise ValueError("graph.reference and graph.cache_dir must be set")
+        if self.aromatic_bridge_min_ring < 3:
+            raise ValueError("graph.aromatic_bridge_min_ring must be >= 3")
+        if self.stop_ramp_strength < 0:
+            raise ValueError("graph.stop_ramp_strength must be >= 0")
+        if not 0.0 < self.stop_ramp_start <= 1.0:
+            raise ValueError("graph.stop_ramp_start must be in (0, 1]")
+
+    def resolved_caps(self, model) -> dict:
+        """The four caps as integers (no cap = a huge number)."""
+        out = {}
+        for name in ("max_rings", "max_ring_system", "min_ring_size", "max_ring_size"):
+            value = getattr(self, name)
+            out[name] = model.default_caps[name] if value == "data" else (10 ** 6 if value is None and name != "min_ring_size" else (3 if value is None else value))
+        return out
+
+    @classmethod
+    def from_dict(cls, data: Optional[dict]) -> "GraphGameConfig":
+        data = dict(data or {})
+        unknown = set(data) - set(cls.__dataclass_fields__)
+        if unknown:
+            raise ValueError(f"unknown graph key(s): {sorted(unknown)}")
+        return cls(**data)

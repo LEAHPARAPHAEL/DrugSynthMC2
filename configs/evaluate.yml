@@ -1,0 +1,30 @@
+# Settings of `python -m evaluation.evaluate_generator --config configs/evaluate.yml`: how well does the move
+# generator reproduce and resemble a reference set of drugs (see evaluation/evaluate_generator.py). Every key
+# with its default (a test checks that).
+
+reference: data/drugs/standardized.csv     # output of `python -m preprocessing.standardize`
+generator_config: configs/default.yml      # a run config; its `game` section and n-gram file are what is evaluated
+output_dir: result/evaluation              # report.md, summary.json, reachability.csv, generated_w<weight>.csv
+seed: 0
+workers: null                              # processes for the reachability search; null = number of CPUs
+
+# 1. Reachability: can the rules build the reference molecules? (n-gram pruning off.) One run per variant, each
+# a set of overrides of the `game` section of generator_config; the gap between two variants is what the
+# restriction between them costs.
+reach_sample: 1500                         # reference molecules tried per variant; null = all
+reach_node_limit: 30000                    # search budget per molecule (terminal-state search: a quarter of it)
+variants:
+  - name: rules as configured
+    game: {}
+  - name: + token budget 200
+    game: {max_tokens: 200}
+  - name: + 4 open rings
+    game: {max_tokens: 200, max_open_rings: 4}
+  - name: + ring sizes 3-8
+    game: {max_tokens: 200, max_open_rings: 4, min_ring_len: 3, max_ring_len: 8}
+
+# 2. Generated molecules versus the reference (n-gram pruning on, as in a search).
+generate_count: 2000                       # playouts per heuristic weight
+heuristic_weights: [1.0, 0.0]              # 1.0 = n-gram guided moves, 0.0 = uniform random moves
+environment_min_count: 3                   # an atom neighbourhood is "seen" if this many reference molecules have it
+novelty_sample: 1500                       # molecules per novelty measurement

@@ -2,7 +2,7 @@
 
 A 16-weight policy (one weight per `MoveType`) is adapted towards the best
 sequence found at every nesting level. The objective is `config.scorer`
-(default vina); Lipinskiness breaks ties. Always starts from `State.new()`. `nrpa_batch B` (opt-in) runs the level-1 playouts B at a time in the worker pool.
+(default vina); Lipinskiness breaks ties. Always starts from `new_state()`. `nrpa_batch B` (opt-in) runs the level-1 playouts B at a time in the worker pool.
 """
 
 import logging
@@ -12,8 +12,7 @@ import time
 import numpy as np
 
 from search import pool
-from search.base import Search, register_search
-from game.smiles_gen import State
+from search.base import Search, new_state, register_search
 from scoring.lipinski import INVALID_LIPINSKI_SCORE
 
 import random
@@ -47,7 +46,7 @@ def policy_playout(state, policy, rng=random):
 def _playout_and_score(task):
     """Pool worker (nrpa_batch): one policy rollout from the start state, then the scorers."""
     policy, seed, scorers = task
-    state = policy_playout(State.new(), policy, random.Random(seed))
+    state = policy_playout(new_state(), policy, random.Random(seed))
     return state, {scorer.name: pool.worker_score(scorer, state) for scorer in scorers}
 
 
@@ -98,7 +97,7 @@ class NRPA(Search):
         """
         alpha = 1
         polp = np.array(policy)
-        state = State.new()
+        state = new_state()
         while not state.terminal():
             moves = state.legal_moves()
             priors = state.move_log_priors()
@@ -197,11 +196,11 @@ class NRPA(Search):
                 self.num_mol_count += 1
                 if self.num_mol_count >= self.max_mol_count:
                     logger.warning(f"NRPA call limit ({self.max_mol_count}) reached")
-                    result = self._finish(stack, self.playout(State.new(), frame["policy"]))
+                    result = self._finish(stack, self.playout(new_state(), frame["policy"]))
                 elif frame["level"] == 0:
-                    result = self._finish(stack, self.playout(State.new(), frame["policy"]))
+                    result = self._finish(stack, self.playout(new_state(), frame["policy"]))
                 else:
-                    frame["best_state"] = State.new()
+                    frame["best_state"] = new_state()
                     frame["phase"] = "loop_start"
                     continue
             elif phase == "loop_start":

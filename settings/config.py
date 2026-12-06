@@ -27,10 +27,12 @@ import dataclasses
 import os
 from typing import Dict, List, Optional
 
+from graphgame.config import GraphGameConfig
 from scoring.registry import SCORER_NAMES
 
 # Valid values of the enumerated keys.
 SEARCH_ALGORITHMS = ("nmcs", "nrpa")
+GENERATORS = ("tokens", "graph")       # the move generator: the SMILES token game or the graph generator (graphgame)
 TIE_BREAKS = ("none", "lipinski")
 RESULT_MODES = ("best-terminal", "frame-best")
 
@@ -49,8 +51,8 @@ NRPA_ONLY_FIELDS = ("scorer", "nrpa_batch", "nrpa_iterations", "nrpa_max_molecul
 
 # Sections of the YAML file. A section of a preset used by compare_methods is
 # process-wide (one n-gram table, one set of folders and binaries for all presets).
-SECTION_NAMES = ("paths", "game", "vina", "aizynthfinder", "askcos")
-PROCESS_WIDE_KEYS = SECTION_NAMES + ("ngrams_file",)
+SECTION_NAMES = ("paths", "game", "graph", "vina", "aizynthfinder", "askcos")
+PROCESS_WIDE_KEYS = SECTION_NAMES + ("ngrams_file", "generator")
 
 
 # --------------------------------------------------------------------- sections
@@ -170,6 +172,7 @@ class AskcosConfig:
 _SECTION_CLASSES = {
     "paths": PathsConfig,
     "game": GameConfig,
+    "graph": GraphGameConfig,
     "vina": VinaConfig,
     "aizynthfinder": AizynthConfig,
     "askcos": AskcosConfig,
@@ -248,6 +251,7 @@ class Config:
     # ---- run
     protein: str = "ar"                      # docking target: data/proteins/<protein>/
     algorithm: str = "nmcs"                  # nmcs | nrpa
+    generator: str = "tokens"                # tokens (SMILES token game, `game` section) | graph (graph generator, `graph` section)
     level: int = 4                           # nesting depth of the search
     count: int = 1000                        # molecules to generate (run_search) / per preset (compare_methods)
     run: int = 1                             # run number: only labels the result / checkpoint names (not a seed)
@@ -285,6 +289,7 @@ class Config:
     # ---- sections ----
     paths: PathsConfig = dataclasses.field(default_factory=PathsConfig)
     game: GameConfig = dataclasses.field(default_factory=GameConfig)
+    graph: GraphGameConfig = dataclasses.field(default_factory=GraphGameConfig)
     vina: VinaConfig = dataclasses.field(default_factory=VinaConfig)
     aizynthfinder: AizynthConfig = dataclasses.field(default_factory=AizynthConfig)
     askcos: AskcosConfig = dataclasses.field(default_factory=AskcosConfig)
@@ -301,6 +306,8 @@ class Config:
             raise ValueError(
                 f"Unknown algorithm {self.algorithm!r}; expected one of {list(SEARCH_ALGORITHMS)}"
             )
+        if self.generator not in GENERATORS:
+            raise ValueError(f"Unknown generator {self.generator!r}; expected one of {list(GENERATORS)}")
         if self.level < 1:
             raise ValueError(f"level must be >= 1, got {self.level}")
         if self.count < 1:
@@ -430,7 +437,9 @@ class Config:
             f"Level:      {self.level}",
             f"Molecules:  {self.count}",
             f"Run:        {self.run}",
-            f"N-grams:    {self.ngrams_path()}",
+            (f"Generator:  graph (reference {self.graph.reference}, min count {self.graph.min_count}, "
+             f"weight {self.graph.min_mol_weight:g}-{self.graph.max_mol_weight:g} Da, prior {'on' if self.graph.use_prior else 'off'})"
+             if self.generator == "graph" else f"N-grams:    {self.ngrams_path()}"),
             f"Heuristic weight: {self.heuristic_weight}   Timeout: {self.timeout}   Vina search depth: {self.search_depth}",
         ]
         if self.algorithm == "nrpa":
@@ -479,9 +488,12 @@ class Config:
             "level": self.level,
             "search_depth": self.search_depth,
             "heuristic_weight": self.heuristic_weight,
+            "generator": self.generator,
             "game": dataclasses.asdict(self.game),      # a search must resume under the same rules of the game
             "ngrams_file": self.ngrams_file,
         }
+        if self.generator == "graph":
+            data["graph"] = dataclasses.asdict(self.graph)
         if self.algorithm == "nrpa":
             data["scorer"] = self.scorer
             data["nrpa_batch"] = self.nrpa_batch
