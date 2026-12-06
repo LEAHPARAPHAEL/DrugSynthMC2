@@ -9,3 +9,4 @@ score_cache/
 tests/
 .venv/
 data/
+result/
