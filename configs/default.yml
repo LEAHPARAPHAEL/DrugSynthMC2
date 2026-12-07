@@ -90,8 +90,9 @@ vina:
   gpu_threads: 8000             # --thread passed to Vina-GPU
   timeout: 600                  # seconds per docking call
   receptor_files:               # receptor PDBQT in <proteins_dir>/<protein>/<protein>_structures/ (default: <protein>.pdbqt)
-    ar: ar_ap.pdbqt
-    her2: her2_kd.pdbqt
+    ar: ar_2am9.pdbqt
+    her2: her2_3pp0.pdbqt
+    esr1: esr1_2yja.pdbqt
 
 aizynthfinder:
   config_path: configs/aizynth_config.yml

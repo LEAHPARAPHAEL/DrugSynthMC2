@@ -108,7 +108,9 @@ class GameConfig:
             raise ValueError("game.max_open_rings must be between 1 and 4 (the values tested)")
 
 
-DEFAULT_RECEPTOR_FILES = {"ar": "ar_ap.pdbqt", "her2": "her2_kd.pdbqt"}
+# Prepared from PDB entries by `preprocessing.prepare_receptors` (2026-12-07): ar = 2AM9, esr1 = 2YJA, her2 = 3PP0. The receptors they
+# replaced (`ar_ap.pdbqt`, `her2_kd.pdbqt`, of unknown origin) stay in the folders; name them here to use them.
+DEFAULT_RECEPTOR_FILES = {"ar": "ar_2am9.pdbqt", "her2": "her2_3pp0.pdbqt", "esr1": "esr1_2yja.pdbqt"}
 
 
 @dataclasses.dataclass

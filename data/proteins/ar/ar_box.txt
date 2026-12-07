@@ -1,9 +1,9 @@
-center_x = 2.93599
-center_y = -0.411
-center_z = -14.5646
+center_x = 27.186
+center_y = 2.704
+center_z = 5.234
 
-size_x = 15
-size_y = 15
+size_x = 16.5
+size_y = 19.5
 size_z = 15
 
 exhaustiveness = 32
