@@ -10,8 +10,8 @@ from collections import defaultdict
 
 import numpy as np
 
-ORDER = ["zero_shot", "balm_ft", "chemberta", "scratch", "rf_ecfp", "ridge_balm", "size"]
-LABEL = {"zero_shot": "BALM zero-shot", "balm_ft": "BALM fine-tuned", "chemberta": "ChemBERTa, no BindingDB",
+ORDER = ["zero_shot", "balm_proj", "balm_proj_hi", "balm_ft", "chemberta", "scratch", "rf_ecfp", "ridge_balm", "size"]
+LABEL = {"zero_shot": "BALM zero-shot", "balm_proj": "BALM, projection only (paper protocol)", "balm_proj_hi": "BALM, projection only, higher lr", "balm_ft": "BALM fine-tuned", "chemberta": "ChemBERTa, no BindingDB",
          "scratch": "same network, random init", "rf_ecfp": "random forest on ECFP4", "ridge_balm": "ridge on frozen BALM embedding",
          "size": "heavy atoms (control)"}
 METRICS = [("spearman", "Spearman (test ligands)"), ("auroc_decoys", "AUROC potent vs decoys"), ("auroc_weak", "AUROC potent vs weak")]

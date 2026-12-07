@@ -7,7 +7,7 @@ from typing import Callable, Dict, Optional
 from scoring.base import Scorer
 
 # The scorers a config file can name.
-SCORER_NAMES = ("lipinski", "vina", "aizynthfinder", "askcos")
+SCORER_NAMES = ("lipinski", "vina", "aizynthfinder", "askcos", "rf", "sa_score", "product")
 
 
 @dataclass(frozen=True)
@@ -50,11 +50,46 @@ def _make_askcos(ctx: ScorerContext) -> Scorer:
     return AskcosScorer()
 
 
+def _make_rf(ctx: ScorerContext) -> Scorer:
+    from scoring.rf import RfScorer
+
+    return RfScorer(ctx.protein)
+
+
+def _make_sa_score(ctx: ScorerContext) -> Scorer:
+    from scoring.sa import SAScorer
+
+    return SAScorer()
+
+
+def _make_product(ctx: ScorerContext) -> Scorer:
+    """The product of the `product.components` of the active configuration (each built with the same context)."""
+    from scoring.product import ProductScorer
+    from settings.config import active
+
+    settings = active().product
+    if not settings.components:
+        raise ValueError("the 'product' scorer needs product.components in the configuration")
+    parts = []
+    for entry in settings.components:
+        scorer = make_scorer(entry["scorer"], ctx)
+        worst, best = entry["worst"], entry["best"]
+        if worst is None:
+            if scorer.unit_range is None:
+                raise ValueError(f"product component {entry['scorer']!r} has no natural range: give `worst` and `best`")
+            worst, best = scorer.unit_range
+        parts.append((scorer, worst, best, entry["weight"]))
+    return ProductScorer(parts, settings.floor)
+
+
 _FACTORIES: Dict[str, Callable[[ScorerContext], Scorer]] = {
     "lipinski": _make_lipinski,
     "vina": _make_vina,
     "aizynthfinder": _make_aizynthfinder,
     "askcos": _make_askcos,
+    "rf": _make_rf,
+    "sa_score": _make_sa_score,
+    "product": _make_product,
 }
 
 

@@ -8,6 +8,8 @@ Runs in the BALM environment (torch, transformers, peft, scikit-learn, rdkit):
 Models (all predict a pKd for the one fixed target, the androgen receptor, so the protein side is a constant vector):
   zero_shot   BALM as released (no training on our data)
   balm_ft     BALM's drug tower, projection and target vector, then trained on the data (BindingDB pretraining kept)
+  balm_proj   BALM's few-shot protocol (paper, Fig. 3): the drug tower is FROZEN, only the projection layer and the target vector
+              (262k parameters) are trained; head learning rate 3e-4 (balm_proj_hi: 1e-3, the paper gives none)
   chemberta   the same network with ChemBERTa-2's weights but without BALM's BindingDB training (fresh projection)
   scratch     the same architecture with random weights (no pretraining at all)
   rf_ecfp     random forest on ECFP4 counts (the classical model trained directly on the data)
@@ -37,7 +39,9 @@ from evaluation.surrogates.finetune import data as D        # noqa: E402
 PKD_LOW, PKD_HIGH = 2.0, 10.0       # BALM's BindingDB scale: cosine -1..1 <-> pKd 2..10
 DECOY_PKD = 4.0
 FIELDS = ["model", "seed", "n_train", "decoys", "spearman", "auroc_decoys", "auroc_weak", "epochs", "seconds"]
-LR = {"balm_ft": (3e-5, 3e-4), "chemberta": (1e-4, 1e-3), "scratch": (3e-4, 1e-3)}      # (tower, head)
+LR = {"balm_ft": (3e-5, 3e-4), "chemberta": (1e-4, 1e-3), "scratch": (3e-4, 1e-3),
+      "balm_proj": (0.0, 3e-4), "balm_proj_hi": (0.0, 1e-3)}      # (tower, head); tower rate 0 = frozen
+FROZEN_TOWER = ("balm_proj", "balm_proj_hi")
 
 
 def scale(pkd):
@@ -125,10 +129,10 @@ class Context:
     def make(self, kind, seed):
         torch = self.torch
         torch.manual_seed(seed)
-        if kind == "balm_ft":
+        if kind == "balm_ft" or kind in FROZEN_TOWER:
             drug, proj, target = copy.deepcopy(self.balm_drug), copy.deepcopy(self.balm_proj), self.balm_target
             for p in drug.parameters():
-                p.requires_grad = True
+                p.requires_grad = kind not in FROZEN_TOWER
         elif kind == "chemberta":
             drug = self.AutoModel.from_pretrained(self.name)
             proj, target = torch.nn.Linear(384, 256), torch.randn(256)
@@ -164,14 +168,18 @@ class Context:
         torch = self.torch
         lr_tower, lr_head = LR[kind]
         tower, head = net.parameters_by_group()
-        opt = torch.optim.AdamW([{"params": [p for p in tower if p.requires_grad], "lr": lr_tower},
-                                 {"params": head, "lr": lr_head}], weight_decay=0.01)
+        groups = [{"params": head, "lr": lr_head}]
+        if kind not in FROZEN_TOWER:
+            groups.insert(0, {"params": [p for p in tower if p.requires_grad], "lr": lr_tower})
+        opt = torch.optim.AdamW(groups, weight_decay=0.01)
         toks, y = self.tokens(train[0]), scale(train[1])
         vtoks, vy = self.tokens(val[0]), scale(val[1])
         rng = np.random.default_rng(seed)
         best, best_state, bad, start = float("inf"), None, 0, time.time()
         for epoch in range(1, max_epochs + 1):
             net.module.train()
+            if kind in FROZEN_TOWER:
+                net.module["drug"].eval()         # a frozen tower must not run its dropout
             order = rng.permutation(len(toks))
             for i in range(0, len(order), batch_size):
                 idx = order[i:i + batch_size]

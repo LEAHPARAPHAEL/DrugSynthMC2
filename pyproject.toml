@@ -13,6 +13,7 @@ dependencies = [
     "pyyaml",
     "rdkit",
     "aizynthfinder==4.4.1",
+    "scikit-learn",
 ]
 
 # The code is NOT installed: the repo root is the import root (top-level packages

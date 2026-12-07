@@ -84,6 +84,7 @@ class AskcosScorer(Scorer):
     cheap = False
     parallel_safe = True  # plain HTTP client; the server decides how many requests it runs at once
     failure_value = FAILED_SYNTHESIS_SCORE
+    unit_range = (1.0, 0.0)                          # no route -> 0, a route -> 1
 
     def __init__(self, url=None, expansion_time=None, max_depth=None, max_iterations=None,
                  retro_model=None, http_margin=None):

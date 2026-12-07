@@ -41,6 +41,7 @@ class LipinskiScorer(Scorer):
     maximize = True
     cheap = True
     parallel_safe = True
+    unit_range = (0.0, 2.0)                          # the best possible value is 2.0 (-2.0 = invalid molecule)
 
     def __init__(self, o_to_c_target=None, n_to_c_target=None):
         self.o_to_c_target = o_to_c_target

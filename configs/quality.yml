@@ -1,0 +1,28 @@
+# Settings of `python -m evaluation.quality --config configs/quality.yml`: Tier 0 of the molecule-quality benchmark, the
+# metrics that need no oracle (see evaluation/quality.py). Every key with its default (a test checks that); `arms` is empty
+# by default, so the default run reports only the reference sets.
+
+output_dir: result/quality          # report.md, summary.json, runs.csv, molecules.csv
+seed: 0
+sample_size: 100                    # molecules per run: scaffold / cluster counts depend on it, compare arms at one size
+reference_runs: 5                   # random draws of sample_size molecules per reference set (the yardstick rows)
+
+references:                         # name -> file (a `smiles` column, or SMILES lists)
+  drugs: data/drugs/standardized.csv
+  ar_ligands: data/rf/ar_ligands.csv
+
+novelty_against: [drugs, ar_ligands]   # nearest-neighbour similarity / exact matches are measured against these
+novelty_similarity: 0.4             # "novel" = nearest-neighbour Tanimoto (Morgan, radius 2) below this
+distribution_reference: drugs       # set of the KS distances and of the atom-neighbourhood check (diagnostics)
+distribution_sample: 3000           # molecules of it used for the KS distances
+environment_min_count: 3            # an atom neighbourhood is "seen" if this many reference molecules have it
+cluster_distance: 0.6               # Butina cut-off (1 - Tanimoto) of the cluster count
+sa_max: 4.5                         # SA score up to which a molecule counts as easy to make
+
+# One entry per method to judge; each file is one independent run (a result/<job>.csv of a search, or any file with
+# SMILES; globs allowed):
+arms: []
+#  - name: nmcs_l3_lipinski
+#    files: [result/ar_20261207/l3_r*_nmcs.csv]
+#  - name: random_playouts
+#    files: [result/surrogates/molecules.csv]

@@ -1,0 +1,20 @@
+# NMCS on the graph generator with the product of a binding model, synthetic accessibility and drug-likeness
+# as the top-level scorer (level 2); level 1 ranks playouts by Lipinskiness. Needs data/rf/ar_ligands.csv
+# (measured androgen-receptor ligands; python -m evaluation.surrogates.finetune.data builds it) and scikit-learn.
+generator: graph
+level: 2
+level_scorers: {1: lipinski, 2: product}
+width: 8
+count: 10
+result: frame-best
+workers: 1
+
+rf:
+  training_file: data/rf/{protein}_ligands.csv
+
+product:
+  components:
+    - {scorer: rf, worst: 5.0, best: 9.0}      # predicted pChEMBL 5 -> 0, 9 -> 1
+    - {scorer: sa_score}                       # SA score 10 -> 0, 1 -> 1
+    - {scorer: lipinski, weight: 0.5}          # Lipinskiness 0 -> 0, 2 -> 1, square root
+  floor: 0.01

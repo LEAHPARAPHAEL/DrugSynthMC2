@@ -8,8 +8,8 @@ lists every key with its default value and is the file to copy for a new experim
     python -m main.run_search --config configs/lazy_nmcs.yml
 
 Layout of the YAML file: run / search settings are top-level keys; the settings of
-a backend or of a subsystem are sections (`paths`, `game`, `vina`, `aizynthfinder`,
-`askcos`). Unknown keys are an error (a typo never goes unnoticed).
+a backend or of a subsystem are sections (`paths`, `game`, `graph`, `vina`, `aizynthfinder`,
+`askcos`, `rf`, `product`). Unknown keys are an error (a typo never goes unnoticed).
 
 NMCS runs one scorer per level: `level` sets the depth and `level_scorers` names
 the scorer of single levels; see `resolve_level_scorers()` for how the unnamed
@@ -51,7 +51,7 @@ NRPA_ONLY_FIELDS = ("scorer", "nrpa_batch", "nrpa_iterations", "nrpa_max_molecul
 
 # Sections of the YAML file. A section of a preset used by compare_methods is
 # process-wide (one n-gram table, one set of folders and binaries for all presets).
-SECTION_NAMES = ("paths", "game", "graph", "vina", "aizynthfinder", "askcos")
+SECTION_NAMES = ("paths", "game", "graph", "vina", "aizynthfinder", "askcos", "rf", "product")
 PROCESS_WIDE_KEYS = SECTION_NAMES + ("ngrams_file", "generator")
 
 
@@ -169,6 +169,85 @@ class AskcosConfig:
             raise ValueError("askcos: expansion_time must be > 0, max_depth and max_iterations >= 1")
 
 
+@dataclasses.dataclass
+class RfConfig:
+    """Random-forest binding scorer (scoring.rf): a random forest on Morgan count fingerprints, trained on
+    measured ligands of the target when the first molecule is scored (once per process), predicts the
+    pChEMBL value (higher = better). It is a ligand-based model: it is only trustworthy near its
+    training molecules (evaluation/surrogates/CLAUDE.md measured the generator's molecules far from them)."""
+    training_file: str = "data/rf/{protein}_ligands.csv"   # `{protein}` is replaced by the run's protein
+    smiles_column: str = "smiles"
+    value_column: str = "pchembl"            # the label: pChEMBL (-log10 of the potency in M), higher = stronger binder
+    radius: int = 2                          # Morgan radius (2 = ECFP4)
+    n_bits: int = 2048                       # fingerprint length (counts are kept)
+    n_estimators: int = 300
+    min_samples_leaf: int = 1
+    # Features tried per split: a fraction of the fingerprint bits (1.0 = all of them, scikit-learn's default for a
+    # regressor and what the benchmark used; slow to fit) or "sqrt" / "log2" (much faster, a different model).
+    max_features: object = 1.0
+    seed: int = 0                            # random_state of the forest: the same file gives the same model
+    # The fit is slow (about 90 CPU-seconds for 2 600 ligands with all features). It runs once, on `fit_jobs` processes
+    # (0 = every CPU), and the fitted forest is saved to `cache_dir` (named by a digest of the training file and the
+    # settings above), from where every other process and later run loads it; "" = no file, every process fits.
+    fit_jobs: int = 0
+    cache_dir: str = "data/rf/models"
+
+    def __post_init__(self):
+        if not self.training_file or not self.smiles_column or not self.value_column:
+            raise ValueError("rf.training_file, rf.smiles_column and rf.value_column must be set")
+        if self.radius < 0 or self.n_bits < 8 or self.n_estimators < 1 or self.min_samples_leaf < 1:
+            raise ValueError("rf: radius >= 0, n_bits >= 8, n_estimators >= 1 and min_samples_leaf >= 1 are required")
+        if isinstance(self.max_features, bool) or not (
+                self.max_features in ("sqrt", "log2")
+                or (isinstance(self.max_features, (int, float)) and 0 < self.max_features <= 1)):
+            raise ValueError("rf.max_features must be a fraction in (0, 1], 'sqrt' or 'log2'")
+        if self.fit_jobs < 0:
+            raise ValueError("rf.fit_jobs must be >= 0 (0 = every CPU)")
+
+
+PRODUCT_COMPONENT_KEYS = ("scorer", "worst", "best", "weight")
+
+
+@dataclasses.dataclass
+class ProductConfig:
+    """Product scorer (scoring.product): the product of factors in [0, 1], one per component scorer. A
+    component is a mapping `scorer` (any scorer but `product`), `worst` / `best` (the raw values of that scorer
+    that give factor 0 and factor 1, linear in between, clipped; optional for the scorers that have a natural
+    range: lipinski, aizynthfinder, askcos, sa_score) and `weight` (exponent of the factor, default 1)."""
+    components: list = dataclasses.field(default_factory=list)
+    # Smallest factor: with 0 (the pure product) one factor at its worst makes the whole product 0, so every
+    # such molecule ties (e.g. every molecule AiZynthFinder cannot solve). A small floor keeps the other factors visible.
+    floor: float = 0.0
+
+    def __post_init__(self):
+        if not isinstance(self.components, list):
+            raise ValueError(f"product.components must be a list of mappings, got {self.components!r}")
+        if not 0.0 <= self.floor < 1.0:
+            raise ValueError("product.floor must be in [0, 1)")
+        checked = []
+        for i, entry in enumerate(self.components):
+            where = f"product.components[{i}]"
+            if not isinstance(entry, dict):
+                raise ValueError(f"{where} must be a mapping with the keys {list(PRODUCT_COMPONENT_KEYS)}, got {entry!r}")
+            unknown = set(entry) - set(PRODUCT_COMPONENT_KEYS)
+            if unknown:
+                raise ValueError(f"Unknown key(s) in {where}: {sorted(unknown)}")
+            name = entry.get("scorer")
+            if name not in SCORER_NAMES or name == "product":
+                raise ValueError(f"{where}.scorer must be one of {[n for n in SCORER_NAMES if n != 'product']}, got {name!r}")
+            worst, best = entry.get("worst"), entry.get("best")
+            if (worst is None) != (best is None):
+                raise ValueError(f"{where}: give both `worst` and `best`, or neither (the scorer's natural range)")
+            if worst is not None and (worst == best or isinstance(worst, bool) or isinstance(best, bool)
+                                      or not isinstance(worst, (int, float)) or not isinstance(best, (int, float))):
+                raise ValueError(f"{where}: `worst` and `best` must be two different numbers")
+            weight = entry.get("weight", 1.0)
+            if isinstance(weight, bool) or not isinstance(weight, (int, float)) or not weight > 0:
+                raise ValueError(f"{where}.weight must be a number > 0")
+            checked.append({"scorer": name, "worst": worst, "best": best, "weight": float(weight)})
+        self.components = checked
+
+
 _SECTION_CLASSES = {
     "paths": PathsConfig,
     "game": GameConfig,
@@ -176,6 +255,8 @@ _SECTION_CLASSES = {
     "vina": VinaConfig,
     "aizynthfinder": AizynthConfig,
     "askcos": AskcosConfig,
+    "rf": RfConfig,
+    "product": ProductConfig,
 }
 
 
@@ -293,6 +374,8 @@ class Config:
     vina: VinaConfig = dataclasses.field(default_factory=VinaConfig)
     aizynthfinder: AizynthConfig = dataclasses.field(default_factory=AizynthConfig)
     askcos: AskcosConfig = dataclasses.field(default_factory=AskcosConfig)
+    rf: RfConfig = dataclasses.field(default_factory=RfConfig)
+    product: ProductConfig = dataclasses.field(default_factory=ProductConfig)
 
     def __post_init__(self):
         # a section given as a plain mapping (Config(vina={"gpu_threads": 1}))
@@ -325,6 +408,8 @@ class Config:
             self._validate_nrpa()
         else:
             self._validate_nmcs()
+        if "product" in self.named_scorers() and not self.product.components:
+            raise ValueError("the `product` scorer is used but product.components is empty: list the scorers to multiply")
 
     def _validate_nrpa(self):
         given = [f for f in NMCS_ONLY_FIELDS
@@ -396,10 +481,25 @@ class Config:
     def pruning(self) -> bool:
         return self.prune_ratio is not None
 
+    def named_scorers(self) -> set:
+        """The scorers the run names: the level scorers (NMCS) or `scorer` (NRPA), and the best-terminal
+        tie scorer. A `product` stands for itself; `used_scorers()` also lists its components."""
+        names = set(self.resolved_level_scorers()) if self.algorithm == "nmcs" else {self.scorer}
+        if self.algorithm == "nmcs" and self.result == "best-terminal":
+            names.add(self.secondary_scorer_name())
+        return names
+
+    def used_scorers(self) -> set:
+        """`named_scorers()` with every `product` replaced by its components."""
+        names = self.named_scorers()
+        if "product" in names:
+            names = (names - {"product"}) | {c["scorer"] for c in self.product.components}
+        return names
+
     def uses_aizynthfinder(self) -> bool:
-        """True when AiZynthFinder scores the search (a level scorer, or the NRPA scorer)."""
+        """True when AiZynthFinder scores the search (a level scorer, the NRPA scorer, or a factor of a product)."""
         names = self.resolved_level_scorers() if self.algorithm == "nmcs" else [self.scorer]
-        return "aizynthfinder" in names
+        return "aizynthfinder" in names or ("product" in names and "aizynthfinder" in self.used_scorers())
 
     def memory_worker_cap(self) -> Optional[int]:
         """How many AiZynthFinder processes fit in the available memory (None = no limit known
@@ -471,6 +571,14 @@ class Config:
             workers = f"{self.pool_size()} (CPU count {cpu_count()}, limited by memory: AiZynthFinder needs ~{AIZYNTH_PROCESS_GB:g} GB per worker)"
         else:
             workers = f"{self.pool_size()} (CPU count)"
+        if "product" in self.named_scorers():
+            lines.append("Product scorer: " + " x ".join(
+                f"{c['scorer']}" + ("" if c["worst"] is None else f"[{c['worst']:g}->0, {c['best']:g}->1]")
+                + ("" if c["weight"] == 1.0 else f"^{c['weight']:g}") for c in self.product.components)
+                + (f"   floor {self.product.floor:g}" if self.product.floor else ""))
+        if "rf" in self.used_scorers():
+            lines.append(f"Random forest: {self.rf.training_file.replace('{protein}', self.protein)} "
+                         f"({self.rf.n_estimators} trees, Morgan r{self.rf.radius} {self.rf.n_bits} bits)")
         lines.append(f"Persistent score cache: {'on' if self.persistent_cache else 'off'}   Workers: {workers}")
         cap = self.memory_worker_cap()
         if self.workers is not None and cap is not None and self.workers > cap:
@@ -494,6 +602,10 @@ class Config:
         }
         if self.generator == "graph":
             data["graph"] = dataclasses.asdict(self.graph)
+        if "rf" in self.used_scorers():
+            data["rf"] = dataclasses.asdict(self.rf)
+        if "product" in self.named_scorers():
+            data["product"] = dataclasses.asdict(self.product)
         if self.algorithm == "nrpa":
             data["scorer"] = self.scorer
             data["nrpa_batch"] = self.nrpa_batch

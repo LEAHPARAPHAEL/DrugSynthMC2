@@ -24,7 +24,11 @@ class Scorer:
         parallel_safe: True if several processes may call `score()` at the
             same time without clobbering each other.
         failure_value: raw value returned when scoring failed; None if the
-            scorer cannot fail.
+            scorer cannot fail. For a minimised scorer it is a high value
+            (1000.0), for a maximised one a value below every real score.
+        unit_range: (worst, best) raw values that map to 0 and 1 when the score
+            is used as a factor of a `product` scorer; None when the scorer has
+            no natural range (the product config must then give one).
     """
 
     name = ""
@@ -32,6 +36,7 @@ class Scorer:
     cheap = False
     parallel_safe = False
     failure_value = None
+    unit_range = None
 
     def score(self, state) -> float:
         """Raw score of a (terminal or partial) state. Never raises: a failed
@@ -48,7 +53,9 @@ class Scorer:
         candidate must never be selected as best."""
         if self.failure_value is None:
             return False
-        return not math.isfinite(raw) or raw >= self.failure_value
+        if not math.isfinite(raw):
+            return True
+        return raw <= self.failure_value if self.maximize else raw >= self.failure_value
 
     def cache_key_params(self) -> tuple:
         """Everything besides the SMILES that changes the score (protein,

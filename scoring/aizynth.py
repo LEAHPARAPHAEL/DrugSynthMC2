@@ -57,6 +57,7 @@ class AiZynthScorer(Scorer):
     cheap = False
     parallel_safe = True  # one AiZynthFinder instance per process
     failure_value = FAILED_SYNTHESIS_SCORE
+    unit_range = (UNSOLVED_SYNTHESIS_SCORE, 0.0)     # unsolved = 1.0 -> 0, a route with top score 1 -> 1
 
     def cache_key_params(self):
         settings = active().aizynthfinder
