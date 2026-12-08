@@ -110,7 +110,14 @@ class GameConfig:
 
 # Prepared from PDB entries by `preprocessing.prepare_receptors` (2026-12-07): ar = 2AM9, esr1 = 2YJA, her2 = 3PP0. The receptors they
 # replaced (`ar_ap.pdbqt`, `her2_kd.pdbqt`, of unknown origin) stay in the folders; name them here to use them.
-DEFAULT_RECEPTOR_FILES = {"ar": "ar_2am9.pdbqt", "her2": "her2_3pp0.pdbqt", "esr1": "esr1_2yja.pdbqt"}
+# The variants (resistance mutants, antagonist state; `protein: ar_t877a` etc.) are prepared by the same script, see its TARGETS.
+DEFAULT_RECEPTOR_FILES = {
+    "ar": "ar_2am9.pdbqt", "her2": "her2_3pp0.pdbqt", "esr1": "esr1_2yja.pdbqt",
+    "ar_t877a": "ar_2ax6.pdbqt", "ar_w741l": "ar_1z95.pdbqt", "ar_h874y": "ar_2q7k.pdbqt",
+    "ar_f876l_t877a": "ar_8fh1.pdbqt", "ar_l702h_h874y": "ar_8fh2.pdbqt", "ar_l702h_h874y_f876l_t877a": "ar_8fgy.pdbqt",
+    "esr1_antagonist": "esr1_3ert.pdbqt", "esr1_y537s": "esr1_5dxe.pdbqt", "esr1_y537s_antagonist": "esr1_7ujc.pdbqt",
+    "her2_yvma": "her2_8u8x.pdbqt",
+}
 
 
 @dataclasses.dataclass

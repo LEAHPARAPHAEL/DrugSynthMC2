@@ -1,6 +1,6 @@
 """Docking receptors from PDB entries: one reproducible recipe per protein (added 2026-12-07).
 
-    python -m preprocessing.prepare_receptors [--protein ar esr1 her2] [--proteins-dir data/proteins]
+    python -m preprocessing.prepare_receptors [--protein ar esr1 her2 | ar_t877a ... | --all] [--proteins-dir data/proteins]
 
 For every protein of `TARGETS` this takes the chosen PDB entry, keeps one chain of protein atoms (no ligand, water, ions,
 second alternate locations, hydrogens), converts it to a rigid PDBQT receptor (OpenBabel: hydrogens added, AutoDock atom
@@ -48,16 +48,34 @@ class Target:
     note: str = ""
 
 
-# Choices (2026-12-07). All three are wild-type protein with the natural ligand class bound (agonist state):
+# Choices (2026-12-07). The three base proteins are wild-type protein with the natural ligand class bound (agonist state):
 #   ar    2AM9, human AR ligand-binding domain + testosterone, 1.64 A; also the receptor of the DUD-E benchmark.
 #   esr1  2YJA, human ER alpha ligand-binding domain + estradiol, 1.82 A (chain B; chain A is a stapled peptide).
 #   her2  3PP0, human HER2 kinase domain + a reversible ATP-site inhibitor (TAK-285 analogue), 2.25 A, chain A. 7PCD (1.77 A,
-#         covalent inhibitor) redocks worse (1.86 A against 0.71 A) and 8VB5 is an exon-20 mutant.
+#         covalent inhibitor) redocks worse (1.86 A against 0.71 A).
+# Variants (also 2026-12-07; each is its own protein folder, used with `protein: <name>`): the resistance mutants of AR and ESR1,
+# the antagonist state of ER, the exon-20 insertion of HER2. Every variant is the best-resolved wild-type-numbered crystal with a
+# ligand in the pocket that was downloaded to `data/targets/`; the pocket of each is shaped by ITS ligand (a W741L pocket by
+# bicalutamide, an antagonist ER pocket by a SERM), so a ligand much unlike the crystal one may dock worse there.
 TARGETS = {
     "ar": Target("2AM9", "A", "TES", "ar_2am9", "ar_ap", "wild type, testosterone, 1.64 A"),
     "esr1": Target("2YJA", "B", "EST", "esr1_2yja", "esr1_none", "wild type, estradiol, 1.82 A"),
     "her2": Target("3PP0", "A", "03Q", "her2_3pp0", "her2_kd", "kinase domain + reversible inhibitor, 2.25 A; three engineered surface mutations (M706A, Q711L, M712L, 7 A or more from the ligand)"),
+    # --- AR (prostate cancer)
+    "ar_t877a": Target("2AX6", "A", "HFT", "ar_2ax6", "previous", "T877A (LNCaP cells), hydroxyflutamide (an antiandrogen that acts as agonist here), 1.5 A"),
+    "ar_w741l": Target("1Z95", "A", "198", "ar_1z95", "previous", "W741L, R-bicalutamide: the antagonist-type pocket (helix 12 not sealed on the ligand), 1.8 A"),
+    "ar_h874y": Target("2Q7K", "A", "TES", "ar_2q7k", "previous", "H874Y, testosterone, 1.8 A (the coactivator peptide in chain B is left out)"),
+    "ar_f876l_t877a": Target("8FH1", "A", "DHT", "ar_8fh1", "previous", "F876L + T877A (enzalutamide resistance), DHT, 1.69 A; this entry numbers the residues +1 (F877L / T878A)"),
+    "ar_l702h_h874y": Target("8FH2", "A", "DHT", "ar_8fh2", "previous", "L702H + H874Y, DHT, 1.59 A; this entry numbers the residues +1 (L702H / H875Y)"),
+    "ar_l702h_h874y_f876l_t877a": Target("8FGY", "A", "DHT", "ar_8fgy", "previous", "L702H + H874Y + F876L + T877A, DHT, 2.2 A; this entry numbers the residues +1"),
+    # --- ER alpha (breast cancer)
+    "esr1_antagonist": Target("3ERT", "A", "OHT", "esr1_3ert", "previous", "wild type, 4-hydroxytamoxifen (antagonist state: helix 12 displaced), 1.9 A"),
+    "esr1_y537s": Target("5DXE", "A", "EST", "esr1_5dxe", "previous", "Y537S (constitutively active), estradiol, 1.5 A; three S-methylthio-cysteines were turned back into cysteines"),
+    "esr1_y537s_antagonist": Target("7UJC", "A", "RAL", "esr1_7ujc", "previous", "Y537S, raloxifene (a SERM bound to the mutant), 1.78 A"),
+    # --- HER2 (breast cancer)
+    "her2_yvma": Target("8U8X", "A", "W9N", "her2_8u8x", "previous", "kinase domain, the exon-20 YVMA insertion (the common HER2 insertion mutant), 1.69 A"),
 }
+BASE_PROTEINS = ("ar", "esr1", "her2")    # prepared when no --protein is given (the defaults of the search)
 
 
 def fetch(pdb: str, directory: str = TARGETS_DIR) -> str:
@@ -81,19 +99,32 @@ def _keep_location(line: str) -> bool:
     return line[16] in " A"
 
 
+# Modified residues written as HETATM inside the chain: parent residue, the parent's atoms (anything else, e.g. the methylthio
+# adduct of S-methylthio-cysteine, is dropped) and atom renames. Without this a modified residue would be a hole in the chain.
+MODIFIED_RESIDUES = {
+    "MSE": ("MET", {"N", "CA", "C", "O", "CB", "CG", "SD", "CE"}, {"SE": "SD"}),
+    "SCH": ("CYS", {"N", "CA", "C", "O", "CB", "SG"}, {}),
+}
+
+
 def protein_lines(lines, chain: str) -> list:
-    """ATOM records of one chain: first alternate location, no hydrogens. Selenomethionine (HETATM MSE) becomes MET."""
+    """ATOM records of one chain: first alternate location, no hydrogens. Modified residues (`MODIFIED_RESIDUES`) become their parent."""
     out = []
     for line in lines:
-        if line.startswith("ATOM") or (line.startswith("HETATM") and line[17:20] == "MSE"):
+        modified = line.startswith("HETATM") and line[17:20].strip() in MODIFIED_RESIDUES
+        if line.startswith("ATOM") or modified:
             if line[21] != chain or not _keep_location(line):
                 continue
             element = (line[76:78].strip() or line[12:16].strip()[0]).upper()
             if element in ("H", "D"):
                 continue
-            if line.startswith("HETATM"):
-                name = "SD" if line[12:16].strip() == "SE" else line[12:16].strip()
-                line = "ATOM  " + line[6:12] + f" {name:<3s}" + " " + "MET" + line[20:76] + f"{'S' if name == 'SD' else element:>2s}" + line[78:]
+            if modified:
+                parent, atoms, renames = MODIFIED_RESIDUES[line[17:20].strip()]
+                name = renames.get(line[12:16].strip(), line[12:16].strip())
+                if name not in atoms:
+                    continue
+                element = "S" if name in ("SD", "SG") else element
+                line = "ATOM  " + line[6:12] + f" {name:<3s}" + " " + parent + line[20:76] + f"{element:>2s}" + line[78:]
             out.append(line[:16] + " " + line[17:])
     return out
 
@@ -183,7 +214,9 @@ def prepare(protein: str, target: Target, proteins_dir: str, source: str = None)
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--protein", nargs="+", default=list(TARGETS), choices=sorted(TARGETS))
+    parser.add_argument("--protein", nargs="+", default=list(BASE_PROTEINS), choices=sorted(TARGETS),
+                        help="default: the three base proteins; the variants are named explicitly or with --all")
+    parser.add_argument("--all", action="store_true", help="the base proteins and every variant")
     parser.add_argument("--proteins-dir", default="data/proteins")
     parser.add_argument("--pdb", help="use another PDB entry for the (single) protein given (try an alternative)")
     parser.add_argument("--chain")
@@ -191,7 +224,7 @@ def main(argv=None):
     parser.add_argument("--receptor", help="receptor file stem for the alternative")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    for protein in args.protein:
+    for protein in (sorted(TARGETS) if args.all else args.protein):
         target = TARGETS[protein]
         if args.pdb:
             target = dataclasses.replace(target, pdb=args.pdb, chain=args.chain or target.chain, ligand=args.ligand or target.ligand,
