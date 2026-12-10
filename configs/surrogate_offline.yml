@@ -7,7 +7,7 @@ searches: 250                     # independent NMCS searches whose harvest is l
 search_workers: 8
 label_chunk: 500                  # molecules per labelling call
 test_fraction: 0.2                # share of the searches (whole) and of the playouts held out
-models: [rf, mlp]
+models: [rf]                       # rf | attentivefp | chemberta (a network trains for minutes per fit and per curve point)
 targets: {genscore_mean: higher, unidock_affinity: lower}   # column -> which direction is better
 curve: [250, 500, 1000, 2000]     # training sizes of the learning curve (the full set is added)
 top_fraction: 0.1

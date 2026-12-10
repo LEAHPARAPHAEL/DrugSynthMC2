@@ -1,24 +1,30 @@
-"""Surrogate regressors with an uncertainty: `predict(X) -> (mean, std)`.
+"""Surrogate regressors with an uncertainty: `predict(smiles) -> (mean, std, valid)`.
 
-Two kinds, both scikit-learn (no GPU, picklable, fast on a batch; measured 2026-12-10: 0.03 ms per molecule for
-100 trees, 0.007 ms per network at a batch of 256, against 8 ms for a playout):
-* `rf`: a random forest; the std is the spread of the trees.
-* `mlp`: an ensemble of `ensemble_size` small networks with different seeds; the std is the spread of the members.
+Models take SMILES (each kind makes its own features) and are picklable (the version store saves them with joblib):
+* `rf` (this file): a random forest on Morgan count fingerprints; the std is the spread of the trees. CPU, 0.03 ms
+  per molecule for 100 trees at a batch of 256 (measured 2026-12-10), against 8 ms for a playout.
+* `attentivefp`, `chemberta` (`learning/neural.py`): ensembles of neural networks; the std is the spread of the members.
 """
 
 import numpy as np
 
+from learning.features import featurize
+
 
 class Model:
-    """fit(X, y) then predict(X) -> (mean, std) arrays; instances are picklable."""
+    """fit(smiles, y) then predict(smiles) -> (mean, std, valid): arrays, `valid` False where RDKit rejects the SMILES
+    (mean and std are 0 there)."""
 
     kind = ""
 
-    def fit(self, X, y):
+    def fit(self, smiles, y):
         raise NotImplementedError
 
-    def predict(self, X):
+    def predict(self, smiles):
         raise NotImplementedError
+
+    def set_runtime(self, settings):
+        """Take the settings that belong to where the model runs now (SurrogateConfig: devices, threads); not part of the model."""
 
 
 class RfModel(Model):
@@ -29,57 +35,36 @@ class RfModel(Model):
         self.settings, self.seed, self.jobs = settings, seed, jobs
         self.forest = None
 
-    def fit(self, X, y):
+    def fit(self, smiles, y):
         from sklearn.ensemble import RandomForestRegressor
 
         s = self.settings
+        X, valid = featurize(smiles, s.radius, s.n_bits)
         self.forest = RandomForestRegressor(
             n_estimators=s.n_estimators, min_samples_leaf=s.min_samples_leaf, max_features=s.max_features,
-            random_state=self.seed, n_jobs=self.jobs if self.jobs > 0 else -1).fit(X, y)
+            random_state=self.seed, n_jobs=self.jobs if self.jobs > 0 else -1).fit(X[valid], np.asarray(y)[valid])
         self.forest.n_jobs = 1                      # predictions run inside a worker process
         return self
 
-    def predict(self, X):
-        per_tree = np.stack([tree.predict(X) for tree in self.forest.estimators_])
-        return per_tree.mean(axis=0), per_tree.std(axis=0)
-
-
-class MlpEnsemble(Model):
-    kind = "mlp"
-
-    def __init__(self, settings, size, seed):
-        """`settings`: SurrogateConfig.mlp; `size`: number of networks."""
-        self.settings, self.size, self.seed = settings, size, seed
-        self.members = []
-        self.y_mean, self.y_std = 0.0, 1.0
-
-    @staticmethod
-    def _inputs(X):
-        return np.log1p(X)                           # fingerprint counts, compressed
-
-    def fit(self, X, y):
-        from sklearn.neural_network import MLPRegressor
-
-        s = self.settings
-        self.y_mean, self.y_std = float(np.mean(y)), float(np.std(y)) or 1.0
-        target, inputs = (np.asarray(y) - self.y_mean) / self.y_std, self._inputs(X)
-        self.members = [
-            MLPRegressor(hidden_layer_sizes=tuple(s.hidden), max_iter=s.max_iter, learning_rate_init=s.learning_rate,
-                         alpha=s.weight_decay, early_stopping=s.early_stopping, n_iter_no_change=s.patience,
-                         random_state=self.seed + i).fit(inputs, target)
-            for i in range(self.size)]
-        return self
-
-    def predict(self, X):
-        inputs = self._inputs(X)
-        per_member = np.stack([m.predict(inputs) for m in self.members]) * self.y_std + self.y_mean
-        return per_member.mean(axis=0), per_member.std(axis=0)
+    def predict(self, smiles):
+        X, valid = featurize(smiles, self.settings.radius, self.settings.n_bits)
+        mean, std = np.zeros(len(smiles)), np.zeros(len(smiles))
+        if valid.any():
+            per_tree = np.stack([tree.predict(X[valid]) for tree in self.forest.estimators_])
+            mean[valid], std[valid] = per_tree.mean(axis=0), per_tree.std(axis=0)
+        return mean, std, valid
 
 
 def make_model(settings):
     """A new untrained model of `settings.kind` (a SurrogateConfig)."""
     if settings.kind == "rf":
-        return RfModel(settings.rf, settings.seed, settings.fit_jobs)
-    if settings.kind == "mlp":
-        return MlpEnsemble(settings.mlp, settings.ensemble_size, settings.seed)
-    raise ValueError(f"unknown surrogate kind {settings.kind!r}")
+        model = RfModel(settings.rf, settings.seed, settings.fit_jobs)
+    elif settings.kind in ("attentivefp", "chemberta"):
+        from learning.neural import AttentiveFpModel, ChembertaModel
+
+        cls = AttentiveFpModel if settings.kind == "attentivefp" else ChembertaModel
+        model = cls(getattr(settings, settings.kind), settings.ensemble_size, settings.seed)
+    else:
+        raise ValueError(f"unknown surrogate kind {settings.kind!r}")
+    model.set_runtime(settings)
+    return model

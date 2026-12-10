@@ -3,7 +3,7 @@
     python -m learning.trainer --config configs/campaign.yml
 
 Reads `paths.buffer_dir`, first importing `surrogate.training_files` into it (idempotent), fits a model of
-`surrogate.kind` on the molecules that have the column `surrogate.target`, and saves it as the next version in
+`surrogate.kind` (rf | attentivefp | chemberta) on the molecules that have the column `surrogate.target`, and saves it as the next version in
 `paths.model_dir`. A fixed `holdout_fraction` of the molecules (chosen by a hash of the SMILES, so the same molecule
 is always held out) is kept out of training and measures the model: Spearman, RMSE and the top-10 % enrichment.
 """
@@ -17,7 +17,6 @@ import numpy as np
 from scipy.stats import spearmanr
 
 from learning.buffer import Buffer
-from learning.features import featurize
 from learning.models import make_model
 from learning.store import ModelStore
 from settings.config import Config, find_config
@@ -64,15 +63,16 @@ def train(config, buffer=None):
     if (~hold).sum() < sg.min_train:
         raise ValueError(f"only {int((~hold).sum())} training molecules with the column {sg.target!r} in the buffer "
                          f"(surrogate.min_train = {sg.min_train})")
-    X, valid = featurize(smiles, sg.radius, sg.n_bits)
-    keep = valid & ~hold
+    keep = ~hold
     start = time.time()
-    model = make_model(sg).fit(X[keep], y[keep])
+    model = make_model(sg).fit([s for s, k in zip(smiles, keep) if k], y[keep])
     fit_seconds = time.time() - start
-    held = valid & hold
-    metrics = evaluate(y[held], model.predict(X[held])[0]) if held.sum() else {}
-    meta = {"run": config.run_name, "kind": sg.kind, "target": sg.target, "radius": sg.radius, "n_bits": sg.n_bits, "n_train": int(keep.sum()),
-            "n_holdout": int(held.sum()), "fit_seconds": round(fit_seconds, 1), "metrics": metrics,
+    held, metrics = int(hold.sum()), {}
+    if held:
+        mean, _, valid = model.predict([s for s, h in zip(smiles, hold) if h])
+        metrics = evaluate(y[hold][valid], mean[valid])
+    meta = {"run": config.run_name, "kind": sg.kind, "target": sg.target, "ensemble_size": sg.ensemble_size if sg.kind != "rf" else None,
+            "n_train": int(keep.sum()), "n_holdout": held, "fit_seconds": round(fit_seconds, 1), "metrics": metrics,
             "buffer_size": len(buffer), "trained_at": time.strftime("%Y-%m-%d %H:%M:%S")}
     version = ModelStore(config.run_path(config.paths.model_dir)).save(model, meta)
     logger.info(f"Surrogate v{version}: {meta['n_train']} molecules, fit {fit_seconds:.1f} s, holdout {metrics}")

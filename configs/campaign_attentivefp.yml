@@ -1,0 +1,40 @@
+# Active-learning campaign on HER2 (3PP0) with an AttentiveFP graph-network surrogate (about 3 h on this machine):
+#   python -m main.run_campaign --config configs/campaign_attentivefp.yml
+# Reward of the searches = surrogate (GenScore of the Uni-Dock poses) x SA score x Lipinskiness^0.5. Labels: Uni-Dock + GenScore (0.8-1.3 s per molecule).
+# Outputs are named after this file: data/buffers/her2/campaign_attentivefp, data/models/her2/campaign_attentivefp,
+# campaign/her2/campaign_attentivefp (round files, report.md, log). The buffer can start from labels of an earlier run
+# (copy its labels.jsonl into the buffer folder before the first start): round 0 then trains the first model on them.
+protein: her2
+seed: 1                          # not 0: the random playouts of seed 0 are the ones already in a buffer copied from the offline run
+
+level: 2
+width: 0                          # every legal move once per node (about 4 on average); was 8 sampled with replacement in rounds 1-3: about 3 distinct moves, a third of the playouts for the same result (change 2026-12-10, round 4 onwards)
+heuristic_weight: 1.0
+harvest: 20                       # each search offers its 20 best distinct molecules as candidates
+timeout: 200                      # seconds per search: a round lasts as long as its slowest search (was 120 in rounds 1-3)
+level_scorers: {1: product}
+product:
+  components:
+    - {scorer: surrogate, worst: 15.0, best: 50.0}     # genscore_mean: 5th percentile 16, 99th 49 on 7 000 generator molecules
+    - {scorer: sa_score}
+    - {scorer: lipinski, weight: 0.5}                 # keeps the searches away from giant floppy molecules (Uni-Dock cannot dock 48+ torsions)
+  floor: 0.05
+
+surrogate:
+  kind: attentivefp               # rf | attentivefp | chemberta
+  target: genscore_mean           # a column of the binding oracle (direction read from it)
+  uncertainty_penalty: 0.5        # reward = mean - 0.5 x spread of the ensemble
+  ensemble_size: 3
+  predict_device: cuda            # the searches' workers predict on the GPU (0.6-2 ms per molecule against 8-21 ms on one CPU thread)
+  holdout_fraction: 0.1
+
+oracle:
+  use: [unidock_genscore, sa_score]
+  batch_size: 128
+
+campaign:
+  rounds: 5
+  molecules_per_round: 48         # independent searches
+  generation_workers: 8
+  label_per_round: {top: 150, uncertain: 50, random: 50}
+  bootstrap_molecules: 200

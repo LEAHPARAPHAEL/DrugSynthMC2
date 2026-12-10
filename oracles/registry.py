@@ -4,10 +4,12 @@ from oracles.base import Oracle
 from settings.config import ORACLE_KINDS
 
 
-def _unidock_genscore(protein, config):
-    from oracles.binding import UnidockGenscoreOracle
+def _binding(engine, genscore):
+    def make(protein, config):
+        from oracles.binding import BindingOracle
 
-    return UnidockGenscoreOracle(protein, config)
+        return BindingOracle(protein, config, engine, genscore)
+    return make
 
 
 def _sa_score(protein, config):
@@ -16,7 +18,8 @@ def _sa_score(protein, config):
     return SaOracle()
 
 
-_FACTORIES = {"unidock_genscore": _unidock_genscore, "sa_score": _sa_score}
+_FACTORIES = {"unidock": _binding("unidock", False), "unidock_genscore": _binding("unidock", True),
+              "gnina": _binding("gnina", False), "gnina_genscore": _binding("gnina", True), "sa_score": _sa_score}
 assert set(_FACTORIES) == set(ORACLE_KINDS)
 
 

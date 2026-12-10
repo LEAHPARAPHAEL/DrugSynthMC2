@@ -7,9 +7,6 @@ next molecule builds its scorers. Reward = predicted mean -/+ `uncertainty_penal
 
 import os
 
-import numpy as np
-
-from learning.features import featurize
 from learning.store import ModelStore
 from scoring.base import BATCH, Scorer
 from settings.config import active
@@ -33,8 +30,8 @@ class SurrogateScorer(Scorer):
     def __init__(self, protein):
         sg = active().surrogate
         self.settings = sg                         # copied: the scorer stays consistent with its parent in a pool worker
-        self.maximize = sg.maximize
-        self.failure_value = -1e9 if sg.maximize else 1e9
+        self.maximize = sg.higher_is_better
+        self.failure_value = -1e9 if self.maximize else 1e9
         self.store_dir = active().run_path(active().paths.model_dir)
         store = ModelStore(self.store_dir)
         self.version = sg.version or store.latest()
@@ -45,10 +42,9 @@ class SurrogateScorer(Scorer):
             raise FileNotFoundError(f"surrogate version {self.version} not found in {self.store_dir}")
         self.digest = store.digest(self.version)
         meta = store.meta(self.version)
-        if (meta["radius"], meta["n_bits"], meta["target"]) != (sg.radius, sg.n_bits, sg.target):
-            raise ValueError(f"surrogate v{self.version} in {self.store_dir} was trained for target {meta['target']!r}, "
-                             f"Morgan r{meta['radius']} {meta['n_bits']} bits: the configuration says {sg.target!r}, "
-                             f"r{sg.radius} {sg.n_bits}; train a new version or fix the configuration")
+        if (meta["kind"], meta["target"]) != (sg.kind, sg.target):
+            raise ValueError(f"surrogate v{self.version} in {self.store_dir} is a {meta['kind']} model of {meta['target']!r}, "
+                             f"the configuration says {sg.kind} on {sg.target!r}; train a new version or fix the configuration")
 
     def cache_key_params(self):
         sg = self.settings
@@ -56,12 +52,9 @@ class SurrogateScorer(Scorer):
 
     def predict(self, smiles):
         """(mean, std, valid) arrays for SMILES strings (what the campaign logs and acquires on)."""
-        sg = self.settings
-        X, valid = featurize(smiles, sg.radius, sg.n_bits)
-        mean, std = np.zeros(len(smiles)), np.zeros(len(smiles))
-        if valid.any():
-            mean[valid], std[valid] = load_model(ModelStore(self.store_dir), self.version, self.digest).predict(X[valid])
-        return mean, std, valid
+        model = load_model(ModelStore(self.store_dir), self.version, self.digest)
+        model.set_runtime(self.settings)
+        return model.predict(smiles)
 
     def score_many(self, states):
         mean, std, valid = self.predict([s.to_smiles() for s in states])

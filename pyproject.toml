@@ -25,6 +25,10 @@ packages = []
 
 [project.optional-dependencies]
 test = ["pytest"]
+# Neural surrogates (surrogate.kind: attentivefp | chemberta). The GPU build of torch comes from the PyTorch index:
+#   uv pip install "torch==2.5.1" --index-url https://download.pytorch.org/whl/cu124 --extra-index-url https://pypi.org/simple
+# (torch 2.5.1 + cu124 works under WSL2 with the RTX 4060 driver; newer builds crashed there).
+neural = ["torch==2.5.1", "torch_geometric==2.5.3", "transformers==4.46.3"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

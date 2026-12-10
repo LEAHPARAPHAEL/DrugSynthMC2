@@ -128,28 +128,49 @@ askcos:                         # self-hosted ASKCOS v2 server, not part of this
   retro_model: reaxys           # template set of the server
   http_margin: 30               # seconds added to expansion_time for the HTTP timeout
 
-# scorer `surrogate`: a learned model of an oracle (random forest or MLP ensemble on Morgan count fingerprints), trained on the
-# labelled buffer (paths.buffer_dir) with `python -m learning.trainer --config <file>` and stored in versions (paths.model_dir).
-# The scorer uses the newest version when it is built (one version per molecule searched). Higher raw value = better when maximize.
+# scorer `surrogate`: a learned model of an oracle, trained on the labelled buffer (paths.buffer_dir) with
+# `python -m learning.trainer --config <file>` and stored in versions (paths.model_dir). The scorer uses the newest version
+# when it is built (one version per molecule searched). kind: rf (random forest on Morgan count fingerprints, CPU, seconds
+# to fit), attentivefp (attention graph network) or chemberta (fine-tuned SMILES transformer): the two networks are
+# ensembles of `ensemble_size` members and need torch (pip install -e .[neural]); the GPU trains them.
 surrogate:
-  kind: rf                      # rf | mlp
-  target: pchembl               # buffer column the model learns (an oracle's raw output)
-  maximize: true                # true: a higher target is better (pChEMBL, GenScore); false for an energy
-  uncertainty_penalty: 0.0      # reward = mean - penalty * std (maximize) / mean + penalty * std (minimize); std = spread of the trees / networks
-  ensemble_size: 5              # networks (mlp only)
-  radius: 2                     # Morgan radius (2 = ECFP4)
-  n_bits: 2048
+  kind: rf                      # rf | attentivefp | chemberta
+  target: pchembl               # buffer column the model learns (an oracle's raw output, see `oracle`)
+  maximize: null                # true: a higher target is better; null = read from the column (GenScore, CNN affinity, pChEMBL: true;
+                                # Uni-Dock / GNINA Vina-type affinity, SA score, CNN variance: false); an unknown column needs it set
+  uncertainty_penalty: 0.0      # reward = mean - penalty * std (maximize) / mean + penalty * std (minimize); std = spread of the trees / members
+  ensemble_size: 3              # members of an attentivefp / chemberta ensemble
   rf:
     n_estimators: 300
     min_samples_leaf: 1
     max_features: sqrt          # sqrt / log2 (fast) or a fraction in (0, 1] of the bits (1.0 = all: 40 times slower to fit)
-  mlp:
-    hidden: [512, 128]
-    max_iter: 200               # epochs at most
+    radius: 2                   # Morgan radius (2 = ECFP4)
+    n_bits: 2048
+  attentivefp:                  # from scratch; about 90 s per member on 5.6 k molecules (RTX 4060)
+    hidden_channels: 256
+    num_layers: 4               # message-passing layers
+    num_timesteps: 3            # attention steps of the readout
     learning_rate: 0.001
-    weight_decay: 0.0001
-    early_stopping: true        # holds out 10 % of the training rows
+    weight_decay: 0.01
+    dropout: 0.2
+    batch_size: 64
+    epochs: 200                 # at most
+    patience: 20                # epochs without improvement of the validation loss
+    validation_fraction: 0.1    # of the training molecules (by SMILES hash): picks the epoch
+  chemberta:                    # pretrained, fine-tuned; about 50 s per member
+    pretrained: DeepChem/ChemBERTa-77M-MTR
+    max_length: 256             # tokens per molecule
+    encoder_lr_factor: 0.03     # the encoder learns at learning_rate x this, the new head at learning_rate
+    learning_rate: 0.001
+    weight_decay: 0.01
+    dropout: 0.2
+    batch_size: 64
+    epochs: 200
     patience: 20
+    validation_fraction: 0.1
+  device: auto                  # where a network is trained: auto (the GPU when there is one) | cpu | cuda
+  predict_device: cpu           # where it predicts inside a search (every worker process has its own copy)
+  predict_threads: 1            # CPU threads of one prediction
   seed: 0
   fit_jobs: 0                   # processes of a random-forest fit (0 = every CPU)
   holdout_fraction: 0.1         # share of the molecules never trained on, to measure the model (chosen by SMILES hash)
@@ -173,26 +194,46 @@ product:
 
 # ------------------------------------------------------------------ oracles (campaign labelling; oracles/)
 # The trusted, expensive labellers. They write RAW columns into the buffer (`surrogate.target` picks the one a model learns).
+# Binding kinds = a docking engine, with or without GenScore on its poses:
+#   unidock             unidock_affinity (kcal/mol, lower = better)                                        ~0.5 s per molecule
+#   unidock_genscore    + genscore_<model>, genscore_mean (higher = better)                                ~0.8 s
+#   gnina               gnina_cnn_affinity (pK, higher), gnina_cnn_score, gnina_cnn_variance, gnina_affinity (kcal/mol, lower)   ~9-14 s
+#   gnina_genscore      + gnina_genscore_<model>, gnina_genscore_mean (higher)                             ~10-14 s
+#   sa_score            sa_score (1 easy .. 10 hard, lower = better); exact and cheap
+# One of unidock / unidock_genscore and one of gnina / gnina_genscore at most; the engines can be used side by side.
 oracle:
-  use: [unidock_genscore, sa_score]   # kinds applied to every molecule: unidock_genscore | sa_score
-  unidock_genscore:             # columns: unidock_affinity (kcal/mol, lower = better), genscore_<model>, genscore_mean (higher = better)
-    search_mode: balance        # Uni-Dock effort: fast | balance | detail
+  use: [unidock_genscore, sa_score]
+  batch_size: 256               # molecules labelled per round trip (preparation, docking calls, GenScore call)
+  conformer_seed: 0             # RDKit embedding seed of the ligand
+  prep_workers: 4               # processes preparing ligands (RDKit embedding + obabel)
+  timeout: 3600.0               # seconds per external call (one docking call, one GenScore batch)
+  work_dir: ""                  # parent of the temporary batch folders ("" = the system temp directory)
+  keep_files: false             # keep the batch folders (poses, logs) for inspection
+  unidock:
+    binary: ~/.cache/dsmc-benchmark/unidock/unidock
+    search_mode: balance        # effort: fast | balance | detail
     num_modes: 9                # poses kept per ligand
-    seed: 0                     # Uni-Dock seed (GPU runs are not bit-reproducible)
-    conformer_seed: 0           # RDKit embedding seed of the ligand
-    score_poses: 1              # GenScore scores the first N poses (the label uses the first); N > 1 adds genscore_best
-    genscore_models: [GT_0.0_1, GT_ft_0.5_1, GT_ft_1.0_1, GatedGCN_ft_0.5_1]
-    batch_size: 256             # molecules labelled per round trip (preparation, Uni-Dock calls, GenScore call)
+    seed: 0                     # GPU runs are not bit-reproducible
     dock_batch_size: 32         # ligands per Uni-Dock call (it segfaults on big batches of large ligands)
     large_ligand_atoms: 35      # a ligand with at least this many heavy atoms is "large"
-    large_dock_batch_size: 3    # ligands per Uni-Dock call for large ligands
-    prep_workers: 4             # processes preparing ligands (RDKit embedding + obabel)
-    timeout: 3600.0             # seconds per external call
+    large_dock_batch_size: 3    # ligands per call for large ligands
+    max_torsions: 47            # Uni-Dock crashes on ligands with 48+ torsions: they are not docked (no label)
+  gnina:                        # CPU cores + GPU; box = the protein's Vina box, receptor = the .pdb next to the PDBQT
+    binary: ~/.cache/dsmc-benchmark/rescoring/gnina
+    exhaustiveness: 8           # effort of the global search (the main cost knob)
+    num_modes: 9
+    seed: 0
+    box_margin: 0.0             # Angstrom added on every side of the Vina box
+    cnn_scoring: rescore        # none | rescore | refinement | metrorescore | metrorefine | all
+    cnn: ""                     # GNINA's --cnn (a built-in CNN or ensemble); "" = its default ensemble
+    pose_sort_order: CNNscore   # CNNscore | CNNaffinity | Energy: which pose is "first" (the labelled one)
+    dock_batch_size: 16         # ligands per GNINA call
+    cpu: 0                      # CPU threads of GNINA (0 = all)
+  genscore:                     # for the *_genscore kinds
+    models: [GT_0.0_1, GT_ft_0.5_1, GT_ft_1.0_1, GatedGCN_ft_0.5_1]
+    score_poses: 1              # GenScore scores the first N poses (the label uses the first); N > 1 adds *genscore_best
     python: ~/.cache/dsmc-benchmark/env-genscore/bin/python        # interpreter of the GenScore environment (torch, torch_geometric)
-    unidock: ~/.cache/dsmc-benchmark/unidock/unidock               # Uni-Dock binary
-    genscore_repo: ~/.cache/dsmc-benchmark/rescoring/GenScore      # clone of sc8668/GenScore with trained_models/
-    work_dir: ""                # parent of the temporary batch folders ("" = the system temp directory)
-    keep_files: false           # keep the batch folders (poses, logs) for inspection
+    repo: ~/.cache/dsmc-benchmark/rescoring/GenScore               # clone of sc8668/GenScore with trained_models/
 
 # ------------------------------------------------------------- active-learning campaign (main/run_campaign.py)
 # Rounds of: generate (independent NMCS searches scored by the surrogate; the top-level keys level / level_scorers / width /

@@ -21,6 +21,7 @@ def read_rows(state_dir):
 
 
 COLUMNS = [("round", "round", 0), ("kind", "kind", 0), ("model", "model_used", 0), ("candidates", "candidates", 0),
+           ("width", "width", 0), ("timeout", "search_timeout", 0),
            ("labelled", "labelled", 0), ("label failures", "label_failures", 0),
            ("prospective rho (all)", "rho_all", 2), ("prospective rho (random)", "rho_random", 2),
            ("oracle mean: top", "oracle_top", 2), ("oracle mean: random", "oracle_random", 2), ("oracle best", "oracle_best", 2),

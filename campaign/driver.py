@@ -33,6 +33,16 @@ logger = logging.getLogger(__name__)
 
 STAGES = ("generate", "label", "train")
 
+# Search settings that only set how hard a search works. A campaign may change them between rounds (the labels and the
+# models stay comparable); every round's row in the report records the width.
+EFFORT_KEYS = ("width", "prune_ratio", "prune_playouts", "prune_window")
+
+
+def _comparable(fingerprint):
+    """The fingerprint without the effort settings: what must be the same at a resume."""
+    search = {k: v for k, v in fingerprint["search"].items() if k not in EFFORT_KEYS}
+    return {**fingerprint, "search": search}
+
 
 def _write_json(path, data):
     with open(path + ".tmp", "w") as f:
@@ -68,12 +78,13 @@ class Campaign:
 
     # ------------------------------------------------------------------------------------------- state
     def fingerprint(self):
-        """What must not change between a start and its resume (not `rounds`, so a campaign can be extended)."""
+        """What must not change between a start and its resume (not `rounds`, so a campaign can be extended; the
+        `EFFORT_KEYS` are stored but ignored when comparing)."""
         campaign = dataclasses.asdict(self.cc)
         for key in ("rounds", "generation_workers"):
             campaign.pop(key)
         data = {"search": self.config.fingerprint(), "campaign": campaign, "oracles": self.config.oracle.use,
-                "target": self.sg.target, "maximize": self.sg.maximize, "seed": self.config.seed}
+                "target": self.sg.target, "maximize": self.sg.higher_is_better, "seed": self.config.seed}
         return json.loads(json.dumps(data))
 
     def _load_state(self):
@@ -81,9 +92,13 @@ class Campaign:
         if state is None:
             first = 0 if self.store.latest() is None else 1
             return {"fingerprint": self.fingerprint(), "first_round": first, "round": first, "stage": "generate"}
-        if state["fingerprint"] != self.fingerprint():
+        if _comparable(state["fingerprint"]) != _comparable(self.fingerprint()):
             raise ValueError(f"{self.dir}/state.json was written with another configuration; use another "
                              "campaign.state_dir or delete the folder to start over")
+        if state["fingerprint"] != self.fingerprint():
+            logger.info("Search effort settings changed since the last start (%s); the report records them per round",
+                        ", ".join(EFFORT_KEYS))
+        state["fingerprint"] = self.fingerprint()
         logger.info("Resuming at round %d, stage %s (state.json)", state["round"], state["stage"])
         return state
 
@@ -119,7 +134,7 @@ class Campaign:
                 self._advance(r, STAGES[i + 1])
         stats["buffer_size"] = len(self.buffer)
         report.upsert_row(self.dir, stats)
-        report.write_report(self.dir, report.read_rows(self.dir), self.sg.target, self.sg.maximize)
+        report.write_report(self.dir, report.read_rows(self.dir), self.sg.target, self.sg.higher_is_better)
         self._advance(r + 1, "generate")
         logger.info("Round %d done: %s", r, {k: v for k, v in stats.items() if not isinstance(v, dict)})
 
@@ -134,6 +149,8 @@ class Campaign:
             candidates, extra = run_searches(self.config, r, self.cc.molecules_per_round, workers)
         _write_json(os.path.join(folder, "candidates.json"), candidates)
         stats.update(extra, candidates=len(candidates), seconds_generate=round(time.time() - start, 1))
+        if r > 0:
+            stats.update(width=self.config.width, search_timeout=self.config.timeout)
 
     def _choose(self, r, candidates):
         """{smiles: {slice, predicted mean / std, model version}} of the molecules to label this round."""
@@ -143,7 +160,7 @@ class Campaign:
         scorer = SurrogateScorer(self.config.protein)
         mean, std, valid = scorer.predict(fresh)
         keep = [i for i in range(len(fresh)) if valid[i]]
-        sign = 1.0 if self.sg.maximize else -1.0
+        sign = 1.0 if self.sg.higher_is_better else -1.0
         utility = sign * mean[keep] - self.sg.uncertainty_penalty * std[keep]
         rng = np.random.default_rng(None if self.config.seed is None else [self.config.seed, r])
         chosen = select(utility, std[keep], dataclasses.asdict(self.cc.label_per_round), rng)
@@ -166,7 +183,7 @@ class Campaign:
                      label_failures=sum(v["failed"] for v in results.values()),
                      oracle_steps={f"{o.name}: {k}": round(v - b.get(k, 0.0), 1)
                                    for o, b in zip(self.oracles, before) for k, v in o.seconds.items()})
-        pick = max if self.sg.maximize else min
+        pick = max if self.sg.higher_is_better else min
         values = {name: [target[s] for s, i in labelled.items() if i["slice"] == name] for name in ("top", "uncertain", "random")}
         stats.update(oracle_top=_mean(values["top"]), oracle_random=_mean(values["random"]),
                      oracle_best=pick(target[s] for s in labelled) if labelled else None)

@@ -183,21 +183,35 @@ class AskcosConfig:
             raise ValueError("askcos: expansion_time must be > 0, max_depth and max_iterations >= 1")
 
 
-SURROGATE_KINDS = ("rf", "mlp")
+SURROGATE_KINDS = ("rf", "attentivefp", "chemberta")
+
+# Direction of the label columns the oracles write (True: a higher raw value is better). `surrogate.maximize: null` reads it.
+COLUMN_DIRECTIONS = {"pchembl": True, "sa_score": False, "unidock_affinity": False, "gnina_affinity": False,
+                     "gnina_cnn_affinity": True, "gnina_cnn_score": True, "gnina_cnn_variance": False}
+GENSCORE_COLUMN_PREFIXES = ("genscore_", "gnina_genscore_")           # every GenScore column: higher = better
+
+
+def column_direction(column):
+    """True when a higher value of the label column is better, False when lower is, None when the column is unknown."""
+    if column in COLUMN_DIRECTIONS:
+        return COLUMN_DIRECTIONS[column]
+    return True if column.startswith(GENSCORE_COLUMN_PREFIXES) else None
 
 
 @dataclasses.dataclass
 class RfModelConfig:
-    """Random forest (`surrogate.kind: rf`); the uncertainty is the spread of the trees."""
+    """Random forest on Morgan count fingerprints (`surrogate.kind: rf`); the uncertainty is the spread of the trees."""
     n_estimators: int = 300
     min_samples_leaf: int = 1
     # Features tried per split: "sqrt" / "log2" (fast: 0.3 s for 2 000 molecules) or a fraction in (0, 1] of the
     # fingerprint bits (1.0 = all of them, what the 2026-12-06 benchmark used; 40 times slower to fit).
     max_features: object = "sqrt"
+    radius: int = 2                          # Morgan radius (2 = ECFP4)
+    n_bits: int = 2048                       # fingerprint length (counts are kept)
 
     def __post_init__(self):
-        if self.n_estimators < 1 or self.min_samples_leaf < 1:
-            raise ValueError("surrogate.rf: n_estimators and min_samples_leaf must be >= 1")
+        if self.n_estimators < 1 or self.min_samples_leaf < 1 or self.radius < 0 or self.n_bits < 8:
+            raise ValueError("surrogate.rf: n_estimators and min_samples_leaf must be >= 1, radius >= 0, n_bits >= 8")
         if isinstance(self.max_features, bool) or not (
                 self.max_features in ("sqrt", "log2")
                 or (isinstance(self.max_features, (int, float)) and 0 < self.max_features <= 1)):
@@ -205,37 +219,73 @@ class RfModelConfig:
 
 
 @dataclasses.dataclass
-class MlpModelConfig:
-    """One network of the ensemble (`surrogate.kind: mlp`); scikit-learn's Adam trainer."""
-    hidden: list = dataclasses.field(default_factory=lambda: [512, 128])
-    max_iter: int = 200                      # epochs at most
+class NeuralTrainingConfig:
+    """Training of ONE member of a neural ensemble (AdamW, Smooth-L1 loss on the standardised target). A share of the
+    training molecules (`validation_fraction`, chosen by SMILES hash) picks the epoch with the lowest loss."""
     learning_rate: float = 1e-3
-    weight_decay: float = 1e-4               # L2 penalty
-    early_stopping: bool = True              # hold out 10 % of the training rows, stop when the score stalls
-    patience: int = 20                       # epochs without improvement before stopping
+    weight_decay: float = 1e-2
+    dropout: float = 0.2
+    batch_size: int = 64
+    epochs: int = 200                        # at most
+    patience: int = 20                       # epochs without improvement of the validation loss before stopping
+    validation_fraction: float = 0.1
 
     def __post_init__(self):
-        if (not isinstance(self.hidden, list) or not self.hidden
-                or any(isinstance(h, bool) or not isinstance(h, int) or h < 1 for h in self.hidden)):
-            raise ValueError("surrogate.mlp.hidden must be a list of layer sizes, e.g. [512, 128]")
-        if self.max_iter < 1 or self.patience < 1 or self.learning_rate <= 0 or self.weight_decay < 0:
-            raise ValueError("surrogate.mlp: max_iter and patience >= 1, learning_rate > 0, weight_decay >= 0")
+        if self.learning_rate <= 0 or self.weight_decay < 0 or not 0.0 <= self.dropout < 1.0:
+            raise ValueError("surrogate: learning_rate must be > 0, weight_decay >= 0, dropout in [0, 1)")
+        if self.batch_size < 1 or self.epochs < 1 or self.patience < 1 or not 0.0 < self.validation_fraction < 1.0:
+            raise ValueError("surrogate: batch_size, epochs, patience must be >= 1, validation_fraction in (0, 1)")
+
+
+@dataclasses.dataclass
+class AttentiveFpConfig(NeuralTrainingConfig):
+    """AttentiveFP graph network (`surrogate.kind: attentivefp`): attention over atoms and bonds, from scratch.
+    Measured 2026-12-10 (2.4 M parameters, 5.6 k molecules): 80-100 s per member on the RTX 4060."""
+    hidden_channels: int = 256
+    num_layers: int = 4                      # message-passing layers
+    num_timesteps: int = 3                   # attention steps of the graph-level readout
+
+    def __post_init__(self):
+        super().__post_init__()
+        if self.hidden_channels < 1 or self.num_layers < 1 or self.num_timesteps < 1:
+            raise ValueError("surrogate.attentivefp: hidden_channels, num_layers, num_timesteps must be >= 1")
+
+
+@dataclasses.dataclass
+class ChembertaConfig(NeuralTrainingConfig):
+    """Pretrained SMILES transformer, fine-tuned (`surrogate.kind: chemberta`). The encoder learns at
+    `learning_rate * encoder_lr_factor`, the new output head at `learning_rate`. Needs the pretrained weights (downloaded
+    once from the Hugging Face hub into its cache)."""
+    pretrained: str = "DeepChem/ChemBERTa-77M-MTR"     # 3.4 M parameters
+    max_length: int = 256                    # tokens per molecule (longer SMILES are cut)
+    encoder_lr_factor: float = 0.03
+
+    def __post_init__(self):
+        super().__post_init__()
+        if not self.pretrained or self.max_length < 8 or self.encoder_lr_factor <= 0:
+            raise ValueError("surrogate.chemberta: pretrained must be a model name, max_length >= 8, encoder_lr_factor > 0")
+
+
+SURROGATE_DEVICES = ("auto", "cpu", "cuda")
 
 
 @dataclasses.dataclass
 class SurrogateConfig:
-    """Learned stand-in for an expensive oracle (scoring.surrogate, learning/): a model on Morgan count
-    fingerprints, trained on the labelled buffer (`paths.buffer_dir`) by `python -m learning.trainer`, stored in
-    versions (`paths.model_dir`). The scorer `surrogate` predicts `target` and returns mean -/+ penalty * std."""
-    kind: str = "rf"                         # rf | mlp
+    """Learned stand-in for an expensive oracle (scoring.surrogate, learning/), trained on the labelled buffer
+    (`paths.buffer_dir`) by `python -m learning.trainer`, stored in versions (`paths.model_dir`). The scorer `surrogate`
+    predicts `target` and returns mean -/+ penalty * std. Kinds: `rf` (random forest on fingerprints), `attentivefp` (graph
+    network), `chemberta` (fine-tuned transformer); the two networks are ensembles of `ensemble_size` members."""
+    kind: str = "rf"                         # rf | attentivefp | chemberta
     target: str = "pchembl"                  # buffer column the model learns (an oracle's raw output)
-    maximize: bool = True                    # True when a higher `target` is better (pChEMBL, GenScore); False for an energy
+    maximize: Optional[bool] = None          # True when a higher `target` is better; null = read from the column (COLUMN_DIRECTIONS)
     uncertainty_penalty: float = 0.0         # reward = mean - penalty * std (maximize) / mean + penalty * std (minimize)
-    ensemble_size: int = 5                   # networks (mlp only)
-    radius: int = 2                          # Morgan radius (2 = ECFP4)
-    n_bits: int = 2048                       # fingerprint length (counts are kept)
+    ensemble_size: int = 3                   # members of an attentivefp / chemberta ensemble (the std is their spread)
     rf: RfModelConfig = dataclasses.field(default_factory=RfModelConfig)
-    mlp: MlpModelConfig = dataclasses.field(default_factory=MlpModelConfig)
+    attentivefp: AttentiveFpConfig = dataclasses.field(default_factory=AttentiveFpConfig)
+    chemberta: ChembertaConfig = dataclasses.field(default_factory=ChembertaConfig)
+    device: str = "auto"                     # where a network is TRAINED: auto (the GPU when there is one) | cpu | cuda
+    predict_device: str = "cpu"              # where a network PREDICTS inside a search (cpu: every worker has its own copy)
+    predict_threads: int = 1                 # CPU threads of a network prediction (the searches run in parallel processes)
     seed: int = 0                            # random_state of the models
     fit_jobs: int = 0                        # processes of a random-forest fit (0 = every CPU)
     holdout_fraction: float = 0.1            # share of the molecules kept out of training to measure the model (chosen by SMILES hash: stable)
@@ -246,7 +296,7 @@ class SurrogateConfig:
     training_files: list = dataclasses.field(default_factory=list)
 
     def __post_init__(self):
-        for name, cls in (("rf", RfModelConfig), ("mlp", MlpModelConfig)):
+        for name, cls in (("rf", RfModelConfig), ("attentivefp", AttentiveFpConfig), ("chemberta", ChembertaConfig)):
             value = getattr(self, name)
             if isinstance(value, dict):
                 setattr(self, name, _build(cls, value, f"surrogate.{name}"))
@@ -256,10 +306,15 @@ class SurrogateConfig:
             raise ValueError(f"surrogate.kind must be one of {list(SURROGATE_KINDS)}, got {self.kind!r}")
         if not self.target:
             raise ValueError("surrogate.target must name a column of the buffer")
+        if self.maximize is None and column_direction(self.target) is None:
+            raise ValueError(f"surrogate.maximize must be set (true: higher is better): the direction of the column "
+                             f"{self.target!r} is not known")
         if self.uncertainty_penalty < 0:
             raise ValueError("surrogate.uncertainty_penalty must be >= 0")
-        if self.ensemble_size < 1 or self.radius < 0 or self.n_bits < 8 or self.min_train < 2 or self.fit_jobs < 0:
-            raise ValueError("surrogate: ensemble_size >= 1, radius >= 0, n_bits >= 8, min_train >= 2, fit_jobs >= 0")
+        if self.ensemble_size < 1 or self.min_train < 2 or self.fit_jobs < 0 or self.predict_threads < 1:
+            raise ValueError("surrogate: ensemble_size >= 1, min_train >= 2, fit_jobs >= 0, predict_threads >= 1")
+        if self.device not in SURROGATE_DEVICES or self.predict_device not in SURROGATE_DEVICES:
+            raise ValueError(f"surrogate.device and predict_device must be one of {list(SURROGATE_DEVICES)}")
         if not 0.0 <= self.holdout_fraction < 1.0:
             raise ValueError("surrogate.holdout_fraction must be in [0, 1)")
         if self.version is not None and self.version < 1:
@@ -270,6 +325,11 @@ class SurrogateConfig:
             if not isinstance(entry, dict) or set(entry) != {"path", "smiles_column", "value_column"}:
                 raise ValueError(f"surrogate.training_files[{i}] must be a mapping with exactly the keys "
                                  "path, smiles_column, value_column")
+
+    @property
+    def higher_is_better(self):
+        """True when a higher `target` is better (`maximize`, or the direction of the column)."""
+        return column_direction(self.target) if self.maximize is None else self.maximize
 
 
 PRODUCT_COMPONENT_KEYS = ("scorer", "worst", "best", "weight")
@@ -315,70 +375,124 @@ class ProductConfig:
         self.components = checked
 
 
-ORACLE_KINDS = ("unidock_genscore", "sa_score")
+# Binding oracles = a docking engine (unidock | gnina) with or without GenScore on its poses, plus the SA score.
+ORACLE_KINDS = ("unidock", "unidock_genscore", "gnina", "gnina_genscore", "sa_score")
 GENSCORE_MODELS = ("GT_0.0_1", "GT_0.5_1", "GT_ft_0.5_1", "GT_ft_1.0_1", "GatedGCN_0.5_1", "GatedGCN_ft_0.5_1", "GatedGCN_ft_1.0_1")
 UNIDOCK_MODES = ("fast", "balance", "detail")
+GNINA_CNN_SCORING = ("none", "rescore", "refinement", "metrorescore", "metrorefine", "all")
 
 
 @dataclasses.dataclass
-class UnidockGenscoreConfig:
-    """Binding oracle (oracles/binding.py): Uni-Dock GPU docking (Vina scoring) of a whole batch, then GenScore on the
-    first poses in its own Python environment. Receptor, box and pocket come from the protein folder
-    (`vina.receptor_files`, `<protein>_box.txt`, `<receptor>_pocket.pdb`). Columns written: `unidock_affinity` (kcal/mol,
-    lower = better), `genscore_<model>` and `genscore_mean` (higher = better), and `genscore_best` when `score_poses` > 1."""
-    search_mode: str = "balance"             # Uni-Dock effort: fast | balance | detail
+class UnidockConfig:
+    """Uni-Dock GPU docking (Vina scoring function) of a whole batch (kinds `unidock`, `unidock_genscore`). Column written:
+    `unidock_affinity` (kcal/mol, of the best pose, lower = better)."""
+    binary: str = "~/.cache/dsmc-benchmark/unidock/unidock"
+    search_mode: str = "balance"             # effort: fast | balance | detail
     num_modes: int = 9                       # poses kept per ligand
-    seed: int = 0                            # Uni-Dock seed (GPU runs are not bit-reproducible anyway)
-    conformer_seed: int = 0                  # RDKit embedding seed of the ligand
-    score_poses: int = 1                     # GenScore scores the first N poses; the label uses the first (best Vina score)
-    genscore_models: list = dataclasses.field(default_factory=lambda: ["GT_0.0_1", "GT_ft_0.5_1", "GT_ft_1.0_1", "GatedGCN_ft_0.5_1"])
-    batch_size: int = 256                    # molecules labelled per round trip (preparation, Uni-Dock calls, GenScore call)
+    seed: int = 0                            # GPU runs are not bit-reproducible anyway
     dock_batch_size: int = 32                # ligands per Uni-Dock call (it segfaults on big batches of large ligands, see oracles/CLAUDE.md)
     large_ligand_atoms: int = 35             # a ligand with at least this many heavy atoms is "large"
-    large_dock_batch_size: int = 3           # ligands per Uni-Dock call for large ligands (measured 2026-12-10: 3 never crashed)
-    prep_workers: int = 4                    # processes preparing ligands (RDKit embedding + obabel)
-    timeout: float = 3600.0                  # seconds per external call (Uni-Dock, one GenScore batch)
-    python: str = "~/.cache/dsmc-benchmark/env-genscore/bin/python"      # interpreter of the GenScore environment
-    unidock: str = "~/.cache/dsmc-benchmark/unidock/unidock"             # Uni-Dock binary
-    genscore_repo: str = "~/.cache/dsmc-benchmark/rescoring/GenScore"    # clone of sc8668/GenScore with trained_models/
-    work_dir: str = ""                       # parent of the temporary batch folders ("" = the system temp directory)
-    keep_files: bool = False                 # keep the batch folders (poses, logs) for inspection
+    large_dock_batch_size: int = 3           # ligands per call for large ligands (measured 2026-12-10: 3 never crashed)
+    # Uni-Dock crashes (exit -11, "exceed max torsion counts") on a ligand with 48 or more torsions: such ligands are
+    # not docked (no label). Measured 2026-12-10: 7 of 40 molecules a surrogate-guided search proposed had 48-49 (all
+    # others 35 or fewer), and each one cost a crash-halving cascade.
+    max_torsions: int = 47
 
     def __post_init__(self):
         if self.search_mode not in UNIDOCK_MODES:
-            raise ValueError(f"oracle.unidock_genscore.search_mode must be one of {list(UNIDOCK_MODES)}, got {self.search_mode!r}")
-        if min(self.num_modes, self.score_poses, self.batch_size, self.prep_workers, self.dock_batch_size,
-               self.large_dock_batch_size, self.large_ligand_atoms) < 1:
-            raise ValueError("oracle.unidock_genscore: num_modes, score_poses, batch_size, prep_workers, dock_batch_size, "
-                             "large_dock_batch_size, large_ligand_atoms must be >= 1")
-        if self.score_poses > self.num_modes:
-            raise ValueError("oracle.unidock_genscore.score_poses cannot exceed num_modes")
-        if self.timeout <= 0:
-            raise ValueError("oracle.unidock_genscore.timeout must be > 0")
-        if not isinstance(self.genscore_models, list) or not self.genscore_models:
-            raise ValueError("oracle.unidock_genscore.genscore_models must be a non-empty list of model names")
-        unknown = [m for m in self.genscore_models if m not in GENSCORE_MODELS]
+            raise ValueError(f"oracle.unidock.search_mode must be one of {list(UNIDOCK_MODES)}, got {self.search_mode!r}")
+        if min(self.num_modes, self.dock_batch_size, self.large_dock_batch_size, self.large_ligand_atoms, self.max_torsions) < 1:
+            raise ValueError("oracle.unidock: num_modes, dock_batch_size, large_dock_batch_size, large_ligand_atoms, max_torsions must be >= 1")
+
+
+@dataclasses.dataclass
+class GninaConfig:
+    """GNINA (Vina-type docking + a CNN) in the Vina box of the protein (kinds `gnina`, `gnina_genscore`). It runs on the CPU
+    cores and the GPU: about 9 s per molecule at exhaustiveness 8 on this machine (24 molecules, 12 cores), against about 1 s
+    for Uni-Dock. Columns written (of the first pose, the one ranked first by `pose_sort_order`): `gnina_cnn_affinity`
+    (predicted pK, higher = better), `gnina_cnn_score` (probability that the pose is a good one, higher = better),
+    `gnina_cnn_variance`, `gnina_affinity` (Vina-type kcal/mol, lower = better)."""
+    binary: str = "~/.cache/dsmc-benchmark/rescoring/gnina"
+    exhaustiveness: int = 8                  # effort of the global search (the main cost knob)
+    num_modes: int = 9                       # poses kept per ligand
+    seed: int = 0
+    box_margin: float = 0.0                  # Angstrom added on every side of the protein's Vina box (a large margin let the CNN pick poses outside the pocket)
+    cnn_scoring: str = "rescore"             # none | rescore | refinement | metrorescore | metrorefine | all (GNINA's --cnn_scoring)
+    cnn: str = ""                            # GNINA's --cnn (a built-in CNN or an ensemble); "" = its default ensemble
+    pose_sort_order: str = "CNNscore"        # how GNINA ranks the poses: CNNscore | CNNaffinity | Energy
+    dock_batch_size: int = 16                # ligands per GNINA call (one multi-molecule file)
+    cpu: int = 0                             # CPU threads of GNINA (0 = all)
+
+    def __post_init__(self):
+        if self.cnn_scoring not in GNINA_CNN_SCORING:
+            raise ValueError(f"oracle.gnina.cnn_scoring must be one of {list(GNINA_CNN_SCORING)}, got {self.cnn_scoring!r}")
+        if self.pose_sort_order not in ("CNNscore", "CNNaffinity", "Energy"):
+            raise ValueError("oracle.gnina.pose_sort_order must be CNNscore, CNNaffinity or Energy")
+        if min(self.exhaustiveness, self.num_modes, self.dock_batch_size) < 1 or self.cpu < 0 or self.box_margin < 0:
+            raise ValueError("oracle.gnina: exhaustiveness, num_modes, dock_batch_size >= 1, cpu >= 0, box_margin >= 0")
+
+
+@dataclasses.dataclass
+class GenscoreConfig:
+    """GenScore on the poses of the docking engine (kinds `*_genscore`), in its own Python environment (a worker process
+    that stays alive across batches). Columns: `genscore_<model>` / `genscore_mean` (higher = better; with GNINA the prefix is
+    `gnina_genscore_`), and `*_best` when `score_poses` > 1. The pocket file comes from `preprocessing.prepare_receptors`."""
+    models: list = dataclasses.field(default_factory=lambda: ["GT_0.0_1", "GT_ft_0.5_1", "GT_ft_1.0_1", "GatedGCN_ft_0.5_1"])
+    score_poses: int = 1                     # GenScore scores the first N poses; the label uses the first
+    python: str = "~/.cache/dsmc-benchmark/env-genscore/bin/python"      # interpreter of the GenScore environment
+    repo: str = "~/.cache/dsmc-benchmark/rescoring/GenScore"             # clone of sc8668/GenScore with trained_models/
+
+    def __post_init__(self):
+        if not isinstance(self.models, list) or not self.models:
+            raise ValueError("oracle.genscore.models must be a non-empty list of model names")
+        unknown = [m for m in self.models if m not in GENSCORE_MODELS]
         if unknown:
-            raise ValueError(f"oracle.unidock_genscore.genscore_models: unknown {unknown}; known: {list(GENSCORE_MODELS)}")
+            raise ValueError(f"oracle.genscore.models: unknown {unknown}; known: {list(GENSCORE_MODELS)}")
+        if self.score_poses < 1:
+            raise ValueError("oracle.genscore.score_poses must be >= 1")
+
+
+ORACLE_SECTIONS = {"unidock": UnidockConfig, "gnina": GninaConfig, "genscore": GenscoreConfig}
 
 
 @dataclasses.dataclass
 class OracleConfig:
     """The oracles that label molecules for the surrogate (oracles/). `use` lists the kinds applied to every molecule;
-    each kind has its own sub-section."""
+    the keys below it are shared by the binding oracles (ligand preparation, batching) and the sub-sections hold the
+    knobs of each tool. A binding kind is an engine with or without GenScore; at most one of `unidock` / `unidock_genscore`
+    and one of `gnina` / `gnina_genscore` can be used (two engines side by side are fine)."""
     use: list = dataclasses.field(default_factory=lambda: ["unidock_genscore", "sa_score"])
-    unidock_genscore: UnidockGenscoreConfig = dataclasses.field(default_factory=UnidockGenscoreConfig)
+    batch_size: int = 256                    # molecules labelled per round trip (preparation, docking calls, GenScore call)
+    conformer_seed: int = 0                  # RDKit embedding seed of the ligand
+    prep_workers: int = 4                    # processes preparing ligands (RDKit embedding + obabel)
+    timeout: float = 3600.0                  # seconds per external call (one docking call, one GenScore batch)
+    work_dir: str = ""                       # parent of the temporary batch folders ("" = the system temp directory)
+    keep_files: bool = False                 # keep the batch folders (poses, logs) for inspection
+    unidock: UnidockConfig = dataclasses.field(default_factory=UnidockConfig)
+    gnina: GninaConfig = dataclasses.field(default_factory=GninaConfig)
+    genscore: GenscoreConfig = dataclasses.field(default_factory=GenscoreConfig)
 
     def __post_init__(self):
-        if isinstance(self.unidock_genscore, dict):
-            self.unidock_genscore = _build(UnidockGenscoreConfig, self.unidock_genscore, "oracle.unidock_genscore")
-        elif not isinstance(self.unidock_genscore, UnidockGenscoreConfig):
-            raise ValueError(f"oracle.unidock_genscore must be a mapping, got {self.unidock_genscore!r}")
+        for name, cls in ORACLE_SECTIONS.items():
+            value = getattr(self, name)
+            if isinstance(value, dict):
+                setattr(self, name, _build(cls, value, f"oracle.{name}"))
+            elif not isinstance(value, cls):
+                raise ValueError(f"oracle.{name} must be a mapping, got {value!r}")
+        if min(self.batch_size, self.prep_workers) < 1 or self.timeout <= 0:
+            raise ValueError("oracle: batch_size and prep_workers must be >= 1, timeout > 0")
         if not isinstance(self.use, list) or not self.use or len(set(self.use)) != len(self.use):
             raise ValueError("oracle.use must be a non-empty list of distinct oracle kinds")
         unknown = [k for k in self.use if k not in ORACLE_KINDS]
         if unknown:
             raise ValueError(f"oracle.use: unknown {unknown}; known: {list(ORACLE_KINDS)}")
+        for engine in ("unidock", "gnina"):
+            if f"{engine}" in self.use and f"{engine}_genscore" in self.use:
+                raise ValueError(f"oracle.use: {engine} and {engine}_genscore write the same columns, use only the second")
+        if any(k.endswith("_genscore") for k in self.use):
+            for engine in ("unidock", "gnina"):
+                if f"{engine}_genscore" in self.use and self.genscore.score_poses > getattr(self, engine).num_modes:
+                    raise ValueError(f"oracle.genscore.score_poses cannot exceed oracle.{engine}.num_modes")
 
 
 @dataclasses.dataclass
@@ -775,8 +889,10 @@ class Config:
                 + (f"   floor {self.product.floor:g}" if self.product.floor else ""))
         if "surrogate" in self.used_scorers():
             sg = self.surrogate
-            lines.append(f"Surrogate: {sg.kind} on {sg.target} ({'higher' if sg.maximize else 'lower'} = better), Morgan r{sg.radius} "
-                         f"{sg.n_bits} bits, penalty {sg.uncertainty_penalty:g} x std, model {self.run_path(self.paths.model_dir)} "
+            detail = (f"Morgan r{sg.rf.radius} {sg.rf.n_bits} bits, {sg.rf.n_estimators} trees" if sg.kind == "rf"
+                      else f"ensemble of {sg.ensemble_size}, trained on {sg.device}, predicts on {sg.predict_device}")
+            lines.append(f"Surrogate: {sg.kind} on {sg.target} ({'higher' if sg.higher_is_better else 'lower'} = better), {detail}, "
+                         f"penalty {sg.uncertainty_penalty:g} x std, model {self.run_path(self.paths.model_dir)} "
                          f"version {sg.version or 'newest'}")
         lines.append(f"Persistent score cache: {'on' if self.persistent_cache else 'off'}   Workers: {workers}")
         cap = self.memory_worker_cap()
@@ -802,7 +918,9 @@ class Config:
         if self.generator == "graph":
             data["graph"] = dataclasses.asdict(self.graph)
         if "surrogate" in self.used_scorers():
-            data["surrogate"] = dataclasses.asdict(self.surrogate)
+            # where / how fast a model runs does not change what it computes
+            data["surrogate"] = {k: v for k, v in dataclasses.asdict(self.surrogate).items()
+                                 if k not in ("device", "predict_device", "predict_threads", "fit_jobs")}
         if "product" in self.named_scorers():
             data["product"] = dataclasses.asdict(self.product)
         if self.algorithm == "nrpa":

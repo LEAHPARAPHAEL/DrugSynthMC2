@@ -2,8 +2,6 @@
 
     python -m evaluation.surrogate_offline collect  --config configs/surrogate_offline.yml
     python -m evaluation.surrogate_offline evaluate --config configs/surrogate_offline.yml
-    python -m evaluation.surrogate_offline export   --config configs/surrogate_offline.yml    # dataset.csv for external models
-    python -m evaluation.surrogate_offline score    --config ... --name NAME --predictions pred_a.csv pred_b.csv
 
 `collect` builds a labelled data set with the REAL oracles (no surrogate in the loop): random playouts, and the harvest
 of independent NMCS searches (a different distribution, what a search actually proposes). Each molecule remembers where
@@ -30,10 +28,9 @@ import numpy as np
 from scipy.stats import rankdata, spearmanr
 
 from learning.buffer import Buffer
-from learning.features import featurize
 from learning.models import make_model
 from learning.trainer import is_holdout
-from settings.config import Config, find_config, read_yaml
+from settings.config import SURROGATE_KINDS, Config, find_config, read_yaml
 from utils.smiles_utils import parse_smiles
 
 logger = logging.getLogger(__name__)
@@ -51,7 +48,7 @@ class OfflineConfig:
     search_workers: int = 8
     label_chunk: int = 500                           # molecules per labelling call (a crash loses at most one chunk)
     test_fraction: float = 0.2                       # share of the searches (whole) and of the playouts held out
-    models: list = field(default_factory=lambda: ["rf", "mlp"])
+    models: list = field(default_factory=lambda: ["rf"])      # kinds of `surrogate.kind` (rf | attentivefp | chemberta)
     targets: dict = field(default_factory=lambda: {"genscore_mean": "higher", "unidock_affinity": "lower"})   # column -> which direction is better
     curve: list = field(default_factory=lambda: [250, 500, 1000, 2000])      # training sizes of the learning curve (the full set is added)
     top_fraction: float = 0.1
@@ -65,7 +62,7 @@ class OfflineConfig:
         if self.playouts < 0 or self.searches < 0 or self.label_chunk < 1 or self.search_workers < 1:
             raise ValueError("playouts, searches >= 0; label_chunk, search_workers >= 1")
         for kind in self.models:
-            if kind not in ("rf", "mlp"):
+            if kind not in SURROGATE_KINDS:
                 raise ValueError(f"unknown model kind {kind!r}")
         for column, direction in self.targets.items():
             if direction not in ("higher", "lower"):
@@ -151,27 +148,28 @@ def load(buffer, columns):
 
 
 # ------------------------------------------------------------------------------------------------ evaluate
-def fit_predict(config, kind, X_train, y_train, X_test, cfg):
-    """Fit a model of `kind` with the run config's surrogate settings and predict the mean for X_test."""
+def fit_predict(config, kind, train_smiles, y_train, test_smiles):
+    """Fit a model of `kind` with the run config's surrogate settings and predict the mean for `test_smiles`."""
     settings = dataclasses.replace(config.surrogate, kind=kind)
-    return make_model(settings).fit(X_train, y_train).predict(X_test)[0]
+    return make_model(settings).fit(train_smiles, y_train).predict(test_smiles)[0]
 
 
 def make_split(config, cfg, smiles, groups):
-    """(X, valid, size, train, tests): fingerprints, parse mask, heavy atoms, the training mask and the two test masks
-    (`held-out searches`, `held-out playouts`). The same function serves every model, also external ones."""
-    X, valid = featurize(smiles, config.surrogate.radius, config.surrogate.n_bits)
+    """(valid, size, train, tests): parse mask, heavy atoms, the training mask and the two test masks
+    (`held-out searches`, `held-out playouts`)."""
     size = heavy_atoms(smiles)
+    valid = size > 0
     search_held = split(groups, cfg.test_fraction, cfg.seed)
     is_playout = np.array([g == "playout" for g in groups])
     playout_held = np.array([bool(p and is_holdout(s, cfg.test_fraction)) for s, p in zip(smiles, is_playout)])
     train = valid & ~search_held & ~playout_held
-    return X, valid, size, train, {"held-out searches": valid & search_held, "held-out playouts": valid & playout_held}
+    return valid, size, train, {"held-out searches": valid & search_held, "held-out playouts": valid & playout_held}
 
 
 def evaluate_data(config, cfg, smiles, groups, values):
     """The whole analysis on loaded data; returns the nested result dictionary of the report."""
-    X, valid, size, train, tests = make_split(config, cfg, smiles, groups)
+    valid, size, train, tests = make_split(config, cfg, smiles, groups)
+    smiles = np.asarray(smiles, dtype=object)
     is_playout = np.array([g == "playout" for g in groups])
     rng = np.random.default_rng(cfg.seed)
     order = rng.permutation(np.flatnonzero(train))
@@ -187,101 +185,17 @@ def evaluate_data(config, cfg, smiles, groups, values):
                                                            for n, m in tests.items()}, "models": {}}
         for kind in cfg.models:
             rows, curve = {}, {}
-            pred_all = fit_predict(config, kind, X[train], y[train], X, cfg)
+            pred_all = fit_predict(config, kind, smiles[train], y[train], smiles)
             for name, mask in tests.items():
                 rows[name] = metrics(y[mask], pred_all[mask], size[mask], cfg.top_fraction)
             search_mask = tests["held-out searches"]
             for n in [c for c in cfg.curve if c < len(order)] + [len(order)]:
                 subset = order[:n]
-                pred = fit_predict(config, kind, X[subset], y[subset], X[search_mask], cfg)
+                pred = fit_predict(config, kind, smiles[subset], y[subset], smiles[search_mask])
                 curve[n] = _rho(y[search_mask], pred)
             ok, checks = verdict(rows["held-out searches"], entry["size_baseline"]["held-out searches"], cfg.criteria)
             entry["models"][kind] = {"tests": rows, "curve": curve, "pass": ok, "checks": checks}
         result["targets"][column] = entry
-    return result
-
-
-# ------------------------------------------------------------------------- external models (export / score)
-ROLES = {"train": "train", "held-out searches": "test_search", "held-out playouts": "test_playout"}
-
-
-def export(config, cfg, output_dir):
-    """Write `dataset.csv` (smiles, role, group, one column per target) so a model in another environment (a graph network,
-    a transformer; `evaluation/surrogate_nets.py`) trains on exactly the same split."""
-    import csv
-
-    buffer = Buffer(config.run_path(config.paths.buffer_dir))
-    try:
-        smiles, groups, values = load(buffer, list(cfg.targets))
-    finally:
-        buffer.close()
-    _, _, _, train, tests = make_split(config, cfg, smiles, groups)
-    role = np.full(len(smiles), "", dtype=object)
-    role[train] = "train"
-    for name, mask in tests.items():
-        role[mask] = ROLES[name]
-    os.makedirs(output_dir, exist_ok=True)
-    path = os.path.join(output_dir, "dataset.csv")
-    with open(path, "w", newline="") as handle:
-        writer = csv.writer(handle)
-        writer.writerow(["smiles", "role", "group", *cfg.targets])
-        for i, s in enumerate(smiles):
-            if role[i]:
-                writer.writerow([s, role[i], groups[i], *(repr(float(values[c][i])) for c in cfg.targets)])
-    logger.info("Wrote %s (%d molecules)", path, int((role != "").sum()))
-    return path
-
-
-def score_predictions(config, cfg, files, name, output_dir):
-    """Judge the predictions of an external model (one CSV per seed: `smiles` and one column per target, raw units) with
-    the same metrics, split and criteria as the built-in models. Several files = several seeds: every seed is a row."""
-    import csv
-
-    buffer = Buffer(config.run_path(config.paths.buffer_dir))
-    try:
-        smiles, groups, values = load(buffer, list(cfg.targets))
-    finally:
-        buffer.close()
-    _, _, size, train, tests = make_split(config, cfg, smiles, groups)
-    index = {s: i for i, s in enumerate(smiles)}
-    result = {"name": name, "targets": {}}
-    for column, direction in cfg.targets.items():
-        sign = 1.0 if direction == "higher" else -1.0
-        y = sign * values[column]
-        flip = 1.0 if _rho(y[train], size[train]) >= 0 else -1.0
-        entry = {"direction": direction, "size_baseline": {n: metrics(y[m], flip * size[m], size[m], cfg.top_fraction) for n, m in tests.items()}, "seeds": []}
-        for path in files:
-            pred = np.full(len(smiles), np.nan)
-            for row in csv.DictReader(open(path)):
-                if row["smiles"] in index and row.get(column) not in (None, ""):
-                    pred[index[row["smiles"]]] = sign * float(row[column])
-            rows = {}
-            for tname, mask in tests.items():
-                have = mask & np.isfinite(pred)
-                if have.sum() < mask.sum():
-                    raise ValueError(f"{path}: predictions missing for {int(mask.sum() - have.sum())} {tname} molecules ({column})")
-                rows[tname] = metrics(y[mask], pred[mask], size[mask], cfg.top_fraction)
-            ok, checks = verdict(rows["held-out searches"], entry["size_baseline"]["held-out searches"], cfg.criteria)
-            entry["seeds"].append({"file": path, "tests": rows, "pass": ok, "checks": checks})
-        result["targets"][column] = entry
-    lines = [f"# External model `{name}` on the offline test", "", f"Criteria (held-out searches): {cfg.criteria}; chance top overlap {cfg.top_fraction}.", ""]
-    f = lambda v: "n/a" if v is None or (isinstance(v, float) and np.isnan(v)) else f"{v:+.2f}"
-    for column, entry in result["targets"].items():
-        lines += [f"## {column} ({entry['direction']} is better)", "", "| model | test set | n | Spearman | size removed | top overlap | RMSE | verdict |", "|---|---|---|---|---|---|---|---|"]
-        for tname, row in entry["size_baseline"].items():
-            lines.append(f"| size only | {tname} | {row['n']} | {f(row['spearman'])} | - | {f(row['top_overlap'])} | - | |")
-        for k, seed in enumerate(entry["seeds"]):
-            for tname, row in seed["tests"].items():
-                mark = ("PASS" if seed["pass"] else "FAIL " + ", ".join(c for c, v in seed["checks"].items() if not v)) if tname == "held-out searches" else ""
-                lines.append(f"| {name} seed {k} | {tname} | {row['n']} | {f(row['spearman'])} | {f(row['size_removed_spearman'])} | {f(row['top_overlap'])} | {row['rmse']:.2f} | {mark} |")
-        lines.append("")
-    text = "\n".join(lines) + "\n"
-    os.makedirs(output_dir, exist_ok=True)
-    with open(os.path.join(output_dir, f"report_{name}.md"), "w") as handle:
-        handle.write(text)
-    with open(os.path.join(output_dir, f"summary_{name}.json"), "w") as handle:
-        json.dump(result, handle, indent=1, default=str)
-    print(text)
     return result
 
 
@@ -367,20 +281,13 @@ def run_evaluate(config, cfg, output_dir):
 def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("action", choices=["collect", "evaluate", "export", "score"])
+    parser.add_argument("action", choices=["collect", "evaluate"])
     parser.add_argument("--config", default=DEFAULT_CONFIG)
-    parser.add_argument("--name", help="score: name of the external model (report_<name>.md)")
-    parser.add_argument("--predictions", nargs="+", help="score: one prediction CSV per seed")
     args = parser.parse_args()
     cfg = OfflineConfig.from_yaml(args.config)
     config = Config.from_yaml(find_config(cfg.run_config))
     output_dir = config.run_path(cfg.output_dir)
-    if args.action == "score":
-        if not args.name or not args.predictions:
-            parser.error("score needs --name and --predictions")
-        score_predictions(config, cfg, args.predictions, args.name, output_dir)
-    else:
-        {"collect": collect, "evaluate": run_evaluate, "export": export}[args.action](config, cfg, output_dir)
+    {"collect": collect, "evaluate": run_evaluate}[args.action](config, cfg, output_dir)
 
 
 if __name__ == "__main__":

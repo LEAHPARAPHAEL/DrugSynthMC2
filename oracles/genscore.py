@@ -18,13 +18,14 @@ class GenscoreClient:
         self.log = None
 
     @classmethod
-    def from_settings(cls, settings):
-        python, repo = os.path.expanduser(settings.python), os.path.expanduser(settings.genscore_repo)
-        for what, path in (("GenScore interpreter (oracle.unidock_genscore.python)", python),
-                           ("GenScore repository (oracle.unidock_genscore.genscore_repo)", repo)):
+    def from_settings(cls, settings, timeout):
+        """`settings`: OracleConfig.genscore; `timeout`: OracleConfig.timeout."""
+        python, repo = os.path.expanduser(settings.python), os.path.expanduser(settings.repo)
+        for what, path in (("GenScore interpreter (oracle.genscore.python)", python),
+                           ("GenScore repository (oracle.genscore.repo)", repo)):
             if not os.path.exists(path):
                 raise OracleError(f"{what} not found: {path}")
-        return cls([python, WORKER, "--repo", repo], settings.timeout)
+        return cls([python, WORKER, "--repo", repo], timeout)
 
     def _start(self):
         self.log = tempfile.TemporaryFile("w+")

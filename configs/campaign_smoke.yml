@@ -15,14 +15,13 @@ level_scorers: {1: surrogate}     # the raw surrogate reward on both levels (no 
 surrogate:
   kind: rf
   target: genscore_mean
-  maximize: true
   uncertainty_penalty: 1.0
   rf: {n_estimators: 100}
   min_train: 20
 
 oracle:
   use: [unidock_genscore, sa_score]
-  unidock_genscore: {batch_size: 64}
+  batch_size: 64
 
 campaign:
   rounds: 2

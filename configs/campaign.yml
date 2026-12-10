@@ -17,9 +17,8 @@ product:
   floor: 0.05
 
 surrogate:
-  kind: rf                        # rf | mlp
-  target: genscore_mean           # a column of the binding oracle
-  maximize: true
+  kind: rf                        # rf | attentivefp | chemberta
+  target: genscore_mean           # a column of the binding oracle (unidock_affinity, gnina_cnn_affinity, gnina_genscore_mean, ...)
   uncertainty_penalty: 1.0        # reward = mean - 1 x spread of the ensemble
   rf: {n_estimators: 300, min_samples_leaf: 1, max_features: sqrt}
 

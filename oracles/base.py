@@ -45,3 +45,25 @@ class Oracle:
 
     def __exit__(self, *exc):
         self.close()
+
+
+def run_robust(run, names, tool, cleanup=None):
+    """`run(names)` for a batch of ligand names; a `ToolCrash` splits the batch in halves and retries them (Uni-Dock
+    segfaults on some mixes of ligand sizes that each dock fine alone, seen 2026-12-10). Returns the names that got no
+    result: a ligand that crashes alone (`cleanup(name)` removes what it may have left). A crash of EVERY ligand of a batch
+    of several is an environment fault: the caller sees it as the whole list failing."""
+    import logging
+
+    log = logging.getLogger(__name__)
+    try:
+        run(names)
+        return []
+    except ToolCrash as crash:
+        if len(names) == 1:
+            log.warning("%s crashes on %s: %s", tool, names[0], str(crash)[:100])
+            if cleanup:
+                cleanup(names[0])
+            return list(names)
+        log.warning("%s crashed on %d ligands (%s); retrying in two halves", tool, len(names), str(crash)[:60])
+        middle = len(names) // 2
+        return run_robust(run, names[:middle], tool, cleanup) + run_robust(run, names[middle:], tool, cleanup)
