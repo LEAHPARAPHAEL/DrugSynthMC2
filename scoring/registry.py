@@ -7,7 +7,7 @@ from typing import Callable, Dict, Optional
 from scoring.base import Scorer
 
 # The scorers a config file can name.
-SCORER_NAMES = ("lipinski", "vina", "aizynthfinder", "askcos", "rf", "sa_score", "product")
+SCORER_NAMES = ("lipinski", "vina", "aizynthfinder", "askcos", "surrogate", "sa_score", "product")
 
 
 @dataclass(frozen=True)
@@ -50,10 +50,10 @@ def _make_askcos(ctx: ScorerContext) -> Scorer:
     return AskcosScorer()
 
 
-def _make_rf(ctx: ScorerContext) -> Scorer:
-    from scoring.rf import RfScorer
+def _make_surrogate(ctx: ScorerContext) -> Scorer:
+    from scoring.surrogate import SurrogateScorer
 
-    return RfScorer(ctx.protein)
+    return SurrogateScorer(ctx.protein)
 
 
 def _make_sa_score(ctx: ScorerContext) -> Scorer:
@@ -87,7 +87,7 @@ _FACTORIES: Dict[str, Callable[[ScorerContext], Scorer]] = {
     "vina": _make_vina,
     "aizynthfinder": _make_aizynthfinder,
     "askcos": _make_askcos,
-    "rf": _make_rf,
+    "surrogate": _make_surrogate,
     "sa_score": _make_sa_score,
     "product": _make_product,
 }

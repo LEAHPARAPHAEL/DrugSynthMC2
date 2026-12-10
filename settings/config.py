@@ -9,7 +9,7 @@ lists every key with its default value and is the file to copy for a new experim
 
 Layout of the YAML file: run / search settings are top-level keys; the settings of
 a backend or of a subsystem are sections (`paths`, `game`, `graph`, `vina`, `aizynthfinder`,
-`askcos`, `rf`, `product`). Unknown keys are an error (a typo never goes unnoticed).
+`askcos`, `surrogate`, `product`). Unknown keys are an error (a typo never goes unnoticed).
 
 NMCS runs one scorer per level: `level` sets the depth and `level_scorers` names
 the scorer of single levels; see `resolve_level_scorers()` for how the unnamed
@@ -52,7 +52,7 @@ NRPA_ONLY_FIELDS = ("scorer", "nrpa_batch", "nrpa_iterations", "nrpa_max_molecul
 
 # Sections of the YAML file. A section of a preset used by compare_methods is
 # process-wide (one n-gram table, one set of folders and binaries for all presets).
-SECTION_NAMES = ("paths", "game", "graph", "vina", "aizynthfinder", "askcos", "rf", "product")
+SECTION_NAMES = ("paths", "game", "graph", "vina", "aizynthfinder", "askcos", "surrogate", "product")
 PROCESS_WIDE_KEYS = SECTION_NAMES + ("ngrams_file", "generator")
 
 
@@ -65,6 +65,8 @@ class PathsConfig:
     score_cache_dir: str = "score_cache"     # persistent score cache (JSONL shards)
     proteins_dir: str = "data/proteins"      # <protein>/<protein>_box.txt + receptor files
     ngrams_dir: str = "data/ngrams"          # folder of `ngrams_file`
+    buffer_dir: str = "data/buffers/{protein}"   # labelled molecules of the surrogate / campaign (learning/buffer.py)
+    model_dir: str = "data/models/{protein}"     # versions of the surrogate model (learning/store.py)
 
 
 @dataclasses.dataclass
@@ -179,40 +181,93 @@ class AskcosConfig:
             raise ValueError("askcos: expansion_time must be > 0, max_depth and max_iterations >= 1")
 
 
+SURROGATE_KINDS = ("rf", "mlp")
+
+
 @dataclasses.dataclass
-class RfConfig:
-    """Random-forest binding scorer (scoring.rf): a random forest on Morgan count fingerprints, trained on
-    measured ligands of the target when the first molecule is scored (once per process), predicts the
-    pChEMBL value (higher = better). It is a ligand-based model: it is only trustworthy near its
-    training molecules (evaluation/surrogates/CLAUDE.md measured the generator's molecules far from them)."""
-    training_file: str = "data/rf/{protein}_ligands.csv"   # `{protein}` is replaced by the run's protein
-    smiles_column: str = "smiles"
-    value_column: str = "pchembl"            # the label: pChEMBL (-log10 of the potency in M), higher = stronger binder
-    radius: int = 2                          # Morgan radius (2 = ECFP4)
-    n_bits: int = 2048                       # fingerprint length (counts are kept)
+class RfModelConfig:
+    """Random forest (`surrogate.kind: rf`); the uncertainty is the spread of the trees."""
     n_estimators: int = 300
     min_samples_leaf: int = 1
-    # Features tried per split: a fraction of the fingerprint bits (1.0 = all of them, scikit-learn's default for a
-    # regressor and what the benchmark used; slow to fit) or "sqrt" / "log2" (much faster, a different model).
-    max_features: object = 1.0
-    seed: int = 0                            # random_state of the forest: the same file gives the same model
-    # The fit is slow (about 90 CPU-seconds for 2 600 ligands with all features). It runs once, on `fit_jobs` processes
-    # (0 = every CPU), and the fitted forest is saved to `cache_dir` (named by a digest of the training file and the
-    # settings above), from where every other process and later run loads it; "" = no file, every process fits.
-    fit_jobs: int = 0
-    cache_dir: str = "data/rf/models"
+    # Features tried per split: "sqrt" / "log2" (fast: 0.3 s for 2 000 molecules) or a fraction in (0, 1] of the
+    # fingerprint bits (1.0 = all of them, what the 2026-12-06 benchmark used; 40 times slower to fit).
+    max_features: object = "sqrt"
 
     def __post_init__(self):
-        if not self.training_file or not self.smiles_column or not self.value_column:
-            raise ValueError("rf.training_file, rf.smiles_column and rf.value_column must be set")
-        if self.radius < 0 or self.n_bits < 8 or self.n_estimators < 1 or self.min_samples_leaf < 1:
-            raise ValueError("rf: radius >= 0, n_bits >= 8, n_estimators >= 1 and min_samples_leaf >= 1 are required")
+        if self.n_estimators < 1 or self.min_samples_leaf < 1:
+            raise ValueError("surrogate.rf: n_estimators and min_samples_leaf must be >= 1")
         if isinstance(self.max_features, bool) or not (
                 self.max_features in ("sqrt", "log2")
                 or (isinstance(self.max_features, (int, float)) and 0 < self.max_features <= 1)):
-            raise ValueError("rf.max_features must be a fraction in (0, 1], 'sqrt' or 'log2'")
-        if self.fit_jobs < 0:
-            raise ValueError("rf.fit_jobs must be >= 0 (0 = every CPU)")
+            raise ValueError("surrogate.rf.max_features must be a fraction in (0, 1], 'sqrt' or 'log2'")
+
+
+@dataclasses.dataclass
+class MlpModelConfig:
+    """One network of the ensemble (`surrogate.kind: mlp`); scikit-learn's Adam trainer."""
+    hidden: list = dataclasses.field(default_factory=lambda: [512, 128])
+    max_iter: int = 200                      # epochs at most
+    learning_rate: float = 1e-3
+    weight_decay: float = 1e-4               # L2 penalty
+    early_stopping: bool = True              # hold out 10 % of the training rows, stop when the score stalls
+    patience: int = 20                       # epochs without improvement before stopping
+
+    def __post_init__(self):
+        if (not isinstance(self.hidden, list) or not self.hidden
+                or any(isinstance(h, bool) or not isinstance(h, int) or h < 1 for h in self.hidden)):
+            raise ValueError("surrogate.mlp.hidden must be a list of layer sizes, e.g. [512, 128]")
+        if self.max_iter < 1 or self.patience < 1 or self.learning_rate <= 0 or self.weight_decay < 0:
+            raise ValueError("surrogate.mlp: max_iter and patience >= 1, learning_rate > 0, weight_decay >= 0")
+
+
+@dataclasses.dataclass
+class SurrogateConfig:
+    """Learned stand-in for an expensive oracle (scoring.surrogate, learning/): a model on Morgan count
+    fingerprints, trained on the labelled buffer (`paths.buffer_dir`) by `python -m learning.trainer`, stored in
+    versions (`paths.model_dir`). The scorer `surrogate` predicts `target` and returns mean -/+ penalty * std."""
+    kind: str = "rf"                         # rf | mlp
+    target: str = "pchembl"                  # buffer column the model learns (an oracle's raw output)
+    maximize: bool = True                    # True when a higher `target` is better (pChEMBL, GenScore); False for an energy
+    uncertainty_penalty: float = 0.0         # reward = mean - penalty * std (maximize) / mean + penalty * std (minimize)
+    ensemble_size: int = 5                   # networks (mlp only)
+    radius: int = 2                          # Morgan radius (2 = ECFP4)
+    n_bits: int = 2048                       # fingerprint length (counts are kept)
+    rf: RfModelConfig = dataclasses.field(default_factory=RfModelConfig)
+    mlp: MlpModelConfig = dataclasses.field(default_factory=MlpModelConfig)
+    seed: int = 0                            # random_state of the models
+    fit_jobs: int = 0                        # processes of a random-forest fit (0 = every CPU)
+    holdout_fraction: float = 0.1            # share of the molecules kept out of training to measure the model (chosen by SMILES hash: stable)
+    min_train: int = 20                      # fewest training molecules to fit at all
+    version: Optional[int] = None            # model version the scorer uses; None = the newest when the scorer is built
+    # Files imported into the buffer as `target` before every fit (idempotent): measured ligands, a first data set.
+    # Each is a mapping `path` (`{protein}` allowed), `smiles_column`, `value_column`.
+    training_files: list = dataclasses.field(default_factory=list)
+
+    def __post_init__(self):
+        for name, cls in (("rf", RfModelConfig), ("mlp", MlpModelConfig)):
+            value = getattr(self, name)
+            if isinstance(value, dict):
+                setattr(self, name, _build(cls, value, f"surrogate.{name}"))
+            elif not isinstance(value, cls):
+                raise ValueError(f"surrogate.{name} must be a mapping, got {value!r}")
+        if self.kind not in SURROGATE_KINDS:
+            raise ValueError(f"surrogate.kind must be one of {list(SURROGATE_KINDS)}, got {self.kind!r}")
+        if not self.target:
+            raise ValueError("surrogate.target must name a column of the buffer")
+        if self.uncertainty_penalty < 0:
+            raise ValueError("surrogate.uncertainty_penalty must be >= 0")
+        if self.ensemble_size < 1 or self.radius < 0 or self.n_bits < 8 or self.min_train < 2 or self.fit_jobs < 0:
+            raise ValueError("surrogate: ensemble_size >= 1, radius >= 0, n_bits >= 8, min_train >= 2, fit_jobs >= 0")
+        if not 0.0 <= self.holdout_fraction < 1.0:
+            raise ValueError("surrogate.holdout_fraction must be in [0, 1)")
+        if self.version is not None and self.version < 1:
+            raise ValueError("surrogate.version must be >= 1 (or null for the newest)")
+        if not isinstance(self.training_files, list):
+            raise ValueError("surrogate.training_files must be a list of mappings")
+        for i, entry in enumerate(self.training_files):
+            if not isinstance(entry, dict) or set(entry) != {"path", "smiles_column", "value_column"}:
+                raise ValueError(f"surrogate.training_files[{i}] must be a mapping with exactly the keys "
+                                 "path, smiles_column, value_column")
 
 
 PRODUCT_COMPONENT_KEYS = ("scorer", "worst", "best", "weight")
@@ -265,7 +320,7 @@ _SECTION_CLASSES = {
     "vina": VinaConfig,
     "aizynthfinder": AizynthConfig,
     "askcos": AskcosConfig,
-    "rf": RfConfig,
+    "surrogate": SurrogateConfig,
     "product": ProductConfig,
 }
 
@@ -386,7 +441,7 @@ class Config:
     vina: VinaConfig = dataclasses.field(default_factory=VinaConfig)
     aizynthfinder: AizynthConfig = dataclasses.field(default_factory=AizynthConfig)
     askcos: AskcosConfig = dataclasses.field(default_factory=AskcosConfig)
-    rf: RfConfig = dataclasses.field(default_factory=RfConfig)
+    surrogate: SurrogateConfig = dataclasses.field(default_factory=SurrogateConfig)
     product: ProductConfig = dataclasses.field(default_factory=ProductConfig)
 
     def __post_init__(self):
@@ -527,6 +582,10 @@ class Config:
             return None
         return max(1, int(available * MEMORY_USABLE // AIZYNTH_PROCESS_GB))
 
+    def protein_path(self, template: str) -> str:
+        """`template` with `{protein}` replaced by this run's protein (paths.buffer_dir, paths.model_dir)."""
+        return template.replace("{protein}", self.protein)
+
     def pool_size(self) -> int:
         """Worker processes of the shared pool (1 = everything runs in the main process).
         `workers` is used as given; when it is not set the pool has one worker per CPU, but
@@ -595,9 +654,11 @@ class Config:
                 f"{c['scorer']}" + ("" if c["worst"] is None else f"[{c['worst']:g}->0, {c['best']:g}->1]")
                 + ("" if c["weight"] == 1.0 else f"^{c['weight']:g}") for c in self.product.components)
                 + (f"   floor {self.product.floor:g}" if self.product.floor else ""))
-        if "rf" in self.used_scorers():
-            lines.append(f"Random forest: {self.rf.training_file.replace('{protein}', self.protein)} "
-                         f"({self.rf.n_estimators} trees, Morgan r{self.rf.radius} {self.rf.n_bits} bits)")
+        if "surrogate" in self.used_scorers():
+            sg = self.surrogate
+            lines.append(f"Surrogate: {sg.kind} on {sg.target} ({'higher' if sg.maximize else 'lower'} = better), Morgan r{sg.radius} "
+                         f"{sg.n_bits} bits, penalty {sg.uncertainty_penalty:g} x std, model {self.protein_path(self.paths.model_dir)} "
+                         f"version {sg.version or 'newest'}")
         lines.append(f"Persistent score cache: {'on' if self.persistent_cache else 'off'}   Workers: {workers}")
         cap = self.memory_worker_cap()
         if self.workers is not None and cap is not None and self.workers > cap:
@@ -621,8 +682,8 @@ class Config:
         }
         if self.generator == "graph":
             data["graph"] = dataclasses.asdict(self.graph)
-        if "rf" in self.used_scorers():
-            data["rf"] = dataclasses.asdict(self.rf)
+        if "surrogate" in self.used_scorers():
+            data["surrogate"] = dataclasses.asdict(self.surrogate)
         if "product" in self.named_scorers():
             data["product"] = dataclasses.asdict(self.product)
         if self.algorithm == "nrpa":
