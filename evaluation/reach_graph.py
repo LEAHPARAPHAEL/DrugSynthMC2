@@ -6,7 +6,8 @@ atom the missing target neighbours are added (an unmapped neighbour becomes a ne
 unit or a fused tail), the bonds to atoms that already exist are closed, then `advance`; at the end `stop`.
 Each wanted move is looked up in `legal_moves()` of the real state; the first move that is not legal is the
 reason of the failure, explained from the tables (an atom environment that is not whitelisted, a ring size
-cap, the weight bounds, ...). Several first atoms are tried (one per symmetry class of aliphatic carbons).
+cap, the weight bounds, ...). Several first atoms are tried (one per symmetry class of aliphatic carbons, then, with `first_atom: any`, of other
+non-aromatic atoms).
 
 Static reasons are checked first, without building: an atom environment (or its hydrogen count) that is not
 in the whitelist, a ring outside the caps, a weight outside the bounds.
@@ -21,6 +22,13 @@ from graphgame.model import BOND_AROMATIC, CLASS_INFO, _ring_class, hkey_of
 from graphgame.state import GraphState, Move
 
 logger = logging.getLogger(__name__)
+
+
+BRIDGEHEAD = "N*"      # placeholder class of a fusion nitrogen in `_build_classes`
+
+
+def _class_matches(unit_class, wanted) -> bool:
+    return unit_class == wanted or (wanted == BRIDGEHEAD and unit_class in ("n", "nH"))
 
 
 class Unreachable(Exception):
@@ -68,9 +76,14 @@ def _build_classes(mol, ring):
         atom = mol.GetAtomWithIdx(idx)
         leaving = [b for b in atom.GetBonds() if b.GetOtherAtomIdx(idx) not in ring_set and b.GetIsAromatic()]
         if leaving:
-            if atom.GetSymbol() != "C" or atom.GetFormalCharge() or atom.GetDegree() != 3 or len(leaving) != 1:
-                return None, "aromatic atom shared by three rings or not a plain carbon (peri-fused system)"
-            classes.append("c")
+            if atom.GetFormalCharge() or atom.GetDegree() != 3 or len(leaving) != 1:
+                return None, "aromatic atom shared by three rings or not a plain carbon / bridgehead nitrogen (peri-fused system)"
+            if atom.GetSymbol() == "C":
+                classes.append("c")
+            elif atom.GetSymbol() == "N" and atom.GetTotalNumHs() == 0:
+                classes.append(BRIDGEHEAD)         # a ring nitrogen that a fused ring makes a bridgehead (unit class n or nH)
+            else:
+                return None, "aromatic atom shared by three rings or not a plain carbon / bridgehead nitrogen (peri-fused system)"
             continue
         cls = _ring_class(mol, idx, ring_set)
         if cls is None:
@@ -90,6 +103,9 @@ class _Construction:
     def run(self, root):
         mol = self.mol
         state = self.cls.new()
+        if not state.el:                                    # first_atom "any": the first move chooses the atom
+            atom = mol.GetAtomWithIdx(root)
+            self._play(state, Move("start", atom.GetSymbol(), atom.GetFormalCharge(), 0), f"first atom {atom.GetSymbol()}")
         self.state, self.gen2t, self.t2gen = state, [root], {root: 0}
         for _ in range(4 * mol.GetNumAtoms() + 10):
             if state.focus >= len(state.el):
@@ -163,7 +179,7 @@ class _Construction:
                     continue
                 for p in unit.positions:
                     for direction in (1, -1):
-                        if all(unit.classes[(p + k) % n] == classes[(start + direction * k) % n] for k in range(n)):
+                        if all(_class_matches(unit.classes[(p + k) % n], classes[(start + direction * k) % n]) for k in range(n)):
                             order = [ring[(start + direction * k) % n] for k in range(n)]
                             self._play(state, Move("unit", index, p, 0), f"aromatic unit {''.join(c[0] for c in unit.classes)}")
                             base = len(state.el) - n - sum(1 for q in range(n) if unit.exo[(p + q) % n])
@@ -202,6 +218,9 @@ class _Construction:
                 last = why
                 continue
             tail_classes = tuple(classes[ring.index(i)] for i in tail)
+            if BRIDGEHEAD in tail_classes:
+                last = "aromatic atom shared by three rings or not a plain carbon / bridgehead nitrogen (peri-fused system)"
+                continue
             self._play(state, Move("fuse", tail_classes, f, self.t2gen[g_target]), f"fused ring tail {''.join(c[0] for c in tail_classes)}")
             base = len(state.el) - len(tail) - sum(1 for c in tail_classes if CLASS_INFO[c][3])
             for k, t in enumerate(tail):
@@ -236,6 +255,8 @@ class _Construction:
                 return f"{what}: the focus atom {describe_env(state._key(f))} may not get this neighbour (no whitelisted environment with it)"
             if child not in model.W:
                 return f"{what}: the new atom's environment {describe_env(child)} cannot be finished"
+        if move.kind == "start":
+            return f"{what}: a molecule cannot start from {move.a} here (its bare environment cannot be finished within the weight bounds)"
         if move.kind == "close":
             tree = state._paths_from(f)
             size = tree[move.a][0] + 1 if move.a in tree else None
@@ -263,13 +284,13 @@ class _Construction:
         return f"{what}: not legal here (weight bound, ring caps, kekulization or environment of the attachment)"
 
 
-def can_build(smiles, state_cls=GraphState, max_roots=6) -> tuple:
+def can_build(smiles, state_cls=GraphState, max_roots=6, max_other_roots=3) -> tuple:
     """(built, reason): `built` when the real state reproduces the molecule exactly."""
-    built, reason, _ = build(smiles, state_cls, max_roots)
+    built, reason, _ = build(smiles, state_cls, max_roots, max_other_roots=max_other_roots)
     return built, reason
 
 
-def build(smiles, state_cls=GraphState, max_roots=6, observe=None) -> tuple:
+def build(smiles, state_cls=GraphState, max_roots=6, observe=None, max_other_roots=3) -> tuple:
     """(built, reason, events): like `can_build`; `observe(state, move, legal_moves)` is called before each move of
     the successful construction (the events it returned are collected, a failed root leaves nothing behind)."""
     mol = Chem.MolFromSmiles(smiles)
@@ -279,16 +300,22 @@ def build(smiles, state_cls=GraphState, max_roots=6, observe=None) -> tuple:
     if reasons:
         return False, reasons[0], []
     ranks = list(Chem.CanonicalRankAtoms(mol, breakTies=False))
-    roots, seen = [], set()
+    carbons, others, seen = [], [], set()
     for atom in mol.GetAtoms():
-        if atom.GetSymbol() == "C" and not atom.GetIsAromatic() and ranks[atom.GetIdx()] not in seen:
+        if not atom.GetIsAromatic() and ranks[atom.GetIdx()] not in seen:
             seen.add(ranks[atom.GetIdx()])
-            roots.append(atom.GetIdx())
-    if not roots:
-        return False, "no aliphatic carbon to start from (the first atom of the generator is a carbon)", []
+            (carbons if atom.GetSymbol() == "C" else others).append(atom.GetIdx())
+    if state_cls.CFG.first_atom == "carbon":
+        roots = carbons[:max_roots]
+        if not roots:
+            return False, "no aliphatic carbon to start from (the first atom of the generator is a carbon)", []
+    else:                                                  # carbon roots first (the same constructions as with first_atom carbon)
+        roots = carbons[:max_roots] + others[:max_other_roots]
+        if not roots:
+            return False, "no non-aromatic atom to start from (every atom is aromatic: the generator starts from an atom, not a ring)", []
     failures = Counter()
     target_key = Chem.MolToInchiKey(mol).split("-")[0]
-    for root in roots[:max_roots]:
+    for root in roots:
         events = []
         observer = (lambda st, mv, legal: events.append(observe(st, mv, legal))) if observe else None
         try:

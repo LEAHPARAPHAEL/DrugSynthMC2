@@ -1,0 +1,32 @@
+# Recall of the graph generator on several molecule sets (python -m evaluation.recall_graph).
+# Every key with its default (a tool config, not a run config).
+datasets:                          # {name, files: [CSV with a `smiles` column | .ism file], sample: optional per-set cap}
+  - name: drugs (reference, in-sample)
+    files: [data/drugs/standardized.csv]
+  - name: AR ligands (ChEMBL)
+    files: [data/rf/ar_ligands.csv]
+  - name: HER2 ligands (ChEMBL)
+    files: [result/docking_audit/her2_enrichment/chembl_her2.csv]
+  - name: DUD-E AR actives
+    files: [result/surrogates/dude/andr_actives_final.ism]
+  - name: DUD-E AR decoys (ZINC)
+    files: [result/surrogates/dude/andr_decoys_final.ism]
+  - name: DUD-E kinase decoys (ZINC)
+    files: [result/docking_audit/her2_enrichment/egfr_decoys_final.ism, result/docking_audit/her2_enrichment/vgfr2_decoys_final.ism,
+            result/docking_audit/her2_enrichment/kit_decoys_final.ism, result/docking_audit/her2_enrichment/abl1_decoys_final.ism,
+            result/docking_audit/her2_enrichment/src_decoys_final.ism, result/docking_audit/her2_enrichment/lck_decoys_final.ism,
+            result/docking_audit/her2_enrichment/jak2_decoys_final.ism, result/docking_audit/her2_enrichment/met_decoys_final.ism]
+variants:                          # rules of the generator (GraphGameConfig keys) the same molecules are built under
+  - name: as configured
+    graph: {}
+  - name: as configured, first atom carbon
+    graph: {first_atom: carbon}
+  - name: permissive (weight 100-1500, no ring caps)
+    graph: {min_mol_weight: 100.0, max_mol_weight: 1500.0, max_rings: null, max_ring_system: null, min_ring_size: null, max_ring_size: null}
+graph: {}                          # GraphGameConfig keys of the model (reference, min_count, cache_dir)
+allowed_elements: [C, N, O, S, F, Cl]
+standardize_max_mol_weight: 5000.0 # the generator's bounds decide the size, not the standardization
+sample: 2000                       # molecules per set after the restriction (null = all)
+seed: 0
+workers: 3
+output_dir: result/recall_graph

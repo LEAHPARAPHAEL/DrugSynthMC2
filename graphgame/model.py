@@ -185,6 +185,7 @@ class Model:
         self.ring_count_hist: Counter = Counter()   # rings per molecule
         self.system_hist: Counter = Counter()       # rings of the biggest ring system per molecule
         self.ring_size_molecules: Counter = Counter()   # ring size -> molecules having such a ring
+        self.start_counts: Counter = Counter()      # (element, charge) -> molecules with a non-aromatic atom of that type
         self.rebuild()
 
     # ------------------------------------------------------------------ counting
@@ -194,6 +195,7 @@ class Model:
         ri = mol.GetRingInfo()
         rings = [tuple(r) for r in ri.AtomRings()]
         self.env_counts.update({(hkey_of(a), a.GetTotalNumHs()) for a in mol.GetAtoms()})
+        self.start_counts.update({(a.GetSymbol(), a.GetFormalCharge()) for a in mol.GetAtoms() if not a.GetIsAromatic()})
         self.ring_count_hist[len(rings)] += 1
         self.ring_size_molecules.update({len(r) for r in rings})
         self.system_hist[_largest_system(rings)] += 1
@@ -224,10 +226,17 @@ class Model:
         start = positions[1] if (positions[1] - positions[0]) % n == 1 else positions[0]
         ordered = [ring[(start + 1 + k) % n] for k in range(n - 2)]
         ring_set = set(ring)
-        for a in shared:                                         # fusion atoms: plain aromatic carbons in two rings
+        bridgeheads = 0
+        for a in shared:                      # fusion atoms: aromatic atoms in two rings, a plain carbon or a bridgehead nitrogen
             atom = mol.GetAtomWithIdx(a)
-            if atom.GetSymbol() != "C" or atom.GetFormalCharge() or atom.GetDegree() != 3 or ri.NumAtomRings(a) != 2:
+            if atom.GetFormalCharge() or atom.GetDegree() != 3 or ri.NumAtomRings(a) != 2:
                 return None
+            if atom.GetSymbol() == "N" and atom.GetTotalNumHs() == 0:       # three aromatic bonds: indolizine, pyrrolotriazine ...
+                bridgeheads += 1
+            elif atom.GetSymbol() != "C":
+                return None
+        if bridgeheads > 1:                                      # a fusion bond between two nitrogens: not supported
+            return None
         if any(ri.NumAtomRings(i) != 1 for i in ordered):
             return None
         classes = [_ring_class(mol, i, ring_set) for i in ordered]
@@ -261,6 +270,7 @@ class Model:
         self.Wh = {hkey: mass_of(hkey[0]) + nh * H_MASS for hkey, nh in self.hfill.items()}
         self.types = sorted({(k[0], k[1]) for k in self.hfill if k[0][0].isupper()})   # (element, charge) of added atoms
         self.W = self._finishing_weights()
+        self.starts = [t for t in self.types if (t[0], t[1], ()) in self.W]     # atoms a molecule can start from
         self._grow_memo: dict = {}
         self.units = [(c, n) for c, n in sorted(self.unit_counts.items()) if n >= self.min_count and unit_kekulizable(c)]
         self.units = [c for c, _ in self.units]
@@ -326,6 +336,7 @@ class Model:
             "tails": [[list(k), n] for k, n in sorted(self.tail_counts.items())],
             "ring_count_hist": sorted(self.ring_count_hist.items()), "system_hist": sorted(self.system_hist.items()),
             "ring_size_molecules": sorted(self.ring_size_molecules.items()),
+            "start_counts": [[list(k), n] for k, n in sorted(self.start_counts.items())],
         }
         with open(path, "w") as handle:
             json.dump(data, handle)
@@ -342,6 +353,7 @@ class Model:
         model.ring_count_hist = Counter(dict(data["ring_count_hist"]))
         model.system_hist = Counter(dict(data["system_hist"]))
         model.ring_size_molecules = Counter(dict(data["ring_size_molecules"]))
+        model.start_counts = Counter({tuple(k): n for k, n in data.get("start_counts", [])})
         model.rebuild()
         return model
 

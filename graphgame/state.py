@@ -8,9 +8,12 @@ shortest cycle through the new bond (exact), and every state is already a molecu
 free valence with hydrogen.
 
 Moves (namedtuple Move(kind, a, b, c)):
+  start    (element, charge)               the first atom of the molecule (`first_atom: any`; the empty state's only moves)
   atom     (element, charge, bond order)   a new atom bonded to the focus
   unit     (unit index, attach position)   an aromatic ring from the catalogue, bonded to the focus by a single bond
-  fuse     (classes, atom, atom)           an aromatic ring grown on an aromatic bond (focus, atom), tail from focus to atom
+  fuse     (classes, atom, atom)           an aromatic ring grown on an aromatic bond (focus, atom), tail from focus to atom;
+                                           a fusion atom is a plain aromatic carbon or an aromatic nitrogen without a substituent
+                                           (which becomes a bridgehead nitrogen: indolizine, pyrrolotriazine, ...)
   close    (partner, bond order)           a bond between the focus and another atom (a new ring)
   advance                                  the focus gets no more neighbours; the next atom becomes the focus
   stop                                     the molecule is finished
@@ -45,7 +48,7 @@ class Move(namedtuple("Move", "kind a b c")):
 
     @property
     def move_type(self) -> int:
-        if self.kind == "atom":
+        if self.kind in ("atom", "start"):
             return _ELEMENT_CODE.get(self.a, 6)
         return {"unit": 7, "fuse": 8, "close": 9, "advance": 10, "stop": 11}[self.kind]
 
@@ -106,12 +109,19 @@ class GraphState:
 
     @classmethod
     def new(cls) -> "GraphState":
+        """The start state: empty (the first move chooses the first atom) or, with `first_atom: carbon`, one carbon."""
         s = cls()
-        s.el, s.charge, s.pi, s.sub, s.nbrs = ["C"], [0], [False], [True], [[]]
         s.focus, s.rings, s.stopped, s.seq = 0, [], False, []
-        s.lb = cls.MODEL.W.get(("C", 0, ()), INF)
-        if s.lb == INF:
-            raise ValueError("the model cannot finish a molecule that starts with a carbon")
+        if cls.CFG.first_atom == "carbon":
+            s.el, s.charge, s.pi, s.sub, s.nbrs = ["C"], [0], [False], [True], [[]]
+            s.lb = cls.MODEL.W.get(("C", 0, ()), INF)
+            if s.lb == INF:
+                raise ValueError("the model cannot finish a molecule that starts with a carbon")
+        else:
+            s.el, s.charge, s.pi, s.sub, s.nbrs = [], [], [], [], []
+            s.lb = 0.0
+            if not cls.MODEL.starts:
+                raise ValueError("the model has no atom a molecule can start from")
         s._reset_memos()
         return s
 
@@ -186,6 +196,8 @@ class GraphState:
     def _compute_moves(self) -> list:
         if self.stopped:
             return []
+        if not self.el:
+            return self._start_moves()
         moves = []
         n = len(self.el)
         if self.focus < n:
@@ -208,7 +220,18 @@ class GraphState:
             logger.error("graph generator dead end: no legal move (atoms %s)", self.el)
         return moves
 
+    def _start_moves(self) -> list:
+        """The first atom: any type the data can finish (a bare atom has a finishing weight) within the weight bounds."""
+        out = []
+        for element, charge in self.MODEL.starts:
+            key = (element, charge, ())
+            if self._accepts_ok(self.MODEL.W[key], 1 if self.MODEL.can_take_carbon(key) else 0):
+                out.append(Move("start", element, charge, 0))
+        return out
+
     def _can_stop(self) -> bool:
+        if not self.el:
+            return False
         hfill = self.MODEL.hfill
         total = 0.0
         for i in range(len(self.el)):
@@ -260,12 +283,20 @@ class GraphState:
         key = self._key(i)
         return key[0] == "c" and key[1] == 0 and len(key[2]) == 2 and key[2][0][0] == BOND_AROMATIC == key[2][1][0] and self.sub[i]
 
+    def _bridgehead_candidate(self, i) -> bool:
+        """An aromatic nitrogen of an existing ring without a substituent (two aromatic bonds): a ring fused on one of
+        its bonds makes it a bridgehead nitrogen (three aromatic bonds, no hydrogen; its pi electrons stay in the lone pair)."""
+        key = self._key(i)
+        return key[0] in ("n", "nh") and key[1] == 0 and len(key[2]) == 2 and all(b == BOND_AROMATIC for b, _ in key[2])
+
     def _fuse_moves(self, f, cap_total, cap_f):
-        if not self.MODEL.tails or not self._plain_aromatic_carbon(f):
+        if not self.MODEL.tails or not (self._plain_aromatic_carbon(f) or self._bridgehead_candidate(f)):
             return []
         out = []
         for g, bond in self.nbrs[f]:
-            if bond != BOND_AROMATIC or not self._plain_aromatic_carbon(g):
+            if bond != BOND_AROMATIC:
+                continue
+            if not (self._plain_aromatic_carbon(g) or (self._bridgehead_candidate(g) and not self._bridgehead_candidate(f))):
                 continue
             for tail in self.MODEL.tails:
                 for classes in {tail, tail[::-1]}:      # both orientations, one when the tail is symmetric
@@ -274,7 +305,23 @@ class GraphState:
                         out.append(move)
         return out
 
+    def _fuse_bridgehead_if_legal(self, f, g, classes):
+        """A fusion with a nitrogen atom: that atom changes type (pyridine / pyrrole type -> bridgehead) and so do the
+        environments of its neighbours, so the result is judged on a trial copy instead of incrementally."""
+        m = len(classes)
+        if not self._ring_ok(m + 2, (f, g) + tuple(range(len(self.el), len(self.el) + m))):
+            return None
+        if not self._kekulizable_after_fusion(f, g, classes):
+            return None
+        trial = self.clone()
+        trial._add_tail(classes, f, g)
+        lb = sum(trial._cost(i) for i in range(len(trial.el)))
+        cap = sum(1 for i in range(trial.focus, len(trial.el)) if trial._takes_carbon(i, trial._key(i)))
+        return Move("fuse", classes, f, g) if self._accepts_ok(lb, cap) else None
+
     def _fuse_if_legal(self, f, g, classes, cap_total, cap_f):
+        if self._bridgehead_candidate(f) or self._bridgehead_candidate(g):
+            return self._fuse_bridgehead_if_legal(f, g, classes)
         m = len(classes)
         symbols = [CLASS_INFO[c][0] for c in classes]
         kf2 = self._key(f, ((BOND_AROMATIC, symbols[0]),))
@@ -317,6 +364,7 @@ class GraphState:
                     component.add(v)
                     stack.append(v)
         pi = {i for i in component if self.pi[i]}
+        pi -= {i for i in (f, g) if self.el[i] in ("n", "nh")}      # a fusion nitrogen keeps its lone pair: no double bond
         edges = [(u, v) for u in component for v, b in self.nbrs[u] if b == BOND_AROMATIC and u < v]
         base = len(self.el)
         previous = f
@@ -428,7 +476,9 @@ class GraphState:
     def play(self, move: Move):
         self.seq.append(move)
         kind = move.kind
-        if kind == "atom":
+        if kind == "start":
+            self._add_atom(move.a, move.b)
+        elif kind == "atom":
             self._add_atom(move.a, move.b)
             self._bond(self.focus, len(self.el) - 1, move.c)
         elif kind == "unit":
@@ -490,12 +540,14 @@ class GraphState:
         self.rings.append(frozenset([f, g] + list(range(base, base + len(classes)))))
         for i in (f, g):                              # the fusion atoms take no substituent any more
             self.sub[i] = False
+            if self.el[i] in ("n", "nh"):             # a fusion nitrogen is a bridgehead (three aromatic bonds, no double bond)
+                self.el[i], self.pi[i] = "nh", False
 
     # ------------------------------------------------------------------ the molecule
 
     def is_complete(self) -> bool:
         hfill = self.MODEL.hfill
-        return all(self._key(i) in hfill for i in range(len(self.el)))
+        return bool(self.el) and all(self._key(i) in hfill for i in range(len(self.el)))
 
     def mol_weight(self) -> float:
         """Weight with every free valence filled by hydrogen (None while some atom cannot be filled)."""

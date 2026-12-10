@@ -23,6 +23,11 @@ class GraphGameConfig:
     # ring) is a macrocycle in the data: the smallest ones have 11 atoms (7 molecules show a 5-atom one, an
     # artefact of aromaticity perception). Smaller rings of that kind are refused.
     aromatic_bridge_min_ring: int = 11
+    # The first atom of a molecule. "any": the first move of a molecule chooses it among the atom types the data allows
+    # (C N O S F Cl and the charged N / O of nitro and N-oxide groups; the playout prior weights them by how many reference
+    # molecules contain such a non-aromatic atom). "carbon": every molecule starts from an aliphatic carbon (the first
+    # version of the generator; the start state is then already one atom).
+    first_atom: str = "any"
     # Where the data comes from (the run's `graph` section): the reference molecules the patterns are counted in,
     # the minimum number of molecules a pattern needs, a folder for the fitted model / prior (a few KB, reused
     # by every process and every run with the same reference and rules), and whether to use the prior
@@ -45,6 +50,8 @@ class GraphGameConfig:
                 raise ValueError(f"graph.{name} must be 'data', null or an integer >= 1, got {value!r}")
         if self.min_count < 1:
             raise ValueError("graph.min_count must be >= 1")
+        if self.first_atom not in ("any", "carbon"):
+            raise ValueError(f"graph.first_atom must be 'any' or 'carbon', got {self.first_atom!r}")
         if not self.reference or not self.cache_dir:
             raise ValueError("graph.reference and graph.cache_dir must be set")
         if self.aromatic_bridge_min_ring < 3:

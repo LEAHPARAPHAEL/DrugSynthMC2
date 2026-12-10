@@ -84,6 +84,8 @@ def _count_chunk(args):
 
 def _add_events(counts, events):
     for context, sig, stop_legal, bucket in events:
+        if sig[0] == "start":                   # the first atom is not counted from the replays (their root is a choice of the harness)
+            continue
         if sig[0] == "stop":
             counts["stop_yes"][bucket] += 1
             counts["stop_legal"][bucket] += 1
@@ -100,6 +102,7 @@ def _add_events(counts, events):
 class Prior:
     def __init__(self, counts, cfg=None):
         self.counts = counts
+        counts.setdefault("start", Counter())
         self.stop_ramp_start = cfg.stop_ramp_start if cfg else 0.8
         self.stop_ramp_strength = cfg.stop_ramp_strength if cfg else 5.0
         self.max_weight = cfg.max_mol_weight if cfg else 800.0
@@ -109,7 +112,7 @@ class Prior:
 
     @staticmethod
     def empty_counts():
-        return {k: Counter() for k in ("full", "context", "coarse", "coarse_context", "global", "stop_yes", "stop_legal")}
+        return {k: Counter() for k in ("full", "context", "coarse", "coarse_context", "global", "stop_yes", "stop_legal", "start")}
 
     # ------------------------------------------------------------------ fitting
 
@@ -128,6 +131,7 @@ class Prior:
             built += ok
             for name in counts:
                 counts[name].update(part[name])
+        counts["start"] = Counter(model.start_counts)            # molecules with a non-aromatic atom of each type
         logger.info("prior fitted on %d of %d molecules (%d decisions)", built, len(smiles), sum(counts["global"].values()))
         prior = cls(counts, cfg)
         prior.molecules = built
@@ -159,6 +163,10 @@ class Prior:
     def log_priors(self, state, moves) -> list:
         """One log-weight per legal move (same order)."""
         n = len(state.el)
+        if n == 0:                                            # the first atom: by how many reference molecules contain such an atom
+            weights = [self.counts["start"].get((m.a, m.b), 0) + 1.0 for m in moves]
+            total = sum(weights)
+            return [math.log(w / total) for w in weights]
         context = state._key(state.focus) if state.focus < n else None
         tree = state._paths_from(state.focus) if context is not None and any(m.kind == "close" for m in moves) else None
         sigs = [signature(state, m, tree) if m.kind != "stop" else None for m in moves]

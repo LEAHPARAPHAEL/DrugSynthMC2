@@ -76,6 +76,7 @@ graph:
   min_ring_size: data           # atoms of the smallest cycle through a new ring bond
   max_ring_size: data
   aromatic_bridge_min_ring: 11  # a ring running across an aromatic ring needs at least this many atoms
+  first_atom: any               # any = the first move chooses the first atom (C N O S F Cl, charged N / O of nitro, N-oxide); carbon = every molecule starts from a carbon
   reference: data/drugs/standardized.csv   # reference molecules (python -m preprocessing.standardize), column `smiles`
   min_count: 3                  # a pattern must occur in at least this many reference molecules
   cache_dir: data/graph         # fitted model and prior (small JSON files, named by a digest of their inputs)

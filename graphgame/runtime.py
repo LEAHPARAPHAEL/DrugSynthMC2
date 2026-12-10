@@ -19,7 +19,7 @@ from graphgame.state import GraphState
 
 logger = logging.getLogger(__name__)
 
-VERSION = 1                       # bump when the model / prior computation changes
+VERSION = 2                       # bump when the model / prior computation changes (2: bridgehead nitrogen tails, start atoms)
 _NOT_RULES = ("reference", "cache_dir", "use_prior")      # graph keys that do not change the fitted files
 
 
