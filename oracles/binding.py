@@ -25,6 +25,11 @@ def pocket_path(receptor):
     return os.path.splitext(receptor)[0] + "_pocket.pdb"
 
 
+def _heavy_atoms(smiles):
+    mol = Chem.MolFromSmiles(smiles)
+    return mol.GetNumHeavyAtoms() if mol is not None else 0
+
+
 class UnidockGenscoreOracle(Oracle):
     name = "unidock_genscore"
 
@@ -61,7 +66,9 @@ class UnidockGenscoreOracle(Oracle):
                 return rows
             names = [f"l{i}" for i in ready]
             with self.timed("docking"):
-                crashed = self.dock.dock_robust(directory, names)
+                crashed = []
+                for chunk in self._dock_chunks(smiles, ready):
+                    crashed += self.dock.dock_robust(directory, [f"l{i}" for i in chunk])
                 out = os.path.join(directory, "out")
             if len(names) > 1 and len(crashed) == len(names):
                 raise OracleError(f"Uni-Dock crashed on every ligand of a batch of {len(names)}: see {directory}/unidock.log")
@@ -74,6 +81,19 @@ class UnidockGenscoreOracle(Oracle):
         finally:
             if not sg.keep_files:
                 shutil.rmtree(directory, ignore_errors=True)
+
+    def _dock_chunks(self, smiles, ready):
+        """Molecule indices grouped into Uni-Dock calls. Uni-Dock segfaults on batches of several LARGE ligands (6 or more
+        with 35+ heavy atoms crashed in 2 of 3 trials, 3 never did; batches of smaller ligands were safe up to 32-64), so
+        large ligands go in calls of `large_dock_batch_size` and the others in calls of `dock_batch_size`."""
+        sg = self.settings
+        is_large = {i: _heavy_atoms(smiles[i]) >= sg.large_ligand_atoms for i in ready}
+        large = [i for i in ready if is_large[i]]
+        rest = [i for i in ready if not is_large[i]]
+        chunks = []
+        for group, size in ((rest, sg.dock_batch_size), (large, sg.large_dock_batch_size)):
+            chunks += [group[k:k + size] for k in range(0, len(group), size)]
+        return chunks
 
     def _collect_poses(self, directory, out, ready, rows):
         """{molecule index: [pose molecules]}; the Uni-Dock affinity of the first pose goes into the row."""

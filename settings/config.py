@@ -332,7 +332,10 @@ class UnidockGenscoreConfig:
     conformer_seed: int = 0                  # RDKit embedding seed of the ligand
     score_poses: int = 1                     # GenScore scores the first N poses; the label uses the first (best Vina score)
     genscore_models: list = dataclasses.field(default_factory=lambda: ["GT_0.0_1", "GT_ft_0.5_1", "GT_ft_1.0_1", "GatedGCN_ft_0.5_1"])
-    batch_size: int = 256                    # molecules per Uni-Dock / GenScore call
+    batch_size: int = 256                    # molecules labelled per round trip (preparation, Uni-Dock calls, GenScore call)
+    dock_batch_size: int = 32                # ligands per Uni-Dock call (it segfaults on big batches of large ligands, see oracles/CLAUDE.md)
+    large_ligand_atoms: int = 35             # a ligand with at least this many heavy atoms is "large"
+    large_dock_batch_size: int = 3           # ligands per Uni-Dock call for large ligands (measured 2026-12-10: 3 never crashed)
     prep_workers: int = 4                    # processes preparing ligands (RDKit embedding + obabel)
     timeout: float = 3600.0                  # seconds per external call (Uni-Dock, one GenScore batch)
     python: str = "~/.cache/dsmc-benchmark/env-genscore/bin/python"      # interpreter of the GenScore environment
@@ -344,8 +347,10 @@ class UnidockGenscoreConfig:
     def __post_init__(self):
         if self.search_mode not in UNIDOCK_MODES:
             raise ValueError(f"oracle.unidock_genscore.search_mode must be one of {list(UNIDOCK_MODES)}, got {self.search_mode!r}")
-        if self.num_modes < 1 or self.score_poses < 1 or self.batch_size < 1 or self.prep_workers < 1:
-            raise ValueError("oracle.unidock_genscore: num_modes, score_poses, batch_size, prep_workers must be >= 1")
+        if min(self.num_modes, self.score_poses, self.batch_size, self.prep_workers, self.dock_batch_size,
+               self.large_dock_batch_size, self.large_ligand_atoms) < 1:
+            raise ValueError("oracle.unidock_genscore: num_modes, score_poses, batch_size, prep_workers, dock_batch_size, "
+                             "large_dock_batch_size, large_ligand_atoms must be >= 1")
         if self.score_poses > self.num_modes:
             raise ValueError("oracle.unidock_genscore.score_poses cannot exceed num_modes")
         if self.timeout <= 0:

@@ -182,7 +182,10 @@ oracle:
     conformer_seed: 0           # RDKit embedding seed of the ligand
     score_poses: 1              # GenScore scores the first N poses (the label uses the first); N > 1 adds genscore_best
     genscore_models: [GT_0.0_1, GT_ft_0.5_1, GT_ft_1.0_1, GatedGCN_ft_0.5_1]
-    batch_size: 256             # molecules per Uni-Dock / GenScore call
+    batch_size: 256             # molecules labelled per round trip (preparation, Uni-Dock calls, GenScore call)
+    dock_batch_size: 32         # ligands per Uni-Dock call (it segfaults on big batches of large ligands)
+    large_ligand_atoms: 35      # a ligand with at least this many heavy atoms is "large"
+    large_dock_batch_size: 3    # ligands per Uni-Dock call for large ligands
     prep_workers: 4             # processes preparing ligands (RDKit embedding + obabel)
     timeout: 3600.0             # seconds per external call
     python: ~/.cache/dsmc-benchmark/env-genscore/bin/python        # interpreter of the GenScore environment (torch, torch_geometric)
