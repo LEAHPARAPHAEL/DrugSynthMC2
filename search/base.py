@@ -13,6 +13,7 @@ import random
 import time
 
 from game import smiles_gen
+from scoring.base import BATCH, CHEAP
 from scoring.cache import ScoreCache
 from scoring.registry import make_scorer
 from search.checkpoint import SearchCheckpointMixin
@@ -120,7 +121,7 @@ class Search(SearchCheckpointMixin):
     def _score(self, scorer, state):
         """Raw score of `state`, through the cache (failures are never cached).
         Real scoring time is appended to `<job>_timing`."""
-        if scorer.cheap:
+        if scorer.kind == CHEAP:
             return scorer.score(state)
         if self._external:
             external = self._external.get((scorer.name, state.to_smiles()))
@@ -128,7 +129,8 @@ class Search(SearchCheckpointMixin):
                 return external
         misses = self.cache.misses
         start = time.perf_counter()
-        raw = self.cache.score(scorer, state)
+        # a BATCH scorer is only ever called through score_many (a lone molecule is a batch of one)
+        raw = self.cache.score_many(scorer, [state])[0] if scorer.kind == BATCH else self.cache.score(scorer, state)
         if self.cache.misses != misses:
             self._trace("timing", f"{scorer.name} {time.perf_counter() - start}")
         return raw

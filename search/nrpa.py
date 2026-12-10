@@ -11,6 +11,7 @@ import time
 
 import numpy as np
 
+from scoring.base import WORKER
 from search import pool
 from search.base import Search, new_state, register_search
 from scoring.lipinski import INVALID_LIPINSKI_SCORE
@@ -64,9 +65,9 @@ class NRPA(Search):
         self.num_mol_count = 0
         self.batch = config.nrpa_batch
         self.pool_size = config.pool_size()
-        if self.batch > 1 and (self.pool_size <= 1 or self.scorer.cheap or not self.scorer.parallel_safe):
+        if self.batch > 1 and (self.pool_size <= 1 or self.scorer.kind != WORKER):
             logger.warning("nrpa_batch > 1 needs a worker pool (workers > 1) and an "
-                           f"expensive parallel-safe scorer ({self.scorer.name} is not); running serially.")
+                           f"worker-kind scorer (vina, aizynthfinder, ...; {self.scorer.name} is not); running serially.")
             self.batch = 1
         self.iterations = config.nrpa_iterations
         self.max_mol_count = config.nrpa_max_molecule_calls
@@ -167,7 +168,7 @@ class NRPA(Search):
         n = min(self.batch, self.iterations - frame["iteration"],
                 self.max_mol_count - 1 - self.num_mol_count)
         policy = list(frame["policy"])
-        scorers = [self.scorer] if not self.scorer.cheap else []
+        scorers = [self.scorer] if self.scorer.kind == WORKER else []
         tasks = [(policy, random.getrandbits(63), scorers) for _ in range(n)]
         pool_ = pool.get_pool(self.pool_size, self.cache.persist_dir)
         for state, raws in pool_.map(_playout_and_score, tasks, chunksize=1):

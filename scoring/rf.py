@@ -12,7 +12,7 @@ import os
 
 import numpy as np
 
-from scoring.base import Scorer
+from scoring.base import WORKER, Scorer
 from settings.config import active
 from utils.smiles_utils import parse_smiles
 
@@ -124,8 +124,7 @@ class RfScorer(Scorer):
 
     name = "rf"
     maximize = True
-    cheap = False            # a prediction costs about 10-30 ms (300 trees): worth the cache and the pool
-    parallel_safe = True
+    kind = WORKER            # a prediction costs about 10-30 ms (300 trees): worth the cache and the pool
 
     def __init__(self, protein):
         if not protein:

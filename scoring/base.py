@@ -8,10 +8,17 @@ FAILED_SYNTHESIS_SCORE = 1000.0
 UNSOLVED_SYNTHESIS_SCORE = 1.0
 
 
+# Where the search runs a scorer (`Scorer.kind`):
+CHEAP = "cheap"      # microseconds: inline, never cached
+WORKER = "worker"    # expensive, one state per call, safe in several processes: runs in the pool next to the playout
+BATCH = "batch"      # best called on many states at once (`score_many`), in the process that owns it (a model, a GPU)
+
+
 class Scorer:
     """Turns a `State` into one raw number.
 
-    Subclasses set the class attributes below and implement `score()`.
+    Subclasses set the class attributes below and implement `score()` (and
+    `score_many()` when a batch is cheaper than a loop).
     Instances must be picklable (they are sent to pool workers), so keep only
     plain data on them and import heavy modules inside `score()`.
 
@@ -19,10 +26,7 @@ class Scorer:
         name: registry name ("lipinski", "vina", "aizynthfinder").
         maximize: True if a higher raw value is better (Lipinskiness);
             False if lower is better (docking affinity, synthesis score).
-        cheap: True if scoring costs microseconds (never worth a pool
-            round-trip or a cache entry).
-        parallel_safe: True if several processes may call `score()` at the
-            same time without clobbering each other.
+        kind: CHEAP, WORKER or BATCH (see above).
         failure_value: raw value returned when scoring failed; None if the
             scorer cannot fail. For a minimised scorer it is a high value
             (1000.0), for a maximised one a value below every real score.
@@ -33,8 +37,7 @@ class Scorer:
 
     name = ""
     maximize = False
-    cheap = False
-    parallel_safe = False
+    kind = BATCH
     failure_value = None
     unit_range = None
 
@@ -42,6 +45,11 @@ class Scorer:
         """Raw score of a (terminal or partial) state. Never raises: a failed
         evaluation returns `failure_value`."""
         raise NotImplementedError
+
+    def score_many(self, states) -> list:
+        """Raw scores of several states, same order. Override when one batch is
+        cheaper than a loop (a neural model, a GPU docking batch)."""
+        return [self.score(state) for state in states]
 
     def utility(self, raw: float) -> float:
         """Direction-normalised value: higher is always better (exact negation

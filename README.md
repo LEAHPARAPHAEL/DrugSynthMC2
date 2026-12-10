@@ -61,6 +61,8 @@ Paths are relative to the folder you run from (the repo root). The defaults are 
 | `tie_break` | `none` | How candidates with equal scores are ordered. `none` keeps the first one. `lipinski` prefers the higher Lipinskiness. |
 | `result` | `best-terminal` | Which molecule the search returns. `best-terminal` returns the best finished molecule seen anywhere, ranked by the top-level scorer. If the top-level scorer is vina, aizynthfinder or askcos, it is then evaluated on every finished molecule, which is expensive, and a warning is logged. `frame-best` returns what the top frame ends with and costs nothing extra. |
 | `best_secondary_scorer` | the level-1 scorer | Only for `best-terminal`: the scorer that breaks ties between equal top-level scores. |
+| `batch_size` | 256 | Molecules the search builds, then scores in one call of a batch-kind scorer (a learned model). Only changes speed, not results. |
+| `harvest` | 0 (off) | Keeps the best N distinct terminal molecules each search sees (ranked by the top-level scorer), for the active-learning campaign; costs one top-scorer evaluation per terminal molecule. |
 | `pool_estimates` | false | Opt-in. Runs all the pruning estimate playouts of a node's candidates, with their scoring, as one batch in the worker pool. Needs `prune_ratio` and `prune_playouts` of at least 1. |
 | `parallel_level` | 0 (off) | Opt-in. At a level K+1 node, the level-K sub-search of every candidate that is not pruned runs in a worker process. K must be at least 1 and below `level`. Results are merged in candidate order. |
 
@@ -99,7 +101,7 @@ There are no environment variables any more: a SLURM array of runs uses one conf
 
 All parallelism uses one process-wide pool of `workers` worker processes. The pool is created on first use and ends with the program. Workers load their own Vina and AiZynthFinder code, keep their own in-memory score cache, and ignore SIGUSR1.
 
-- **Level-1 batches (NMCS, on by default).** At a level-1 node, all candidate playouts and their scoring are sent to the pool at once. This happens when the level-1 scorer, or a best-terminal scorer, is vina or aizynthfinder. With all-lipinski scorers nothing is sent to the pool, because scoring is cheaper than the round-trip.
+- **Level-1 batches (NMCS, on by default).** At a level-1 node, all candidate playouts and their scoring are sent to the pool at once. This happens when the level-1 scorer, or a best-terminal scorer, is a `WORKER`-kind scorer (vina, aizynthfinder, askcos, rf). With all-lipinski scorers nothing is sent to the pool, because scoring is cheaper than the round-trip.
 - **`pool_estimates`.** The same idea for the pruning estimates at levels 2 and above.
 - **`parallel_level: K`.** Whole level-K sub-searches run side by side in workers. Each worker runs its sub-search serially.
 - **`nrpa_batch: B`.** B level-1 playouts of NRPA at a time.

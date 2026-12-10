@@ -3,7 +3,7 @@
 import logging
 import math
 
-from scoring.base import Scorer
+from scoring.base import BATCH, CHEAP, WORKER, Scorer
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +22,8 @@ class ProductScorer(Scorer):
     whole score a failure: `FAILED_PRODUCT_SCORE`, never selected. With `floor` > 0 no factor falls below it.
 
     Components are scored one after the other and are not cached individually (the cache holds the product);
-    the product is cheap / parallel-safe only if every component is.
+    the product runs where its most demanding component runs: BATCH if any component is (it then needs the
+    parent process), else WORKER if any is, else CHEAP.
     """
 
     name = "product"
@@ -36,22 +37,29 @@ class ProductScorer(Scorer):
             raise ValueError("a product scorer needs at least one component")
         self.components = [(scorer, float(worst), float(best), float(weight)) for scorer, worst, best, weight in components]
         self.floor = float(floor)
-        self.cheap = all(c[0].cheap for c in self.components)
-        self.parallel_safe = all(c[0].parallel_safe for c in self.components)
+        kinds = {c[0].kind for c in self.components}
+        self.kind = BATCH if BATCH in kinds else WORKER if WORKER in kinds else CHEAP
 
     def cache_key_params(self):
         return (self.floor, tuple((s.name, s.cache_key_params(), worst, best, weight)
                                   for s, worst, best, weight in self.components))
 
     def score(self, state) -> float:
-        total = 1.0
+        return self.score_many([state])[0]
+
+    def score_many(self, states) -> list:
+        """Each component scores the whole batch (so a batch component is called once); a state with a failed
+        component gets FAILED_PRODUCT_SCORE."""
+        totals = [1.0] * len(states)
         for scorer, worst, best, weight in self.components:
-            raw = scorer.score(state)
-            if not isinstance(raw, (int, float)) or scorer.is_failure(raw):
-                return FAILED_PRODUCT_SCORE
-            factor = max(self.floor, unit_factor(raw, worst, best))
-            total *= factor ** weight
-        return total
+            for i, raw in enumerate(scorer.score_many(states)):
+                if totals[i] == FAILED_PRODUCT_SCORE:
+                    continue
+                if not isinstance(raw, (int, float)) or scorer.is_failure(raw):
+                    totals[i] = FAILED_PRODUCT_SCORE
+                else:
+                    totals[i] *= max(self.floor, unit_factor(raw, worst, best)) ** weight
+        return totals
 
     def __repr__(self):
         return "ProductScorer(" + " x ".join(f"{s.name}[{w:g}->0,{b:g}->1]^{wt:g}" for s, w, b, wt in self.components) + ")"

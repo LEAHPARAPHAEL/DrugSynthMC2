@@ -14,7 +14,7 @@ import subprocess
 import time
 import uuid
 
-from scoring.base import FAILED_DOCKING_SCORE, Scorer
+from scoring.base import FAILED_DOCKING_SCORE, WORKER, Scorer
 from settings.config import active
 
 logger = logging.getLogger(__name__)
@@ -379,10 +379,8 @@ class VinaScorer(Scorer):
 
     name = "vina"
     maximize = False
-    cheap = False
-    # Temporary ligand files are unique per call (step 4.1), so several
-    # processes may dock concurrently (the GPU/CPU is shared, though).
-    parallel_safe = True
+    # Temporary ligand files are unique per call, so several processes may dock concurrently (the GPU/CPU is shared, though).
+    kind = WORKER
     failure_value = FAILED_DOCKING_SCORE
 
     def __init__(self, protein, search_depth=None):

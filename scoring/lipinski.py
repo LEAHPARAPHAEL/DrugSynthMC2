@@ -6,7 +6,7 @@ from rdkit import Chem
 from rdkit.Chem import Lipinski
 
 from game.rules import NUMBERS
-from scoring.base import Scorer
+from scoring.base import CHEAP, Scorer
 from utils.smiles_utils import parse_smiles
 
 logger = logging.getLogger(__name__)
@@ -39,8 +39,7 @@ class LipinskiScorer(Scorer):
 
     name = "lipinski"
     maximize = True
-    cheap = True
-    parallel_safe = True
+    kind = CHEAP
     unit_range = (0.0, 2.0)                          # the best possible value is 2.0 (-2.0 = invalid molecule)
 
     def __init__(self, o_to_c_target=None, n_to_c_target=None):

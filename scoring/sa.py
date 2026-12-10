@@ -4,7 +4,7 @@ import logging
 import os
 import sys
 
-from scoring.base import FAILED_SYNTHESIS_SCORE, Scorer
+from scoring.base import CHEAP, FAILED_SYNTHESIS_SCORE, Scorer
 from utils.smiles_utils import parse_smiles
 
 logger = logging.getLogger(__name__)
@@ -36,8 +36,7 @@ class SAScorer(Scorer):
 
     name = "sa_score"
     maximize = False
-    cheap = True
-    parallel_safe = True
+    kind = CHEAP
     failure_value = FAILED_SYNTHESIS_SCORE
     unit_range = (10.0, 1.0)
 

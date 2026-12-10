@@ -34,6 +34,8 @@ width: 0                     # candidate moves sampled per node; 0 = every legal
 tie_break: none              # equal scores: none = keep the first | lipinski = higher Lipinskiness wins
 result: best-terminal        # best-terminal = best molecule seen anywhere | frame-best = what the top frame ended with
 # best_secondary_scorer: lipinski   # best-terminal ties are broken by this scorer (default: the level-1 scorer)
+batch_size: 256              # molecules scored per call of a BATCH-kind scorer (a model); also the chunk the search builds before scoring
+harvest: 0                   # keep the best N distinct terminal molecules a search sees (campaign input); 0 = off
 pool_estimates: false        # opt-in: pruning estimate playouts of a node run in the worker pool
 parallel_level: 0            # opt-in: run the level-K sub-searches of a level K+1 node in the pool (K = this value; 0 = off)
 # Lazy pruning, off unless prune_ratio is set:

@@ -24,6 +24,7 @@ import random
 import time
 from typing import Any, List, Optional
 
+from scoring.base import BATCH, CHEAP, WORKER
 from search import pool
 from search.base import Search, playout, register_search
 
@@ -52,7 +53,7 @@ def _run_subsearch(task):
     """Runs in a pool worker (parallel_level): the whole sub-search of one
     candidate, serially, with a private random seed. Returns what the parent
     needs to carry on as if the child frame had returned: the result state, the
-    best terminal found, the pruning observations (replayed in the parent) and the
+    best terminal and harvested molecules found, the pruning observations (replayed in the parent) and the
     raw scores of the result state under the parent's scorers."""
     config, ctx, job_name, scorers, start_time, state, level, seed, prune_state, score_names = task
     random.seed(seed)
@@ -73,7 +74,7 @@ def _run_subsearch(task):
         raws[(name, result.to_smiles())] = search._score(scorer, result)
     observed = search.pruner.observed if search.pruner is not None else []
     deltas = (search.pruner.pruned - pruned0, search.pruner.spared - spared0) if search.pruner is not None else (0, 0)
-    return result, search.best_terminal, observed, deltas, raws
+    return result, search.best_terminal, observed, deltas, raws, search.harvested
 
 
 # ------------------------------------------------------------------- bookkeeping
@@ -162,6 +163,11 @@ class NMCS(Search):
         self.tie_scorer = self._scorer("lipinski") if config.tie_break == "lipinski" else None
         self.track_best = config.result == "best-terminal"
         self.secondary = self._scorer(config.secondary_scorer_name()) if self.track_best else None
+        self.harvest = config.harvest
+        self.harvested = {}                 # SMILES -> top-scorer utility of the best `harvest` distinct terminal molecules seen
+        self.batch_size = config.batch_size
+        # Scorers that rank every finished molecule besides the frame's own (result: best-terminal, harvest).
+        self._terminal_scorers = [self.top_scorer, self.secondary] if self.track_best else [self.top_scorer] if self.harvest else []
         self.heuristic_weight = config.heuristic_weight
         self.width = config.width
         self.pruner = Pruner(config.prune_ratio, config.prune_window) if config.pruning else None
@@ -174,35 +180,36 @@ class NMCS(Search):
                            "(workers > 1); running serially.")
         # Best terminal molecule of this search, as (state, top utility, secondary utility).
         self.best_terminal = None
-        if self.track_best and not self.top_scorer.cheap:
+        if self.track_best and self.top_scorer.kind != CHEAP:
             logger.warning(
                 "result: best-terminal ranks every finished molecule with the top-level "
                 f"scorer ({self.top_scorer.name}), which is expensive; result: frame-best avoids it."
             )
-        self._pool_scorer_cache = {}
+        self._scorer_cache = {}
+
+    def _scorers_of(self, level, kind):
+        """Scorers of `kind` that rank a finished molecule of a frame at `level`: the frame's own, plus the
+        best-terminal / harvest ones. WORKER scorers are computed in the pool next to the playout, BATCH ones
+        in the parent, on a whole batch."""
+        if (level, kind) not in self._scorer_cache:
+            unique = {s.name: s for s in [self.scorers[level - 1], *self._terminal_scorers]}
+            self._scorer_cache[(level, kind)] = [s for s in unique.values() if s.kind == kind]
+        return self._scorer_cache[(level, kind)]
 
     def _pool_scorers(self, level):
-        """Scorers a pool worker computes for a candidate of a frame at `level`
-        (the frame's scorer, plus the best-terminal ones), expensive and
-        parallel-safe only: everything else is cheap to do in the parent."""
-        if level not in self._pool_scorer_cache:
-            needed = [self.scorers[level - 1]]
-            if self.track_best:
-                needed += [self.top_scorer, self.secondary]
-            unique = {s.name: s for s in needed}
-            self._pool_scorer_cache[level] = [s for s in unique.values() if not s.cheap and s.parallel_safe]
-        return self._pool_scorer_cache[level]
+        return self._scorers_of(level, WORKER)
 
     def _pool(self):
         return pool.get_pool(self.pool_size, self.cache.persist_dir)
 
     # ---------------------------------------------------------------- checkpoint
     def _search_payload(self):
-        return {"best_terminal": self.best_terminal, "pruner": self.pruner}
+        return {"best_terminal": self.best_terminal, "pruner": self.pruner, "harvested": self.harvested}
 
     def _restore_search(self, data):
         self.best_terminal = data.get("best_terminal")
         self.pruner = data.get("pruner")
+        self.harvested = data.get("harvested", {})
 
     def _checkpoint_log_lines(self, stack):
         lines = []
@@ -229,7 +236,7 @@ class NMCS(Search):
         raw = self._score(scorer, state)
         utility = scorer.utility(raw)
         self._trace("candidates", f"{self._smiles(state)} {frame.level} {scorer.name} {raw}")
-        if self.track_best:
+        if self._terminal_scorers:
             self._track_terminal(state)
         if scorer.is_failure(raw):
             return utility
@@ -247,9 +254,36 @@ class NMCS(Search):
                 self._trace("progress", f"{self._elapsed()} {self._smiles(state)} {utility}")
         return utility
 
+    def _harvest(self, state):
+        """Keep the `harvest` best distinct terminal molecules by top-scorer utility."""
+        raw = self._score(self.top_scorer, state)
+        smiles = self._smiles(state)
+        if self.top_scorer.is_failure(raw) or smiles in self.harvested:
+            return
+        self.harvested[smiles] = self.top_scorer.utility(raw)
+        if len(self.harvested) > self.harvest:
+            del self.harvested[min(self.harvested, key=self.harvested.get)]
+
+    def _merge_harvest(self, other):
+        """Adopt the molecules a worker sub-search harvested."""
+        for smiles, utility in other.items():
+            if smiles not in self.harvested:
+                self.harvested[smiles] = utility
+        while len(self.harvested) > self.harvest:
+            del self.harvested[min(self.harvested, key=self.harvested.get)]
+
+    def harvest_list(self):
+        """[(smiles, utility)] of the harvested molecules, best first."""
+        return sorted(self.harvested.items(), key=lambda item: -item[1])
+
     def _track_terminal(self, state):
-        """Best-terminal bookkeeping: top-level scorer first, secondary scorer on ties."""
+        """Terminal-molecule bookkeeping: the harvest list, and for result: best-terminal the top-level scorer
+        first, the secondary scorer on ties."""
         if not state.terminal():
+            return
+        if self.harvest:
+            self._harvest(state)
+        if not self.track_best:
             return
         secondary_raw = self._score(self.secondary, state)
         if not isinstance(secondary_raw, (int, float)) or not math.isfinite(secondary_raw):
@@ -297,83 +331,84 @@ class NMCS(Search):
             return moves[int(len(moves) * random.random())]
         return moves[frame.gen_index]
 
-    def _gen_one(self, frame):
-        """Build the next candidate of `frame` (serial path)."""
-        move = self._pick_move(frame)
-        state = frame.state.clone()
-        state.play(move)
+    def _gen_in_pool(self, frame):
+        """Do this node's playouts (and WORKER scorings) in the pool? Level 1: when a WORKER scorer needs them.
+        Level >= 2: only the opt-in `pool_estimates`."""
+        if self.pool_size <= 1:
+            return False
         if frame.level <= 1:
-            state = playout(state, self.heuristic_weight)
-            frame.candidates.append(Candidate(state))
-        elif self.pruner is not None:
-            frame.candidates.append(Candidate(state, self._estimate(frame, state)))
-        else:
-            frame.candidates.append(Candidate(state))
-        frame.gen_index += 1
+            return bool(self._pool_scorers(1))
+        return (self.pool_estimates and self.pruner is not None and self.prune_playouts > 0
+                and bool(self._pool_scorers(frame.level)))
 
-    def _estimate(self, frame, state):
-        """Pruning estimate of an unfinished candidate: mean utility of
-        `prune_playouts` playouts (each also offered to the frame as a molecule),
-        or the scorer's utility of the unfinished molecule when that is 0."""
-        scorer = self.scorers[frame.level - 1]
-        if self.prune_playouts != 0:
-            total = 0.0
-            for _ in range(self.prune_playouts):
-                rollout = playout(state.clone(), self.heuristic_weight)
-                total += self._consider(frame, rollout)
-            estimate = total / self.prune_playouts
-        else:
-            estimate = scorer.utility(self._score(scorer, state))
-        self.pruner.observe((scorer.name, len(frame.state.seq)), estimate)
-        return estimate
-
-    def _gen_level1_batch(self, frame):
-        """Build every remaining level-1 candidate with one pool round-trip."""
-        tasks = []
-        while frame.gen_index < self._width_of(frame):
-            move = self._pick_move(frame)
+    def _gen_chunk(self, frame):
+        """Build the next candidates of `frame`, until about `batch_size` molecules are ready to be scored, then
+        score them in one go. Level 1: each candidate is played out to a molecule. Level >= 2 with pruning: each
+        candidate gets `prune_playouts` estimate playouts (or the scorer's value of the unfinished molecule when
+        that is 0); the playouts are also offered to the frame as molecules. Random draws come in candidate
+        order, so the serial path is the same stream as one-candidate-at-a-time."""
+        level1 = frame.level <= 1
+        estimating = not level1 and self.pruner is not None
+        per_candidate = 1 if level1 else self.prune_playouts if estimating else 0
+        in_pool = self._gen_in_pool(frame)
+        starts, rolled, tasks, size = [], [], [], 0
+        while frame.gen_index < self._width_of(frame) and (not starts or size < self.batch_size):
             state = frame.state.clone()
-            state.play(move)
-            # Drawn from this process's random state in move order, so it keeps
-            # advancing deterministically although the playout runs elsewhere.
-            tasks.append((state, self.heuristic_weight, random.getrandbits(63), self._pool_scorers(1)))
+            state.play(self._pick_move(frame))
+            starts.append(state)
+            for _ in range(per_candidate):
+                start = state if level1 else state.clone()
+                if in_pool:
+                    # seed drawn here, in order, so this process's random state advances as if the playout ran here
+                    tasks.append((start, self.heuristic_weight, random.getrandbits(63), self._pool_scorers(frame.level)))
+                else:
+                    rolled.append(playout(start, self.heuristic_weight))
+            size += max(per_candidate, 1)
             frame.gen_index += 1
-        for state, raws in self._pool().map(_playout_and_score, tasks):
-            self._absorb_raws(state, raws)
-            frame.candidates.append(Candidate(state))
+        if in_pool:
+            for state, raws in self._pool().map(_playout_and_score, tasks, chunksize=None if level1 else 1):
+                self._absorb_raws(state, raws)
+                rolled.append(state)
+        if level1:
+            self._prescore(rolled, 1)
+            frame.candidates += [Candidate(state) for state in rolled]
+        elif estimating:
+            self._prescore(rolled or starts, frame.level)
+            self._add_estimated(frame, starts, rolled, per_candidate)
+        else:
+            frame.candidates += [Candidate(state) for state in starts]
+
+    def _add_estimated(self, frame, starts, rollouts, per_candidate):
+        """Candidates with their pruning estimate: the mean utility of their playouts, in candidate order."""
+        scorer = self.scorers[frame.level - 1]
+        done = iter(rollouts)
+        for start in starts:
+            if per_candidate:
+                total = 0.0
+                for _ in range(per_candidate):
+                    total += self._consider(frame, next(done))
+                estimate = total / per_candidate
+            else:
+                estimate = scorer.utility(self._score(scorer, start))
+            self.pruner.observe((scorer.name, len(frame.state.seq)), estimate)
+            frame.candidates.append(Candidate(start, estimate))
+
+    def _prescore(self, states, level):
+        """Score `states` with the BATCH scorers a frame at `level` needs, in one call each; `_score` then finds them."""
+        for scorer in self._scorers_of(level, BATCH):
+            todo = [state for state in states if (scorer.name, self._smiles(state)) not in self._external]
+            if not todo:
+                continue
+            start = time.perf_counter()
+            for state, raw in zip(todo, self.cache.score_many(scorer, todo)):
+                self._external[(scorer.name, self._smiles(state))] = raw
+            self._trace("timing", f"{scorer.name}_batch{len(todo)} {time.perf_counter() - start}")
 
     def _absorb_raws(self, state, raws):
         smiles = self._smiles(state)
         for name, (raw, seconds) in raws.items():
             self._trace("timing", f"{name} {seconds}")
             self._external[(name, smiles)] = raw
-
-    def _gen_estimate_batch(self, frame):
-        """pool_estimates: build every remaining candidate of a level>=2 node, running
-        all their estimate playouts (and the scoring of those) in one pool round-trip.
-        The playouts are then offered to the frame in candidate order, as the serial
-        path does, so only the random streams differ."""
-        scorer = self.scorers[frame.level - 1]
-        starts, tasks = [], []
-        while frame.gen_index < self._width_of(frame):
-            move = self._pick_move(frame)
-            state = frame.state.clone()
-            state.play(move)
-            starts.append(state)
-            for _ in range(self.prune_playouts):
-                tasks.append((state.clone(), self.heuristic_weight, random.getrandbits(63),
-                              self._pool_scorers(frame.level)))
-            frame.gen_index += 1
-        results = iter(self._pool().map(_playout_and_score, tasks, chunksize=1))
-        for state in starts:
-            total = 0.0
-            for _ in range(self.prune_playouts):
-                rollout, raws = next(results)
-                self._absorb_raws(rollout, raws)
-                total += self._consider(frame, rollout)
-            estimate = total / self.prune_playouts
-            self.pruner.observe((scorer.name, len(frame.state.seq)), estimate)
-            frame.candidates.append(Candidate(state, estimate))
 
     def _process_parallel(self, frame):
         """parallel_level: every candidate of this level K+1 node that is not pruned
@@ -396,9 +431,10 @@ class NMCS(Search):
             if pruned:
                 state = playout(candidate.state, self.heuristic_weight)
             else:
-                state, best_terminal, observed, (n_pruned, n_spared), raws = next(outcomes)
+                state, best_terminal, observed, (n_pruned, n_spared), raws, harvested = next(outcomes)
                 self._external.update(raws)
                 self._merge_terminal(best_terminal)
+                self._merge_harvest(harvested)
                 for obs_key, value in observed:
                     self.pruner.observe(obs_key, value)
                 if self.pruner is not None:
@@ -409,14 +445,6 @@ class NMCS(Search):
 
     def _width_of(self, frame):
         return self.width if self.width > 0 else len(frame.moves)
-
-    def _use_pool(self, frame):
-        return frame.level <= 1 and self.pool_size > 1 and bool(self._pool_scorers(1))
-
-    def _use_estimate_pool(self, frame):
-        return (self.pool_estimates and self.pool_size > 1 and frame.level >= 2
-                and self.pruner is not None and self.prune_playouts > 0
-                and bool(self._pool_scorers(frame.level)))
 
     def _use_parallel_children(self, frame):
         return (self.parallel_level > 0 and self.pool_size > 1
@@ -455,14 +483,8 @@ class NMCS(Search):
                     continue
                 if self._timed_out():
                     result = self._finish(stack, frame.best_state)
-                elif self._use_pool(frame):
-                    self._gen_level1_batch(frame)
-                    continue
-                elif self._use_estimate_pool(frame):
-                    self._gen_estimate_batch(frame)
-                    continue
                 else:
-                    self._gen_one(frame)
+                    self._gen_chunk(frame)
                     continue
             elif phase == "process":
                 if frame.cand_index >= len(frame.candidates):

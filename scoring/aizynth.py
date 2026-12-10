@@ -6,7 +6,7 @@ call live in this file (there is no separate synthesis module).
 
 import logging
 
-from scoring.base import FAILED_SYNTHESIS_SCORE, UNSOLVED_SYNTHESIS_SCORE, Scorer
+from scoring.base import FAILED_SYNTHESIS_SCORE, UNSOLVED_SYNTHESIS_SCORE, WORKER, Scorer
 from settings.config import active
 
 logger = logging.getLogger(__name__)
@@ -54,8 +54,7 @@ class AiZynthScorer(Scorer):
 
     name = "aizynthfinder"
     maximize = False
-    cheap = False
-    parallel_safe = True  # one AiZynthFinder instance per process
+    kind = WORKER  # one AiZynthFinder instance per process
     failure_value = FAILED_SYNTHESIS_SCORE
     unit_range = (UNSOLVED_SYNTHESIS_SCORE, 0.0)     # unsolved = 1.0 -> 0, a route with top score 1 -> 1
 

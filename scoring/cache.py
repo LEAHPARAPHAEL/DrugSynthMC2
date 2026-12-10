@@ -3,7 +3,7 @@ persistent layer shared by every process (and every run) that points at the same
 directory.
 
 Keyed by (scorer name, scorer parameters, SMILES). Only successful scores of
-non-cheap scorers are stored: a failure (1000.0) may be transient, and a cheap
+scorers that are not CHEAP are stored: a failure (1000.0) may be transient, and a cheap
 scorer (Lipinskiness) is faster to recompute than to look up. Hit/miss counters
 feed the per-molecule log line.
 
@@ -26,6 +26,8 @@ import logging
 import os
 import socket
 import time
+
+from scoring.base import CHEAP
 
 logger = logging.getLogger(__name__)
 
@@ -122,7 +124,7 @@ class ScoreCache:
 
     def store(self, scorer, smiles, raw):
         """Remember `raw` unless the scorer is cheap or `raw` is a failure."""
-        if scorer.cheap or scorer.is_failure(raw):
+        if scorer.kind == CHEAP or scorer.is_failure(raw):
             return
         key = self._key(scorer, smiles)
         new = key not in self._data
@@ -132,7 +134,7 @@ class ScoreCache:
 
     def score(self, scorer, state, smiles=None):
         """Raw score of `state` through the cache."""
-        if scorer.cheap:
+        if scorer.kind == CHEAP:
             return scorer.score(state)
         if smiles is None:
             smiles = state.to_smiles()
@@ -144,6 +146,25 @@ class ScoreCache:
         raw = scorer.score(state)
         self.store(scorer, smiles, raw)
         return raw
+
+    def score_many(self, scorer, states):
+        """Raw scores of `states` (same order) through the cache: the misses go to the scorer in ONE `score_many` call."""
+        if scorer.kind == CHEAP:
+            return scorer.score_many(states)
+        smiles = [state.to_smiles() for state in states]
+        raws = [self.lookup(scorer, s) for s in smiles]
+        missing = {}                                  # first state of every SMILES that is not cached (duplicates scored once)
+        for i, raw in enumerate(raws):
+            if raw is None:
+                missing.setdefault(smiles[i], i)
+        self.hits += len(states) - len(missing)       # served without scoring (a repeat inside the batch counts too)
+        self.misses += len(missing)
+        if missing:
+            fresh = dict(zip(missing, scorer.score_many([states[i] for i in missing.values()])))
+            for s, raw in fresh.items():
+                self.store(scorer, s, raw)
+            raws = [fresh[smiles[i]] if raw is None else raw for i, raw in enumerate(raws)]
+        return raws
 
     def __len__(self):
         return len(self._data)

@@ -15,7 +15,7 @@ import logging
 import urllib.error
 import urllib.request
 
-from scoring.base import FAILED_SYNTHESIS_SCORE, UNSOLVED_SYNTHESIS_SCORE, Scorer
+from scoring.base import FAILED_SYNTHESIS_SCORE, UNSOLVED_SYNTHESIS_SCORE, WORKER, Scorer
 from settings.config import active
 
 logger = logging.getLogger(__name__)
@@ -81,8 +81,7 @@ class AskcosScorer(Scorer):
 
     name = "askcos"
     maximize = False
-    cheap = False
-    parallel_safe = True  # plain HTTP client; the server decides how many requests it runs at once
+    kind = WORKER  # plain HTTP client; the server decides how many requests it runs at once
     failure_value = FAILED_SYNTHESIS_SCORE
     unit_range = (1.0, 0.0)                          # no route -> 0, a route -> 1
 

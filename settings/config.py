@@ -39,13 +39,14 @@ RESULT_MODES = ("best-terminal", "frame-best")
 # The scorer of level 1 when `level_scorers` does not name it.
 DEFAULT_LEVEL1_SCORER = "lipinski"
 DEFAULT_NRPA_SCORER = "vina"
+DEFAULT_BATCH_SIZE = 256
 DEFAULT_NRPA_ITERATIONS = 100
 DEFAULT_NRPA_MAX_MOLECULE_CALLS = 80000
 
 # Keys only meaningful for one algorithm; naming them for the other one is an error.
 NMCS_ONLY_FIELDS = (
     "level_scorers", "width", "prune_ratio", "prune_playouts", "prune_window",
-    "tie_break", "result", "best_secondary_scorer", "pool_estimates", "parallel_level",
+    "tie_break", "result", "best_secondary_scorer", "pool_estimates", "parallel_level", "batch_size", "harvest",
 )
 NRPA_ONLY_FIELDS = ("scorer", "nrpa_batch", "nrpa_iterations", "nrpa_max_molecule_calls")
 
@@ -366,6 +367,8 @@ class Config:
     tie_break: Optional[str] = None          # none | lipinski
     result: Optional[str] = None             # best-terminal | frame-best
     best_secondary_scorer: Optional[str] = None  # best-terminal tie scorer (default: level-1 scorer)
+    batch_size: Optional[int] = None         # molecules scored per batch call (BATCH-kind scorers); default 256
+    harvest: Optional[int] = None            # keep the best N distinct terminal molecules a search sees (0 = off, default)
     # Opt-in parallel variants (pool workers; RNG streams differ from the serial search):
     pool_estimates: Optional[bool] = None    # pruning estimate playouts of a node's candidates in the pool
     parallel_level: Optional[int] = None     # run the level-K sub-searches of a level K+1 node concurrently (0 = off)
@@ -458,6 +461,12 @@ class Config:
                 self.prune_window = 0
             if self.prune_playouts < 0 or self.prune_window < 0:
                 raise ValueError("prune_playouts and prune_window must be >= 0")
+        if self.batch_size is None:
+            self.batch_size = DEFAULT_BATCH_SIZE
+        if self.harvest is None:
+            self.harvest = 0
+        if self.batch_size < 1 or self.harvest < 0:
+            raise ValueError("batch_size must be >= 1 and harvest >= 0")
         if self.pool_estimates is None:
             self.pool_estimates = False
         if self.pool_estimates and not (self.prune_ratio is not None and self.prune_playouts >= 1):
@@ -560,7 +569,8 @@ class Config:
                 src = "set" if lvl in self.level_scorers else "inherited" if lvl > 1 else "default"
                 lines.append(f"  level {lvl}: {names[lvl - 1]} ({src})")
             lines.append(
-                f"Width: {self.width or 'all legal moves'}   Tie-break: {self.tie_break}   "
+                f"Width: {self.width or 'all legal moves'}   Batch: {self.batch_size}   Harvest: {self.harvest or 'off'}   "
+                f"Tie-break: {self.tie_break}   "
                 f"Result: {self.result}"
                 + (f" (ties on {self.secondary_scorer_name()})" if self.result == "best-terminal" else "")
             )
@@ -631,6 +641,7 @@ class Config:
                 result=self.result,
                 pool_estimates=self.pool_estimates,
                 parallel_level=self.parallel_level,
+                harvest=self.harvest,
                 secondary=self.secondary_scorer_name() if self.result == "best-terminal" else None,
             )
         return data
