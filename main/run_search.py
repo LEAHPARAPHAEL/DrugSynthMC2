@@ -1,6 +1,7 @@
 import argparse
 import logging
 import os
+import random
 import signal
 import sys
 import time
@@ -212,6 +213,8 @@ def main():
     args = parse_args()
     config = build_config(args)
     setup_process(config)   # active configuration + game rules and n-gram table
+    if config.seed is not None:
+        random.seed(config.seed)
     checkpoint_enabled = config.checkpoint
     mol_gen_state = new_state()
     OtoC_bins = [0.0] * NUM_BINS

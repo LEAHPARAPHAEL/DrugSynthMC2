@@ -143,7 +143,9 @@ class Search(SearchCheckpointMixin):
         return self.timeout > 0.0 and self._elapsed() > self.timeout
 
     def _trace(self, kind, line):
-        """Append a line to result/<job>_<kind>.csv."""
+        """Append a line to result/<job>_<kind>.csv (nothing when the job name is empty: the campaign's searches)."""
+        if not self.job_name:
+            return
         writeline(line + "\n", f"{self.job_name}_{kind}")
 
     # ------------------------------------------------------------- checkpoint

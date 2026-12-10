@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import dataclasses
 import os
+import re
 from typing import Dict, List, Optional
 
 from graphgame.config import GraphGameConfig
@@ -52,7 +53,7 @@ NRPA_ONLY_FIELDS = ("scorer", "nrpa_batch", "nrpa_iterations", "nrpa_max_molecul
 
 # Sections of the YAML file. A section of a preset used by compare_methods is
 # process-wide (one n-gram table, one set of folders and binaries for all presets).
-SECTION_NAMES = ("paths", "game", "graph", "vina", "aizynthfinder", "askcos", "surrogate", "product")
+SECTION_NAMES = ("paths", "game", "graph", "vina", "aizynthfinder", "askcos", "surrogate", "product", "oracle", "campaign")
 PROCESS_WIDE_KEYS = SECTION_NAMES + ("ngrams_file", "generator")
 
 
@@ -65,8 +66,9 @@ class PathsConfig:
     score_cache_dir: str = "score_cache"     # persistent score cache (JSONL shards)
     proteins_dir: str = "data/proteins"      # <protein>/<protein>_box.txt + receptor files
     ngrams_dir: str = "data/ngrams"          # folder of `ngrams_file`
-    buffer_dir: str = "data/buffers/{protein}"   # labelled molecules of the surrogate / campaign (learning/buffer.py)
-    model_dir: str = "data/models/{protein}"     # versions of the surrogate model (learning/store.py)
+    # `{protein}` and `{name}` (the run name: the config file's name) are replaced, so two configs never share these folders
+    buffer_dir: str = "data/buffers/{protein}/{name}"   # labelled molecules of the surrogate / campaign (learning/buffer.py)
+    model_dir: str = "data/models/{protein}/{name}"     # versions of the surrogate model (learning/store.py)
 
 
 @dataclasses.dataclass
@@ -313,6 +315,104 @@ class ProductConfig:
         self.components = checked
 
 
+ORACLE_KINDS = ("unidock_genscore", "sa_score")
+GENSCORE_MODELS = ("GT_0.0_1", "GT_0.5_1", "GT_ft_0.5_1", "GT_ft_1.0_1", "GatedGCN_0.5_1", "GatedGCN_ft_0.5_1", "GatedGCN_ft_1.0_1")
+UNIDOCK_MODES = ("fast", "balance", "detail")
+
+
+@dataclasses.dataclass
+class UnidockGenscoreConfig:
+    """Binding oracle (oracles/binding.py): Uni-Dock GPU docking (Vina scoring) of a whole batch, then GenScore on the
+    first poses in its own Python environment. Receptor, box and pocket come from the protein folder
+    (`vina.receptor_files`, `<protein>_box.txt`, `<receptor>_pocket.pdb`). Columns written: `unidock_affinity` (kcal/mol,
+    lower = better), `genscore_<model>` and `genscore_mean` (higher = better), and `genscore_best` when `score_poses` > 1."""
+    search_mode: str = "balance"             # Uni-Dock effort: fast | balance | detail
+    num_modes: int = 9                       # poses kept per ligand
+    seed: int = 0                            # Uni-Dock seed (GPU runs are not bit-reproducible anyway)
+    conformer_seed: int = 0                  # RDKit embedding seed of the ligand
+    score_poses: int = 1                     # GenScore scores the first N poses; the label uses the first (best Vina score)
+    genscore_models: list = dataclasses.field(default_factory=lambda: ["GT_0.0_1", "GT_ft_0.5_1", "GT_ft_1.0_1", "GatedGCN_ft_0.5_1"])
+    batch_size: int = 256                    # molecules per Uni-Dock / GenScore call
+    prep_workers: int = 4                    # processes preparing ligands (RDKit embedding + obabel)
+    timeout: float = 3600.0                  # seconds per external call (Uni-Dock, one GenScore batch)
+    python: str = "~/.cache/dsmc-benchmark/env-genscore/bin/python"      # interpreter of the GenScore environment
+    unidock: str = "~/.cache/dsmc-benchmark/unidock/unidock"             # Uni-Dock binary
+    genscore_repo: str = "~/.cache/dsmc-benchmark/rescoring/GenScore"    # clone of sc8668/GenScore with trained_models/
+    work_dir: str = ""                       # parent of the temporary batch folders ("" = the system temp directory)
+    keep_files: bool = False                 # keep the batch folders (poses, logs) for inspection
+
+    def __post_init__(self):
+        if self.search_mode not in UNIDOCK_MODES:
+            raise ValueError(f"oracle.unidock_genscore.search_mode must be one of {list(UNIDOCK_MODES)}, got {self.search_mode!r}")
+        if self.num_modes < 1 or self.score_poses < 1 or self.batch_size < 1 or self.prep_workers < 1:
+            raise ValueError("oracle.unidock_genscore: num_modes, score_poses, batch_size, prep_workers must be >= 1")
+        if self.score_poses > self.num_modes:
+            raise ValueError("oracle.unidock_genscore.score_poses cannot exceed num_modes")
+        if self.timeout <= 0:
+            raise ValueError("oracle.unidock_genscore.timeout must be > 0")
+        if not isinstance(self.genscore_models, list) or not self.genscore_models:
+            raise ValueError("oracle.unidock_genscore.genscore_models must be a non-empty list of model names")
+        unknown = [m for m in self.genscore_models if m not in GENSCORE_MODELS]
+        if unknown:
+            raise ValueError(f"oracle.unidock_genscore.genscore_models: unknown {unknown}; known: {list(GENSCORE_MODELS)}")
+
+
+@dataclasses.dataclass
+class OracleConfig:
+    """The oracles that label molecules for the surrogate (oracles/). `use` lists the kinds applied to every molecule;
+    each kind has its own sub-section."""
+    use: list = dataclasses.field(default_factory=lambda: ["unidock_genscore", "sa_score"])
+    unidock_genscore: UnidockGenscoreConfig = dataclasses.field(default_factory=UnidockGenscoreConfig)
+
+    def __post_init__(self):
+        if isinstance(self.unidock_genscore, dict):
+            self.unidock_genscore = _build(UnidockGenscoreConfig, self.unidock_genscore, "oracle.unidock_genscore")
+        elif not isinstance(self.unidock_genscore, UnidockGenscoreConfig):
+            raise ValueError(f"oracle.unidock_genscore must be a mapping, got {self.unidock_genscore!r}")
+        if not isinstance(self.use, list) or not self.use or len(set(self.use)) != len(self.use):
+            raise ValueError("oracle.use must be a non-empty list of distinct oracle kinds")
+        unknown = [k for k in self.use if k not in ORACLE_KINDS]
+        if unknown:
+            raise ValueError(f"oracle.use: unknown {unknown}; known: {list(ORACLE_KINDS)}")
+
+
+@dataclasses.dataclass
+class LabelBudget:
+    """Molecules labelled per round, by how they are chosen (learning/acquisition.py): `top` = best predicted reward,
+    `uncertain` = largest ensemble spread among the rest, `random` = uniform among the rest (the unbiased test of the model)."""
+    top: int = 300
+    uncertain: int = 150
+    random: int = 50
+
+    def __post_init__(self):
+        if min(self.top, self.uncertain, self.random) < 0 or self.top + self.uncertain + self.random < 1:
+            raise ValueError("campaign.label_per_round: top, uncertain, random must be >= 0 and not all 0")
+
+
+@dataclasses.dataclass
+class CampaignConfig:
+    """The active-learning loop (campaign/): rounds of generate (independent NMCS searches with the surrogate as scorer),
+    label (acquisition + oracles -> buffer), train (new surrogate version). The searches use the top-level keys (`level`,
+    `level_scorers`, `width`, `harvest`, ...); with `harvest` > 0 each search offers its best distinct molecules as
+    candidates, not only the one it returns."""
+    rounds: int = 10                         # search rounds (a round 0 that labels playouts comes first when there is no model yet)
+    molecules_per_round: int = 200           # independent searches per round
+    generation_workers: Optional[int] = None  # processes running searches; None = CPU count
+    label_per_round: LabelBudget = dataclasses.field(default_factory=LabelBudget)
+    bootstrap_molecules: int = 2000          # round 0: random playouts labelled to train the first model
+    state_dir: str = "campaign/{protein}/{name}"    # round files, state.json, rounds.jsonl, report.md, <name>.log
+
+    def __post_init__(self):
+        if isinstance(self.label_per_round, dict):
+            self.label_per_round = _build(LabelBudget, self.label_per_round, "campaign.label_per_round")
+        elif not isinstance(self.label_per_round, LabelBudget):
+            raise ValueError(f"campaign.label_per_round must be a mapping, got {self.label_per_round!r}")
+        if self.rounds < 0 or self.molecules_per_round < 1 or self.bootstrap_molecules < 1:
+            raise ValueError("campaign: rounds >= 0, molecules_per_round >= 1, bootstrap_molecules >= 1")
+        if self.generation_workers is not None and self.generation_workers < 1:
+            raise ValueError("campaign.generation_workers must be >= 1 (or null for the CPU count)")
+
+
 _SECTION_CLASSES = {
     "paths": PathsConfig,
     "game": GameConfig,
@@ -322,6 +422,8 @@ _SECTION_CLASSES = {
     "askcos": AskcosConfig,
     "surrogate": SurrogateConfig,
     "product": ProductConfig,
+    "oracle": OracleConfig,
+    "campaign": CampaignConfig,
 }
 
 
@@ -401,6 +503,8 @@ class Config:
     level: int = 4                           # nesting depth of the search
     count: int = 1000                        # molecules to generate (run_search) / per preset (compare_methods)
     run: int = 1                             # run number: only labels the result / checkpoint names (not a seed)
+    name: Optional[str] = dataclasses.field(default=None, compare=False)   # run name: file stem of the YAML (set by from_yaml); null = "default"
+    seed: Optional[int] = None               # seeds the random streams (run_search; campaign: every search and the acquisition); None = unseeded
     checkpoint: bool = False                 # save / resume progress (run_search); off = always start from scratch
     checkpoint_interval: float = 900.0       # seconds between automatic mid-search checkpoints
     max_consecutive_failures: int = 50       # abort after this many molecules in a row without a valid result
@@ -443,6 +547,8 @@ class Config:
     askcos: AskcosConfig = dataclasses.field(default_factory=AskcosConfig)
     surrogate: SurrogateConfig = dataclasses.field(default_factory=SurrogateConfig)
     product: ProductConfig = dataclasses.field(default_factory=ProductConfig)
+    oracle: OracleConfig = dataclasses.field(default_factory=OracleConfig)
+    campaign: CampaignConfig = dataclasses.field(default_factory=CampaignConfig)
 
     def __post_init__(self):
         # a section given as a plain mapping (Config(vina={"gpu_threads": 1}))
@@ -452,6 +558,8 @@ class Config:
                 setattr(self, name, _build(cls, value, name))
             elif not isinstance(value, cls):
                 raise ValueError(f"{name} must be a mapping, got {value!r}")
+        if self.name is not None and not re.fullmatch(r"[A-Za-z0-9_.-]+", str(self.name)):
+            raise ValueError(f"name must be letters, digits, '_', '.', '-' (it names folders and files), got {self.name!r}")
         if self.algorithm not in SEARCH_ALGORITHMS:
             raise ValueError(
                 f"Unknown algorithm {self.algorithm!r}; expected one of {list(SEARCH_ALGORITHMS)}"
@@ -582,9 +690,14 @@ class Config:
             return None
         return max(1, int(available * MEMORY_USABLE // AIZYNTH_PROCESS_GB))
 
-    def protein_path(self, template: str) -> str:
-        """`template` with `{protein}` replaced by this run's protein (paths.buffer_dir, paths.model_dir)."""
-        return template.replace("{protein}", self.protein)
+    @property
+    def run_name(self) -> str:
+        """Name of this run = the config file's name (`campaign.yml` -> `campaign`); it keeps models, buffers and logs of different configs apart."""
+        return self.name or "default"
+
+    def run_path(self, template: str) -> str:
+        """`template` with `{protein}` and `{name}` replaced (paths.buffer_dir, paths.model_dir, campaign.state_dir)."""
+        return template.replace("{protein}", self.protein).replace("{name}", self.run_name)
 
     def pool_size(self) -> int:
         """Worker processes of the shared pool (1 = everything runs in the main process).
@@ -609,6 +722,7 @@ class Config:
     def describe(self) -> str:
         """Multi-line summary logged at start (includes the per-level table)."""
         lines = [
+            f"Run name:   {self.run_name}",
             f"Protein:    {self.protein}",
             f"Algorithm:  {self.algorithm}",
             f"Level:      {self.level}",
@@ -657,7 +771,7 @@ class Config:
         if "surrogate" in self.used_scorers():
             sg = self.surrogate
             lines.append(f"Surrogate: {sg.kind} on {sg.target} ({'higher' if sg.maximize else 'lower'} = better), Morgan r{sg.radius} "
-                         f"{sg.n_bits} bits, penalty {sg.uncertainty_penalty:g} x std, model {self.protein_path(self.paths.model_dir)} "
+                         f"{sg.n_bits} bits, penalty {sg.uncertainty_penalty:g} x std, model {self.run_path(self.paths.model_dir)} "
                          f"version {sg.version or 'newest'}")
         lines.append(f"Persistent score cache: {'on' if self.persistent_cache else 'off'}   Workers: {workers}")
         cap = self.memory_worker_cap()
@@ -718,7 +832,10 @@ class Config:
     def from_yaml(cls, path) -> "Config":
         """Read a YAML file (a path, or the name of a file in `configs/`, see `find_config`)."""
         found = find_config(path)
-        return cls.from_dict(read_yaml(found), where=found)
+        data = dict(read_yaml(found) or {})
+        if data.get("name") is None:
+            data["name"] = os.path.splitext(os.path.basename(found))[0]
+        return cls.from_dict(data, where=found)
 
 
 def _build(cls, data, where):

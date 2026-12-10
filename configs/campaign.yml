@@ -1,0 +1,34 @@
+# Active-learning campaign on HER2 (python -m main.run_campaign --config configs/campaign.yml); every key: configs/default.yml.
+# Needs the Uni-Dock binary, the GenScore environment and data/proteins/her2/her2_structures/her2_3pp0_pocket.pdb (see oracles/CLAUDE.md).
+protein: her2
+seed: 0
+
+# The searches: NMCS, the surrogate (binding) times the SA score (synthesizability) as the reward on every level.
+level: 2
+width: 8
+heuristic_weight: 1.0
+harvest: 20                       # each search offers its 20 best distinct molecules as candidates
+timeout: 600                      # seconds per search: a round lasts as long as its slowest search, so bound the stragglers
+level_scorers: {1: product}
+product:
+  components:
+    - {scorer: surrogate, worst: 30.0, best: 55.0}   # genscore_mean range: CALIBRATE on the labels of round 0 (rounds.jsonl, buffer)
+    - {scorer: sa_score}
+  floor: 0.05
+
+surrogate:
+  kind: rf                        # rf | mlp
+  target: genscore_mean           # a column of the binding oracle
+  maximize: true
+  uncertainty_penalty: 1.0        # reward = mean - 1 x spread of the ensemble
+  rf: {n_estimators: 300, min_samples_leaf: 1, max_features: sqrt}
+
+oracle:
+  use: [unidock_genscore, sa_score]
+
+campaign:
+  rounds: 10
+  molecules_per_round: 200
+  generation_workers: 8
+  label_per_round: {top: 300, uncertain: 150, random: 50}
+  bootstrap_molecules: 2000

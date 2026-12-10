@@ -20,10 +20,11 @@ from settings.config import active
 logger = logging.getLogger(__name__)
 
 
-def receptor_path(protein):
-    """The receptor PDBQT of `protein` (see `vina.receptor_files` in the config)."""
-    receptor = active().vina.receptor_files.get(protein, f"{protein}.pdbqt")
-    return os.path.join(f"{active().paths.proteins_dir}/{protein}/{protein}_structures", receptor)
+def receptor_path(protein, config=None):
+    """The receptor PDBQT of `protein` (see `vina.receptor_files` in the config; the active configuration by default)."""
+    config = config or active()
+    receptor = config.vina.receptor_files.get(protein, f"{protein}.pdbqt")
+    return os.path.join(f"{config.paths.proteins_dir}/{protein}/{protein}_structures", receptor)
 
 
 def ligand_paths(protein, smile_string):

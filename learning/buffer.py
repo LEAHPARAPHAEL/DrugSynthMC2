@@ -75,6 +75,11 @@ class Buffer:
     def __contains__(self, smiles):
         return canonical(smiles) in self._rows
 
+    def has(self, smiles, column):
+        """True when the molecule is in the buffer with a value for `column`."""
+        row = self._rows.get(canonical(smiles))
+        return row is not None and column in row["values"]
+
     def rows(self):
         return list(self._rows.values())
 

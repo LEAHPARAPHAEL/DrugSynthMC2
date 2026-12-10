@@ -20,84 +20,10 @@ import shutil
 import subprocess
 import time
 
-from rdkit import Chem
-from rdkit.Geometry import Point3D
+from oracles.poses import atom_map, heavy_atom, poses_to_mols, read_input_atoms, read_poses, write_sdf  # noqa: F401 (re-exported)
 
 UNIDOCK = os.path.expanduser("~/.cache/dsmc-benchmark/unidock/unidock")
 RECEPTOR = "data/proteins/her2/her2_structures/her2_3pp0.pdbqt"
-ELEMENT = {"A": "C", "C": "C", "N": "N", "NA": "N", "OA": "O", "O": "O", "SA": "S", "S": "S", "F": "F", "Cl": "Cl",
-           "CL": "Cl", "Br": "Br", "BR": "Br", "P": "P", "I": "I"}
-
-
-def heavy_atom(line):
-    """(element, x, y, z) of an ATOM line of a PDBQT, None for a hydrogen."""
-    kind = line[77:79].strip()
-    if kind.startswith("H"):
-        return None
-    return ELEMENT[kind], float(line[30:38]), float(line[38:46]), float(line[46:54])
-
-
-def read_input_atoms(path):
-    """The heavy atoms of a ligand PDBQT in file order (obabel writes the torsion tree: root first, so NOT the SDF order)."""
-    atoms = [heavy_atom(l) for l in open(path) if l.startswith(("ATOM", "HETATM"))]
-    return [a for a in atoms if a is not None]
-
-
-def read_poses(path):
-    """[(affinity, [heavy atoms in the order of the input PDBQT])] of a multi-model output PDBQT, best pose first."""
-    poses, atoms, affinity = [], None, None
-    for line in open(path):
-        if line.startswith("MODEL"):
-            atoms, affinity = [], None
-        elif line.startswith("REMARK VINA RESULT"):
-            affinity = float(line.split()[3])
-        elif line.startswith(("ATOM", "HETATM")) and atoms is not None:
-            atom = heavy_atom(line)
-            if atom is not None:
-                atoms.append(atom)
-        elif line.startswith("ENDMDL") and atoms is not None:
-            poses.append((affinity, atoms))
-            atoms = None
-    return poses
-
-
-def atom_map(template, input_atoms, tolerance=0.01):
-    """For every heavy atom of the input PDBQT the index of the atom of the RDKit molecule at the same place (the PDBQT
-    holds the coordinates of the SDF, rounded to 0.001); None when some atom has no partner of the same element."""
-    xyz = template.GetConformer().GetPositions()
-    out = []
-    for element, x, y, z in input_atoms:
-        d = ((xyz - [x, y, z]) ** 2).sum(axis=1) ** 0.5
-        i = int(d.argmin())
-        if d[i] > tolerance or template.GetAtomWithIdx(i).GetSymbol() != element:
-            return None
-        out.append(i)
-    return out if len(set(out)) == len(out) == template.GetNumAtoms() else None
-
-
-def write_sdf(template_path, input_pdbqt, poses, out_path):
-    """The poses written onto the heavy-atom RDKit molecule of the input (atoms matched by their input coordinates, because
-    the PDBQT order differs from the SDF order); returns the pose count. A pose that does not have the input's atoms
-    (element by element) is skipped."""
-    template = Chem.RemoveHs(Chem.MolFromMolFile(template_path, removeHs=False, sanitize=True))
-    input_atoms = read_input_atoms(input_pdbqt)
-    mapping = atom_map(template, input_atoms)
-    writer = Chem.SDWriter(out_path)
-    written = 0
-    for affinity, atoms in poses:
-        if mapping is None or [a[0] for a in atoms] != [a[0] for a in input_atoms]:
-            continue
-        mol = Chem.Mol(template)
-        conformer = Chem.Conformer(mol.GetNumAtoms())
-        for j, (_, x, y, z) in enumerate(atoms):
-            conformer.SetAtomPosition(mapping[j], Point3D(x, y, z))
-        mol.RemoveAllConformers()
-        mol.AddConformer(conformer)
-        mol.SetProp("unidock_affinity", f"{affinity:.3f}")
-        writer.write(mol)
-        written += 1
-    writer.close()
-    return written
 
 
 def main():

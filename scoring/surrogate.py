@@ -35,7 +35,7 @@ class SurrogateScorer(Scorer):
         self.settings = sg                         # copied: the scorer stays consistent with its parent in a pool worker
         self.maximize = sg.maximize
         self.failure_value = -1e9 if sg.maximize else 1e9
-        self.store_dir = active().protein_path(active().paths.model_dir)
+        self.store_dir = active().run_path(active().paths.model_dir)
         store = ModelStore(self.store_dir)
         self.version = sg.version or store.latest()
         if self.version is None:

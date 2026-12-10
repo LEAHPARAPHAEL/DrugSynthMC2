@@ -44,7 +44,7 @@ def evaluate(y_true, mean):
 
 def import_training_files(config, buffer):
     for entry in config.surrogate.training_files:
-        path = config.protein_path(entry["path"])
+        path = config.run_path(entry["path"])
         added = buffer.import_csv(path, entry["smiles_column"], entry["value_column"], config.surrogate.target)
         logger.info(f"Imported {path}: {added} new or changed rows")
 
@@ -53,7 +53,7 @@ def train(config, buffer=None):
     """Fit and store a new version; returns (version, meta)."""
     sg = config.surrogate
     own = buffer is None
-    buffer = buffer or Buffer(config.protein_path(config.paths.buffer_dir))
+    buffer = buffer or Buffer(config.run_path(config.paths.buffer_dir))
     try:
         import_training_files(config, buffer)
         smiles, y, _ = buffer.table(sg.target)
@@ -71,10 +71,10 @@ def train(config, buffer=None):
     fit_seconds = time.time() - start
     held = valid & hold
     metrics = evaluate(y[held], model.predict(X[held])[0]) if held.sum() else {}
-    meta = {"kind": sg.kind, "target": sg.target, "radius": sg.radius, "n_bits": sg.n_bits, "n_train": int(keep.sum()),
+    meta = {"run": config.run_name, "kind": sg.kind, "target": sg.target, "radius": sg.radius, "n_bits": sg.n_bits, "n_train": int(keep.sum()),
             "n_holdout": int(held.sum()), "fit_seconds": round(fit_seconds, 1), "metrics": metrics,
             "buffer_size": len(buffer), "trained_at": time.strftime("%Y-%m-%d %H:%M:%S")}
-    version = ModelStore(config.protein_path(config.paths.model_dir)).save(model, meta)
+    version = ModelStore(config.run_path(config.paths.model_dir)).save(model, meta)
     logger.info(f"Surrogate v{version}: {meta['n_train']} molecules, fit {fit_seconds:.1f} s, holdout {metrics}")
     return version, {**meta, "version": version}
 

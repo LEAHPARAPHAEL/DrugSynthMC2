@@ -35,6 +35,7 @@ logger = logging.getLogger(__name__)
 BOX_MARGIN = 5.0
 BOX_MINIMUM = 15.0
 EXHAUSTIVENESS = 32
+POCKET_CUTOFF = 10.0      # GenScore's own pocket definition: residues with an atom within this distance of the crystal ligand
 TARGETS_DIR = "data/targets"
 
 
@@ -156,6 +157,23 @@ def box_text(box: dict) -> str:
             f"size_x = {s[0]:g}\nsize_y = {s[1]:g}\nsize_z = {s[2]:g}\n\nexhaustiveness = {box['exhaustiveness']}\n")
 
 
+def pocket_lines(protein_part, ligand_xyz, cutoff: float = POCKET_CUTOFF) -> list:
+    """The ATOM lines of every residue with an atom within `cutoff` Angstrom of a ligand atom (the GenScore pocket file)."""
+    import numpy as np
+
+    ligand = np.array(ligand_xyz, dtype=float)
+    residues = {}
+    for line in protein_part:
+        if line.startswith("ATOM"):
+            residues.setdefault(line[17:27], []).append(line)
+    keep = []
+    for atoms in residues.values():
+        xyz = np.array([[float(l[30:38]), float(l[38:46]), float(l[46:54])] for l in atoms])
+        if np.linalg.norm(xyz[:, None, :] - ligand[None, :, :], axis=2).min() <= cutoff:
+            keep.extend(atoms)
+    return keep
+
+
 def residue_gaps(lines) -> list:
     """Chain breaks in the cleaned chain: (last residue before, first residue after) wherever the numbering skips."""
     numbers = []
@@ -184,7 +202,8 @@ def prepare(protein: str, target: Target, proteins_dir: str, source: str = None)
     protein_part = protein_lines(lines, target.chain)
     if len(protein_part) < 500:
         raise ValueError(f"{target.pdb} chain {target.chain}: only {len(protein_part)} protein atoms")
-    box = box_from_ligand(ligand_coordinates(lines, target.chain, target.ligand))
+    ligand_xyz = ligand_coordinates(lines, target.chain, target.ligand)
+    box = box_from_ligand(ligand_xyz)
     folder = os.path.join(proteins_dir, protein)
     structures = os.path.join(folder, f"{protein}_structures")
     os.makedirs(structures, exist_ok=True)
@@ -193,6 +212,8 @@ def prepare(protein: str, target: Target, proteins_dir: str, source: str = None)
         f.write("\n".join(protein_part) + "\nEND\n")
     pdbqt_path = os.path.join(structures, f"{target.receptor}.pdbqt")
     to_pdbqt(pdb_path, pdbqt_path)
+    with open(os.path.join(structures, f"{target.receptor}_pocket.pdb"), "w") as f:       # GenScore input (oracles/)
+        f.write("\n".join(pocket_lines(protein_part, ligand_xyz)) + "\nEND\n")
     box_path = os.path.join(folder, f"{protein}_box.txt")
     backup = os.path.join(folder, f"{protein}_box_{target.legacy}.txt")
     if os.path.exists(box_path) and not os.path.exists(backup):

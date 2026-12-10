@@ -1,0 +1,106 @@
+2026-12-10 12:02:11,405 INFO [PID 120454] Run name:   campaign_smoke
+Protein:    her2
+Algorithm:  nmcs
+Level:      2
+Molecules:  1000
+Run:        1
+N-grams:    data/ngrams/ngram_db_app_inv.json
+Heuristic weight: 1.0   Timeout: 120   Vina search depth: 16
+  level 2: surrogate (inherited)
+  level 1: surrogate (set)
+Width: 4   Batch: 256   Harvest: 8   Tie-break: none   Result: best-terminal (ties on surrogate)
+Pruning: off
+Surrogate: rf on genscore_mean (higher = better), Morgan r2 2048 bits, penalty 1 x std, model data/models/her2/campaign_smoke version newest
+Persistent score cache: off   Workers: 12 (CPU count)
+2026-12-10 12:02:11,495 INFO [PID 120454] Campaign in campaign/her2/campaign_smoke: rounds 0..2, target genscore_mean, oracles ['unidock_genscore', 'sa_score']
+2026-12-10 12:02:59,250 INFO [PID 120454] Labelled 64 of 64 molecules (64 docked)
+2026-12-10 12:03:38,597 INFO [PID 120454] Labelled 64 of 64 molecules (64 docked)
+2026-12-10 12:04:01,125 INFO [PID 120454] Labelled 22 of 22 molecules (22 docked)
+2026-12-10 12:04:01,166 INFO [PID 120454] unidock_genscore: 150 labelled, 0 failed, 0 already in the buffer
+2026-12-10 12:04:01,567 INFO [PID 120454] sa_score: 150 labelled, 0 failed, 0 already in the buffer
+2026-12-10 12:04:02,088 INFO [PID 120454] NumExpr defaulting to 12 threads.
+2026-12-10 12:04:02,718 INFO [PID 120454] Surrogate v1: 134 molecules, fit 1.1 s, holdout {'spearman': 0.6764705882352942, 'rmse': 5.5033783086868615, 'top10_overlap': 1.0}
+2026-12-10 12:04:02,719 INFO [PID 120454] Round 0 done: {'round': 0, 'kind': 'bootstrap', 'model_used': None, 'candidates': 150, 'seconds_generate': 1.2, 'selected': 150, 'labelled': 150, 'seconds_label': 108.9, 'label_failures': 0, 'oracle_top': None, 'oracle_random': None, 'oracle_best': 47.1492580034288, 'version_trained': 1, 'holdout_rho': 0.6764705882352942, 'n_train': 134, 'seconds_train': 1.1, 'buffer_size': 150}
+2026-12-10 12:22:54,883 INFO [PID 126132] Run name:   campaign_smoke
+Protein:    her2
+Algorithm:  nmcs
+Level:      2
+Molecules:  1000
+Run:        1
+N-grams:    data/ngrams/ngram_db_app_inv.json
+Heuristic weight: 1.0   Timeout: 120   Vina search depth: 16
+  level 2: surrogate (inherited)
+  level 1: surrogate (set)
+Width: 4   Batch: 256   Harvest: 8   Tie-break: none   Result: best-terminal (ties on surrogate)
+Pruning: off
+Surrogate: rf on genscore_mean (higher = better), Morgan r2 2048 bits, penalty 1 x std, model data/models/her2/campaign_smoke version newest
+Persistent score cache: off   Workers: 12 (CPU count)
+2026-12-10 12:22:54,936 INFO [PID 126132] Campaign in campaign/her2/campaign_smoke: rounds 0..2, target genscore_mean, oracles ['unidock_genscore', 'sa_score']
+2026-12-10 12:23:02,152 WARNING [PID 126132] Uni-Dock crashed on 20 ligands (Uni-Dock failed (-11): 2
+Group size: 5
+Extra Large Group:
+Ma); retrying in two halves
+2026-12-10 12:23:06,357 WARNING [PID 126132] Uni-Dock crashed on 10 ligands (Uni-Dock failed (-11): 6
+Group size: 2
+Extra Large Group:
+Ma); retrying in two halves
+2026-12-10 12:23:10,251 WARNING [PID 126132] Uni-Dock crashed on 5 ligands (Uni-Dock failed (-11): 
+Group size: 1
+Extra Large Group:
+Max); retrying in two halves
+2026-12-10 12:23:25,549 WARNING [PID 126132] Uni-Dock crashed on 5 ligands (Uni-Dock failed (-11): 6
+Group size: 1
+Extra Large Group:
+Ma); retrying in two halves
+2026-12-10 12:23:40,942 WARNING [PID 126132] Uni-Dock crashed on 10 ligands (Uni-Dock failed (-11): 2
+Group size: 2
+Extra Large Group:
+Ma); retrying in two halves
+2026-12-10 12:23:44,849 WARNING [PID 126132] Uni-Dock crashed on 5 ligands (Uni-Dock failed (-11): 72
+Group size: 1
+Extra Large Group:
+M); retrying in two halves
+2026-12-10 12:24:00,581 WARNING [PID 126132] Uni-Dock crashed on 5 ligands (Uni-Dock failed (-11): 672
+Group size: 1
+Extra Large Group:
+); retrying in two halves
+2026-12-10 12:24:22,281 INFO [PID 126132] Labelled 20 of 20 molecules (20 docked)
+2026-12-10 12:24:22,290 INFO [PID 126132] unidock_genscore: 20 labelled, 0 failed, 0 already in the buffer
+2026-12-10 12:24:22,629 INFO [PID 126132] sa_score: 20 labelled, 0 failed, 0 already in the buffer
+2026-12-10 12:24:23,145 INFO [PID 126132] NumExpr defaulting to 12 threads.
+2026-12-10 12:24:23,769 INFO [PID 126132] Surrogate v2: 153 molecules, fit 1.1 s, holdout {'spearman': 0.7156862745098039, 'rmse': 5.672954216161324, 'top10_overlap': 1.0}
+2026-12-10 12:24:23,770 INFO [PID 126132] Round 1 done: {'round': 1, 'kind': 'search', 'model_used': 1, 'searches': 12, 'searches_failed': 0, 'search_seconds_mean': 120.01947444677353, 'candidates': 93, 'seconds_generate': 360.8, 'selected': 20, 'labelled': 20, 'seconds_label': 87.7, 'label_failures': 0, 'oracle_top': 36.67845114066679, 'oracle_random': 37.28679125273512, 'oracle_best': 41.74445694333208, 'rho_all': -0.0015037593984962405, 'top10_all': 0.0, 'rho_random': 0.7, 'top10_random': 1.0, 'version_trained': 2, 'holdout_rho': 0.7156862745098039, 'n_train': 153, 'seconds_train': 1.1, 'buffer_size': 170}
+2026-12-10 12:30:31,061 WARNING [PID 126132] Uni-Dock crashed on 20 ligands (Uni-Dock failed (-11): 2
+Group size: 5
+Extra Large Group:
+Ma); retrying in two halves
+2026-12-10 12:30:34,827 WARNING [PID 126132] Uni-Dock crashed on 10 ligands (Uni-Dock failed (-11): 32
+Group size: 2
+Extra Large Group:
+M); retrying in two halves
+2026-12-10 12:30:38,341 WARNING [PID 126132] Uni-Dock crashed on 5 ligands (Uni-Dock failed (-11): 
+Group size: 1
+Extra Large Group:
+Max); retrying in two halves
+2026-12-10 12:30:52,624 WARNING [PID 126132] Uni-Dock crashed on 5 ligands (Uni-Dock failed (-11): 
+Group size: 1
+Extra Large Group:
+Max); retrying in two halves
+2026-12-10 12:31:10,172 WARNING [PID 126132] Uni-Dock crashed on 10 ligands (Uni-Dock failed (-11): 3
+Group size: 2
+Extra Large Group:
+Ma); retrying in two halves
+2026-12-10 12:31:15,556 WARNING [PID 126132] Uni-Dock crashed on 5 ligands (Uni-Dock failed (-11): 2
+Group size: 1
+Extra Large Group:
+Ma); retrying in two halves
+2026-12-10 12:31:36,455 WARNING [PID 126132] Uni-Dock crashed on 5 ligands (Uni-Dock failed (-11): 9
+Group size: 1
+Extra Large Group:
+Ma); retrying in two halves
+2026-12-10 12:31:59,536 INFO [PID 126132] Labelled 20 of 20 molecules (20 docked)
+2026-12-10 12:31:59,549 INFO [PID 126132] unidock_genscore: 20 labelled, 0 failed, 0 already in the buffer
+2026-12-10 12:31:59,578 INFO [PID 126132] sa_score: 20 labelled, 0 failed, 0 already in the buffer
+2026-12-10 12:31:59,839 INFO [PID 126132] Surrogate v3: 169 molecules, fit 0.2 s, holdout {'spearman': 0.47922077922077916, 'rmse': 5.3771375889404975, 'top10_overlap': 0.5}
+2026-12-10 12:31:59,841 INFO [PID 126132] Round 2 done: {'round': 2, 'kind': 'search', 'model_used': 2, 'searches': 12, 'searches_failed': 0, 'search_seconds_mean': 120.01730312903722, 'candidates': 87, 'seconds_generate': 360.7, 'selected': 20, 'labelled': 20, 'seconds_label': 95.1, 'label_failures': 0, 'oracle_top': 34.96432654552369, 'oracle_random': 34.81232911184856, 'oracle_best': 40.693155137151074, 'rho_all': 0.3151560959993037, 'top10_all': 0.5, 'rho_random': 0.6, 'top10_random': 1.0, 'version_trained': 3, 'holdout_rho': 0.47922077922077916, 'n_train': 169, 'seconds_train': 0.2, 'buffer_size': 190}
+2026-12-10 12:32:02,013 INFO [PID 126132] Campaign finished: 3 rounds reported in campaign/her2/campaign_smoke/report.md

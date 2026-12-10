@@ -27,6 +27,16 @@ def _module():
     return _sascorer
 
 
+def sa_value(smiles):
+    """The SA score of a SMILES, None when RDKit rejects it or the calculation fails."""
+    try:
+        mol = parse_smiles(smiles)
+        return None if mol is None else float(_module().calculateScore(mol))
+    except Exception:
+        logger.exception("SA score failed")
+        return None
+
+
 class SAScorer(Scorer):
     """The SA score of the molecule, 1 (easy) to 10 (hard): fragment contributions of common ECFP4 fragments
     learned from PubChem plus a complexity penalty (size, rings, stereo centres, macrocycles). About 1 ms per
@@ -41,11 +51,5 @@ class SAScorer(Scorer):
     unit_range = (10.0, 1.0)
 
     def score(self, state) -> float:
-        try:
-            mol = parse_smiles(state.to_smiles())
-            if mol is None:
-                return FAILED_SYNTHESIS_SCORE
-            return float(_module().calculateScore(mol))
-        except Exception:
-            logger.exception("SA score failed")
-            return FAILED_SYNTHESIS_SCORE
+        value = sa_value(state.to_smiles())
+        return FAILED_SYNTHESIS_SCORE if value is None else value

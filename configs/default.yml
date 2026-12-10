@@ -10,7 +10,9 @@ protein: ar                  # docking target: data/proteins/<protein>/ (box fil
 algorithm: nmcs              # nmcs (nested Monte Carlo search) | nrpa (nested rollout policy adaptation)
 level: 4                     # nesting depth; much more expensive when higher
 count: 1000                  # molecules to generate (in compare_methods: per preset)
+name: null                   # run name: null = the name of this file (campaign.yml -> campaign); models, buffers and logs are kept per name
 run: 1                       # run number; only labels result / checkpoint names (not a random seed)
+seed: null                   # seeds the random streams (run_search; campaign: every search and the acquisition); null = unseeded
 checkpoint: false            # true = save progress and resume it at the next start; false = always start from scratch
 checkpoint_interval: 900     # seconds between automatic mid-search checkpoints (when checkpoint: true)
 max_consecutive_failures: 50   # abort after this many molecules in a row without a valid result
@@ -56,8 +58,8 @@ paths:
   score_cache_dir: score_cache
   proteins_dir: data/proteins
   ngrams_dir: data/ngrams
-  buffer_dir: data/buffers/{protein}   # labelled molecules of the surrogate / campaign
-  model_dir: data/models/{protein}     # versions of the surrogate model
+  buffer_dir: data/buffers/{protein}/{name}   # labelled molecules of the surrogate / campaign ({name} = the run name)
+  model_dir: data/models/{protein}/{name}     # versions of the surrogate model
 
 # ---------------------------------------------------------------- rules of the molecule game
 game:
@@ -168,3 +170,36 @@ surrogate:
 product:
   components: []
   floor: 0.0                    # smallest factor; 0 = a factor at its worst makes the whole product 0 (all such molecules tie)
+
+# ------------------------------------------------------------------ oracles (campaign labelling; oracles/)
+# The trusted, expensive labellers. They write RAW columns into the buffer (`surrogate.target` picks the one a model learns).
+oracle:
+  use: [unidock_genscore, sa_score]   # kinds applied to every molecule: unidock_genscore | sa_score
+  unidock_genscore:             # columns: unidock_affinity (kcal/mol, lower = better), genscore_<model>, genscore_mean (higher = better)
+    search_mode: balance        # Uni-Dock effort: fast | balance | detail
+    num_modes: 9                # poses kept per ligand
+    seed: 0                     # Uni-Dock seed (GPU runs are not bit-reproducible)
+    conformer_seed: 0           # RDKit embedding seed of the ligand
+    score_poses: 1              # GenScore scores the first N poses (the label uses the first); N > 1 adds genscore_best
+    genscore_models: [GT_0.0_1, GT_ft_0.5_1, GT_ft_1.0_1, GatedGCN_ft_0.5_1]
+    batch_size: 256             # molecules per Uni-Dock / GenScore call
+    prep_workers: 4             # processes preparing ligands (RDKit embedding + obabel)
+    timeout: 3600.0             # seconds per external call
+    python: ~/.cache/dsmc-benchmark/env-genscore/bin/python        # interpreter of the GenScore environment (torch, torch_geometric)
+    unidock: ~/.cache/dsmc-benchmark/unidock/unidock               # Uni-Dock binary
+    genscore_repo: ~/.cache/dsmc-benchmark/rescoring/GenScore      # clone of sc8668/GenScore with trained_models/
+    work_dir: ""                # parent of the temporary batch folders ("" = the system temp directory)
+    keep_files: false           # keep the batch folders (poses, logs) for inspection
+
+# ------------------------------------------------------------- active-learning campaign (main/run_campaign.py)
+# Rounds of: generate (independent NMCS searches scored by the surrogate; the top-level keys level / level_scorers / width /
+# harvest ... configure them, `harvest` > 0 offers each search's best molecules as candidates) -> label (acquisition, then
+# the oracles of `oracle.use`, into the buffer) -> train (a new surrogate version). `surrogate.target` must be a column an
+# oracle writes (e.g. genscore_mean). A round 0 labels random playouts first when there is no model yet.
+campaign:
+  rounds: 10                    # search rounds
+  molecules_per_round: 200      # independent searches per round
+  generation_workers: null      # processes running searches; null = number of CPUs
+  label_per_round: {top: 300, uncertain: 150, random: 50}   # top = best predicted reward | uncertain = largest ensemble spread | random = unbiased test of the model
+  bootstrap_molecules: 2000     # round 0: random playouts labelled to train the first model
+  state_dir: campaign/{protein}/{name} # round files, state.json, rounds.jsonl, report.md, <name>.log
