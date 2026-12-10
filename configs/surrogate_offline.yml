@@ -1,0 +1,19 @@
+# Phase 2 offline test of the surrogate (python -m evaluation.surrogate_offline collect|evaluate --config configs/surrogate_offline.yml).
+# Tool config, every key with its default; the search / oracle / surrogate settings are in `run_config`.
+run_config: configs/offline_her2.yml
+output_dir: result/surrogate_offline/{name}
+playouts: 2500                    # random playouts to label
+searches: 250                     # independent NMCS searches whose harvest is labelled
+search_workers: 8
+label_chunk: 500                  # molecules per labelling call
+test_fraction: 0.2                # share of the searches (whole) and of the playouts held out
+models: [rf, mlp]
+targets: {genscore_mean: higher, unidock_affinity: lower}   # column -> which direction is better
+curve: [250, 500, 1000, 2000]     # training sizes of the learning curve (the full set is added)
+top_fraction: 0.1
+criteria:                         # on the held-out SEARCH molecules; fixed before looking at the data
+  spearman: 0.5
+  size_removed_spearman: 0.3
+  top_overlap: 0.4                # chance level = top_fraction
+  beat_size_by: 0.1               # Spearman margin over the heavy-atom-count baseline
+seed: 0

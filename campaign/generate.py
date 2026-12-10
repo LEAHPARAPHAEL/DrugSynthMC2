@@ -61,19 +61,32 @@ def _run_search(task):
         return {"index": index, "result": None, "harvest": [], "error": repr(error)[:300], "seconds": time.time() - start}
 
 
-def run_searches(config, round_number, count, workers):
-    """`count` independent searches. Returns (candidates, stats): the distinct canonical molecules (results first, then
-    harvests, in search order) and the counts the report shows."""
+def _run_pool(config, round_number, count, workers):
+    """The outcomes of `count` independent searches, in search order, and the counts the report shows."""
     tasks = [(i, task_seed(config.seed, round_number, i)) for i in range(count)]
     with get_context("spawn").Pool(min(workers, count), _init_worker, (search_config(config),)) as pool:
         results = sorted(pool.imap_unordered(_run_search, tasks), key=lambda r: r["index"])
     failed = sum(1 for r in results if r["result"] is None and not r["harvest"])
     if failed == len(results):
         raise RuntimeError(f"all {len(results)} searches of round {round_number} failed: {results[0].get('error')}")
+    return results, {"searches": count, "searches_failed": failed,
+                     "search_seconds_mean": sum(r["seconds"] for r in results) / count}
+
+
+def run_searches(config, round_number, count, workers):
+    """`count` independent searches. Returns (candidates, stats): the distinct canonical molecules (results first, then
+    harvests, in search order) and the counts the report shows."""
+    results, stats = _run_pool(config, round_number, count, workers)
     ordered = [r["result"] for r in results if r["result"]] + [s for r in results for s in r["harvest"]]
-    candidates = list(dict.fromkeys(c for c in map(canonical, ordered) if c))
-    return candidates, {"searches": count, "searches_failed": failed,
-                        "search_seconds_mean": sum(r["seconds"] for r in results) / count}
+    return list(dict.fromkeys(c for c in map(canonical, ordered) if c)), stats
+
+
+def run_search_groups(config, round_number, count, workers):
+    """Like `run_searches`, but keeps the searches apart: (groups, stats), one list of distinct canonical molecules per
+    search (its result first, then its harvest). For the offline surrogate test, which holds out whole searches."""
+    results, stats = _run_pool(config, round_number, count, workers)
+    return [list(dict.fromkeys(c for c in map(canonical, ([r["result"]] if r["result"] else []) + r["harvest"]) if c))
+            for r in results], stats
 
 
 def random_playouts(config, count):

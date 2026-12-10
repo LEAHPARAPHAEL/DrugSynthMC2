@@ -1,0 +1,26 @@
+# Run config of the Phase 2 offline test on HER2 (see configs/surrogate_offline.yml): the searches that produce the molecules
+# use CHEAP scorers (no surrogate in the loop); the oracles label them; the surrogate section sets the models that are tested.
+protein: her2
+seed: 0
+
+level: 2
+width: 8
+heuristic_weight: 1.0
+harvest: 20                       # each search offers its 20 best distinct molecules
+timeout: 120                      # seconds per search
+level_scorers: {1: product}
+product:
+  components:
+    - {scorer: lipinski}
+    - {scorer: sa_score}
+  floor: 0.05
+
+surrogate:
+  target: genscore_mean
+  maximize: true
+  ensemble_size: 5
+  rf: {n_estimators: 300, min_samples_leaf: 1, max_features: sqrt}
+  mlp: {hidden: [512, 128], max_iter: 200, learning_rate: 0.001, weight_decay: 0.0001, patience: 20}
+
+oracle:
+  use: [unidock_genscore, sa_score]

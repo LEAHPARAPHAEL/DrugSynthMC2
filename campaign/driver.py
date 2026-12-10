@@ -84,6 +84,7 @@ class Campaign:
         if state["fingerprint"] != self.fingerprint():
             raise ValueError(f"{self.dir}/state.json was written with another configuration; use another "
                              "campaign.state_dir or delete the folder to start over")
+        logger.info("Resuming at round %d, stage %s (state.json)", state["round"], state["stage"])
         return state
 
     def _advance(self, round_number, stage):

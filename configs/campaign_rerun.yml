@@ -1,0 +1,32 @@
+# Rerun of campaign_smoke with the Uni-Dock batch caps (2026-12-10): python -m main.run_campaign --config configs/campaign_rerun.yml
+# Checks that the loop, the oracles (Uni-Dock + GenScore) and the surrogate work together; far too small to learn anything useful.
+# Outputs are named after this file: data/models/her2/campaign_rerun, data/buffers/her2/campaign_rerun, campaign/her2/campaign_rerun
+# (round files, report.md and campaign_rerun.log).
+protein: her2
+seed: 0
+
+level: 2
+width: 4
+heuristic_weight: 1.0
+harvest: 8
+timeout: 120                      # seconds per search
+level_scorers: {1: surrogate}     # the raw surrogate reward on both levels (no product: its genscore range is not calibrated yet)
+
+surrogate:
+  kind: rf
+  target: genscore_mean
+  maximize: true
+  uncertainty_penalty: 1.0
+  rf: {n_estimators: 100}
+  min_train: 20
+
+oracle:
+  use: [unidock_genscore, sa_score]
+  unidock_genscore: {batch_size: 64}
+
+campaign:
+  rounds: 2
+  molecules_per_round: 12
+  generation_workers: 4
+  label_per_round: {top: 10, uncertain: 5, random: 5}
+  bootstrap_molecules: 150

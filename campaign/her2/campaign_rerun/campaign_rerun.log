@@ -1,0 +1,50 @@
+2026-12-10 14:22:17,493 INFO [PID 160250] Run name:   campaign_rerun
+Protein:    her2
+Algorithm:  nmcs
+Level:      2
+Molecules:  1000
+Run:        1
+N-grams:    data/ngrams/ngram_db_app_inv.json
+Heuristic weight: 1.0   Timeout: 120   Vina search depth: 16
+  level 2: surrogate (inherited)
+  level 1: surrogate (set)
+Width: 4   Batch: 256   Harvest: 8   Tie-break: none   Result: best-terminal (ties on surrogate)
+Pruning: off
+Surrogate: rf on genscore_mean (higher = better), Morgan r2 2048 bits, penalty 1 x std, model data/models/her2/campaign_rerun version newest
+Persistent score cache: off   Workers: 12 (CPU count)
+2026-12-10 14:22:17,542 INFO [PID 160250] Campaign in campaign/her2/campaign_rerun: rounds 0..2, target genscore_mean, oracles ['unidock_genscore', 'sa_score']
+2026-12-10 14:23:48,667 INFO [PID 160250] Labelled 64 of 64 molecules (64 docked)
+2026-12-10 14:25:16,664 INFO [PID 160250] Labelled 64 of 64 molecules (64 docked)
+2026-12-10 14:25:53,512 INFO [PID 160250] Labelled 22 of 22 molecules (22 docked)
+2026-12-10 14:25:53,556 INFO [PID 160250] unidock_genscore: 150 labelled, 0 failed, 0 already in the buffer
+2026-12-10 14:25:53,923 INFO [PID 160250] sa_score: 150 labelled, 0 failed, 0 already in the buffer
+2026-12-10 14:25:54,759 INFO [PID 160250] NumExpr defaulting to 12 threads.
+2026-12-10 14:25:55,466 INFO [PID 160250] Surrogate v1: 134 molecules, fit 1.5 s, holdout {'spearman': 0.6852941176470588, 'rmse': 4.631389475828549, 'top10_overlap': 0.0}
+2026-12-10 14:25:55,467 INFO [PID 160250] Round 0 done: {'round': 0, 'kind': 'bootstrap', 'model_used': None, 'candidates': 150, 'seconds_generate': 1.2, 'selected': 150, 'labelled': 150, 'seconds_label': 215.1, 'label_failures': 0, 'oracle_top': None, 'oracle_random': None, 'oracle_best': 46.371950821063194, 'version_trained': 1, 'holdout_rho': 0.6852941176470588, 'n_train': 134, 'seconds_train': 1.5, 'buffer_size': 150}
+2026-12-10 14:26:54,968 INFO [PID 162560] Run name:   campaign_rerun
+Protein:    her2
+Algorithm:  nmcs
+Level:      2
+Molecules:  1000
+Run:        1
+N-grams:    data/ngrams/ngram_db_app_inv.json
+Heuristic weight: 1.0   Timeout: 120   Vina search depth: 16
+  level 2: surrogate (inherited)
+  level 1: surrogate (set)
+Width: 4   Batch: 256   Harvest: 8   Tie-break: none   Result: best-terminal (ties on surrogate)
+Pruning: off
+Surrogate: rf on genscore_mean (higher = better), Morgan r2 2048 bits, penalty 1 x std, model data/models/her2/campaign_rerun version newest
+Persistent score cache: off   Workers: 12 (CPU count)
+2026-12-10 14:26:55,053 INFO [PID 162560] Campaign in campaign/her2/campaign_rerun: rounds 0..2, target genscore_mean, oracles ['unidock_genscore', 'sa_score']
+2026-12-10 14:32:56,647 INFO [PID 162560] NumExpr defaulting to 12 threads.
+2026-12-10 14:33:49,382 INFO [PID 162560] Labelled 20 of 20 molecules (20 docked)
+2026-12-10 14:33:49,395 INFO [PID 162560] unidock_genscore: 20 labelled, 0 failed, 0 already in the buffer
+2026-12-10 14:33:49,738 INFO [PID 162560] sa_score: 20 labelled, 0 failed, 0 already in the buffer
+2026-12-10 14:33:49,990 INFO [PID 162560] Surrogate v2: 152 molecules, fit 0.2 s, holdout {'spearman': 0.7791537667698658, 'rmse': 4.8474744862234065, 'top10_overlap': 1.0}
+2026-12-10 14:33:49,991 INFO [PID 162560] Round 1 done: {'round': 1, 'kind': 'search', 'model_used': 1, 'searches': 12, 'searches_failed': 0, 'search_seconds_mean': 120.01545935869217, 'candidates': 87, 'seconds_generate': 360.9, 'selected': 20, 'labelled': 20, 'seconds_label': 53.8, 'label_failures': 0, 'oracle_top': 34.87969259823991, 'oracle_random': 37.023185479545255, 'oracle_best': 42.58651211973092, 'rho_all': -0.1045505903195781, 'top10_all': 0.0, 'rho_random': -0.09999999999999999, 'top10_random': 0.0, 'version_trained': 2, 'holdout_rho': 0.7791537667698658, 'n_train': 152, 'seconds_train': 0.2, 'buffer_size': 170}
+2026-12-10 14:40:38,850 INFO [PID 162560] Labelled 20 of 20 molecules (20 docked)
+2026-12-10 14:40:38,862 INFO [PID 162560] unidock_genscore: 20 labelled, 0 failed, 0 already in the buffer
+2026-12-10 14:40:38,900 INFO [PID 162560] sa_score: 20 labelled, 0 failed, 0 already in the buffer
+2026-12-10 14:40:39,162 INFO [PID 162560] Surrogate v3: 172 molecules, fit 0.2 s, holdout {'spearman': 0.739938080495356, 'rmse': 5.007607290054813, 'top10_overlap': 1.0}
+2026-12-10 14:40:39,164 INFO [PID 162560] Round 2 done: {'round': 2, 'kind': 'search', 'model_used': 2, 'searches': 12, 'searches_failed': 0, 'search_seconds_mean': 120.01566290855408, 'candidates': 90, 'seconds_generate': 361.0, 'selected': 20, 'labelled': 20, 'seconds_label': 48.0, 'label_failures': 0, 'oracle_top': 34.70053816307743, 'oracle_random': 36.09769664938945, 'oracle_best': 42.60259305682881, 'rho_all': 0.1894736842105263, 'top10_all': 0.0, 'rho_random': -0.6, 'top10_random': 0.0, 'version_trained': 3, 'holdout_rho': 0.739938080495356, 'n_train': 172, 'seconds_train': 0.2, 'buffer_size': 190}
+2026-12-10 14:40:41,587 INFO [PID 162560] Campaign finished: 3 rounds reported in campaign/her2/campaign_rerun/report.md
