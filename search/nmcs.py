@@ -95,6 +95,7 @@ class Frame:
     best_utility: Optional[float] = None
     best_lipinski: Optional[float] = None
     moves: Optional[list] = None     # legal moves of `state`
+    order: Optional[list] = None     # width_sampling "prior": indices into `moves` of the candidates, in the order tried
     gen_index: int = 0
     candidates: List[Candidate] = dataclasses.field(default_factory=list)
     cand_index: int = 0
@@ -170,6 +171,7 @@ class NMCS(Search):
         self._terminal_scorers = [self.top_scorer, self.secondary] if self.track_best else [self.top_scorer] if self.harvest else []
         self.heuristic_weight = config.heuristic_weight
         self.width = config.width
+        self.width_sampling = config.width_sampling
         self.pruner = Pruner(config.prune_ratio, config.prune_window) if config.pruning else None
         self.prune_playouts = config.prune_playouts
         self.pool_size = config.pool_size()
@@ -325,8 +327,21 @@ class NMCS(Search):
         return result_state
 
     # ------------------------------------------------------------ gen: candidates
+    def _prior_order(self, frame):
+        """`width_sampling: prior`: up to `width` distinct moves, drawn with probability proportional to
+        exp(heuristic_weight x log prior) (Gumbel top-k); a node with at most `width` moves tries all of them."""
+        n = len(frame.moves)
+        if n <= self.width:
+            return list(range(n))
+        priors = frame.state.move_log_priors()
+        keys = [self.heuristic_weight * p - math.log(-math.log(min(max(random.random(), 1e-12), 1.0 - 1e-12)))
+                for p in priors]
+        return sorted(range(n), key=keys.__getitem__, reverse=True)[:self.width]
+
     def _pick_move(self, frame):
         moves = frame.moves
+        if frame.order is not None:
+            return moves[frame.order[frame.gen_index]]
         if self.width > 0:
             return moves[int(len(moves) * random.random())]
         return moves[frame.gen_index]
@@ -444,6 +459,8 @@ class NMCS(Search):
         frame.cand_index = len(frame.candidates)
 
     def _width_of(self, frame):
+        if frame.order is not None:
+            return len(frame.order)
         return self.width if self.width > 0 else len(frame.moves)
 
     def _use_parallel_children(self, frame):
@@ -472,6 +489,7 @@ class NMCS(Search):
                     result = self._finish(stack, frame.best_state)
                 else:
                     frame.moves = frame.state.legal_moves()
+                    frame.order = self._prior_order(frame) if self.width_sampling == "prior" else None
                     frame.gen_index = 0
                     frame.candidates = []
                     frame.phase = "gen"

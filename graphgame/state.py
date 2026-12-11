@@ -35,7 +35,7 @@ from collections import deque, namedtuple
 from rdkit import Chem
 
 from graphgame.config import GraphGameConfig
-from graphgame.model import BOND_AROMATIC, CLASS_INFO, H_MASS, INF, Model, element_of, kekulizable, mass_of
+from graphgame.model import BOND_AROMATIC, CLASS_INFO, H_MASS, INF, Model, element_of, kekulizable, mass_of, nlabel
 
 logger = logging.getLogger(__name__)
 
@@ -145,8 +145,12 @@ class GraphState:
 
     # ------------------------------------------------------------------ small helpers
 
+    def _label(self, i):
+        """How atom i appears in the environment of its neighbours (see model.nlabel)."""
+        return nlabel(self.el[i], self.charge[i])
+
     def _key(self, i, extra=None):
-        nbrs = [(b, self.el[j]) for j, b in self.nbrs[i]]
+        nbrs = [(b, self._label(j)) for j, b in self.nbrs[i]]
         if extra:
             nbrs.extend(extra)
         nbrs.sort()
@@ -248,9 +252,9 @@ class GraphState:
         aromatic = self.el[f].islower()
         for element, charge in self.MODEL.types:
             for bond in ((1,) if aromatic else (1, 2, 3)):
-                k2 = self._key(f, ((bond, element),))
+                k2 = self._key(f, ((bond, nlabel(element, charge)),))
                 w2 = self.MODEL.W.get(k2)
-                child = (element, charge, ((bond, self.el[f]),))
+                child = (element, charge, ((bond, self._label(f)),))
                 wc = self.MODEL.W.get(child)
                 if w2 is None or wc is None:
                     continue
@@ -268,7 +272,7 @@ class GraphState:
             for p in unit.positions:
                 k2 = self._key(f, ((1, unit.symbols[p]),))
                 w2 = self.MODEL.W.get(k2)
-                attach = (unit.symbols[p], 0, tuple(sorted(unit.keys[p][2] + ((1, self.el[f]),))))
+                attach = (unit.symbols[p], 0, tuple(sorted(unit.keys[p][2] + ((1, self._label(f)),))))
                 wa = self.MODEL.W.get(attach)
                 if w2 is None or wa is None:
                     continue
@@ -434,7 +438,7 @@ class GraphState:
                 continue
             wj = self._cost(j)
             for bond in ((1,) if self.el[f].islower() or self.el[j].islower() else (1, 2)):
-                kf2, kj2 = self._key(f, ((bond, self.el[j]),)), self._key(j, ((bond, self.el[f]),))
+                kf2, kj2 = self._key(f, ((bond, self._label(j)),)), self._key(j, ((bond, self._label(f)),))
                 w_f2, w_j2 = self.MODEL.W.get(kf2), self._cost(j, kj2)
                 if w_f2 is None or w_j2 == INF:
                     continue

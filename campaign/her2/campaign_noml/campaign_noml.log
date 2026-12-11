@@ -1,0 +1,26 @@
+2026-12-11 09:50:03,976 INFO [PID 28364] Run name:   campaign_noml
+Protein:    her2
+Algorithm:  nmcs
+Level:      2
+Molecules:  1000
+Run:        1
+Generator:  graph (reference data/drugs/standardized.csv, min count 3, weight 150-600 Da, prior on)
+Heuristic weight: 1.0   Timeout: 1800   Vina search depth: 16
+  level 2: lipinski (set)
+  level 1: sa_score (set)
+Width: 8 by prior, distinct   Batch: 256   Harvest: 20   Tie-break: none   Result: best-terminal (ties on sa_score)
+Pruning: off
+Persistent score cache: off   Workers: 12 (CPU count)
+2026-12-11 09:50:04,020 INFO [PID 28364] Campaign in campaign/her2/campaign_noml: rounds 1..1, target genscore_mean, oracles ['unidock_genscore', 'sa_score']
+2026-12-11 10:03:25,051 INFO [PID 28364] unidock_genscore: labelled 128 of 128 molecules (128 docked)
+2026-12-11 10:05:02,733 INFO [PID 28364] unidock_genscore: labelled 126 of 128 molecules (126 docked)
+2026-12-11 10:06:18,448 INFO [PID 28364] unidock_genscore: labelled 126 of 128 molecules (126 docked)
+2026-12-11 10:07:32,700 INFO [PID 28364] unidock_genscore: labelled 128 of 128 molecules (128 docked)
+2026-12-11 10:08:47,525 INFO [PID 28364] unidock_genscore: labelled 125 of 128 molecules (125 docked)
+2026-12-11 10:10:00,354 INFO [PID 28364] unidock_genscore: labelled 128 of 128 molecules (128 docked)
+2026-12-11 10:11:13,543 INFO [PID 28364] unidock_genscore: labelled 128 of 128 molecules (128 docked)
+2026-12-11 10:12:25,153 INFO [PID 28364] unidock_genscore: labelled 110 of 110 molecules (110 docked)
+2026-12-11 10:12:25,429 INFO [PID 28364] unidock_genscore: 999 labelled, 7 failed, 0 already in the buffer
+2026-12-11 10:12:26,429 INFO [PID 28364] sa_score: 1006 labelled, 0 failed, 0 already in the buffer
+2026-12-11 10:12:26,432 INFO [PID 28364] Round 1 done: {'round': 1, 'kind': 'search', 'model_used': None, 'searches': 48, 'searches_failed': 0, 'pool_restarts': 0, 'search_seconds_mean': 127.68956268330415, 'search_seconds_max': 250.56906628608704, 'searches_cut': 0, 'results': 47, 'candidates': 1006, 'seconds_generate': 729.2, 'width': 8, 'search_timeout': 1800, 'selected': 1006, 'labelled': 999, 'seconds_label': 613.2, 'label_failures': 7, 'oracle_top': None, 'oracle_random': None, 'oracle_best': 55.70214066525026, 'oracle_all': 30.33053750407456, 'oracle_results': 22.81868172949563, 'buffer_size': 1006}
+2026-12-11 10:12:27,349 INFO [PID 28364] Campaign finished: 1 rounds reported in campaign/her2/campaign_noml/report.md

@@ -6,7 +6,9 @@ least `min_count` molecules show it. Nothing about chemistry is written by hand 
 
 An atom environment ("env") is (symbol, charge, hydrogens, neighbours): the symbol is the element, in
 lower case when the atom is aromatic ('c', 'n', 'o', 's'); the neighbours are the sorted pairs
-(bond code, neighbour symbol), bond code 1 / 2 / 3 / 4 (4 = a bond of an aromatic ring). The hydrogen
+(bond code, neighbour label), bond code 1 / 2 / 3 / 4 (4 = a bond of an aromatic ring); the label of a
+neighbour is its symbol, followed by its charge when it has one ('O-', 'N+'), so that the O- of a nitro
+group is not the O of a sulfonate ester. The hydrogen
 count is the one RDKit reports. `hkey` is the env without the hydrogen count: (symbol, charge, neighbours).
 
 Tables derived from the whitelist of envs (see `Model.rebuild`):
@@ -71,9 +73,15 @@ def bond_code(bond) -> int:
     return BOND_AROMATIC if bond.GetIsAromatic() else int(bond.GetBondTypeAsDouble())
 
 
+def nlabel(symbol: str, charge: int) -> str:
+    """How an atom appears in the environment of its neighbours: the symbol and, when charged, its sign ('O-', 'N+')."""
+    return symbol if not charge else symbol + ("+" if charge > 0 else "-")
+
+
 def hkey_of(atom) -> tuple:
     """(symbol, charge, neighbours) of an RDKit atom."""
-    nbrs = tuple(sorted((bond_code(b), atom_symbol(b.GetOtherAtom(atom))) for b in atom.GetBonds()))
+    nbrs = tuple(sorted((bond_code(b), nlabel(atom_symbol(b.GetOtherAtom(atom)), b.GetOtherAtom(atom).GetFormalCharge()))
+                        for b in atom.GetBonds()))
     return (atom_symbol(atom), atom.GetFormalCharge(), nbrs)
 
 
@@ -292,8 +300,8 @@ class Model:
                 symbol, charge, nbrs = key
                 best = weights.get(key, INF)
                 for b, el, ch in additions:
-                    grown = (symbol, charge, tuple(sorted(nbrs + ((b, el),))))
-                    child = (el, ch, ((b, symbol),))
+                    grown = (symbol, charge, tuple(sorted(nbrs + ((b, nlabel(el, ch)),))))
+                    child = (el, ch, ((b, nlabel(symbol, charge)),))
                     if grown in weights and child in weights:
                         total = weights[grown] + weights[child]
                         if total < best - 1e-9:
@@ -309,7 +317,7 @@ class Model:
         if known is None:
             symbol, charge, nbrs = key
             grown = (symbol, charge, tuple(sorted(nbrs + ((1, "C"),))))
-            known = grown in self.W and ("C", 0, ((1, symbol),)) in self.W
+            known = grown in self.W and ("C", 0, ((1, nlabel(symbol, charge)),)) in self.W
             self._grow_memo[key] = known
         return known
 

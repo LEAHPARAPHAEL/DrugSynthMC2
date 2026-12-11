@@ -32,7 +32,8 @@ workers: null                # worker processes of the shared pool; null = numbe
 # One scorer per level: level 1 is lipinski unless named, an unnamed level uses the scorer
 # of the level below. Scorers: lipinski, vina, aizynthfinder, askcos, surrogate, sa_score, product (surrogate, sa_score, product: see the sections below).
 # level_scorers: {1: vina, 2: aizynthfinder, 3: lipinski}
-width: 0                     # candidate moves sampled per node; 0 = every legal move
+width: 0                     # candidate moves examined per node; 0 = every legal move
+width_sampling: uniform      # how a width > 0 picks them: uniform = with replacement | prior = distinct moves drawn with the playout prior as weights (a node with <= width moves tries them all)
 tie_break: none              # equal scores: none = keep the first | lipinski = higher Lipinskiness wins
 result: best-terminal        # best-terminal = best molecule seen anywhere | frame-best = what the top frame ended with
 # best_secondary_scorer: lipinski   # best-terminal ties are broken by this scorer (default: the level-1 scorer)

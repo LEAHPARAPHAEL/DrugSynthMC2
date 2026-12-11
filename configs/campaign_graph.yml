@@ -1,0 +1,46 @@
+# Active-learning campaign on HER2 (3PP0) with the GRAPH generator and an AttentiveFP surrogate, to compare with
+# campaign_attentivefp.yml (token generator). Meant to run for hours: `rounds` is high on purpose, interrupt it when done
+# (kill the process; `state.json` resumes at the stage it stopped in).
+#   python -m main.run_campaign --config configs/campaign_graph.yml
+# Reward of the searches = surrogate (GenScore of the Uni-Dock poses) x SA score x Lipinskiness^0.5. Labels: Uni-Dock + GenScore.
+# Outputs are named after this file: data/buffers/her2/campaign_graph, data/models/her2/campaign_graph, campaign/her2/campaign_graph.
+# The first start fits the generator's model and prior for these `graph` settings (a few minutes, cached in data/graph/).
+protein: her2
+seed: 1
+
+generator: graph
+graph:
+  max_mol_weight: 600.0           # 800 (the default) is far in the tail of the data and heavy molecules dock slowly
+
+level: 2
+width: 8                          # at most 8 candidate moves per node: ...
+width_sampling: prior             # ... DISTINCT ones drawn with the playout prior as weights; a node with <= 8 moves (the median) tries them all
+heuristic_weight: 1.0
+harvest: 20                       # each search offers its 20 best distinct molecules as candidates
+timeout: 1800                     # seconds per search: a safety net for outliers only. Measured in round 1 with 900: mean search 672 s (cap hit often), so the natural duration is about 700 s median; 1800 should cut only a few percent (rounds.jsonl: search_seconds_max, searches_cut)
+level_scorers: {1: product}
+product:
+  components:
+    - {scorer: surrogate, worst: 10.0, best: 50.0}     # genscore_mean; graph molecules are smaller: 5th percentile 11, median 22, 95th 49 on the first 60 labels (token run: 15 / 50)
+    - {scorer: sa_score}
+    - {scorer: lipinski, weight: 0.5}
+  floor: 0.05
+
+surrogate:
+  kind: attentivefp               # rf | attentivefp | chemberta
+  target: genscore_mean           # a column of the binding oracle (direction read from it)
+  uncertainty_penalty: 0.5        # reward = mean - 0.5 x spread of the ensemble
+  ensemble_size: 3
+  predict_device: cuda            # the searches' workers predict on the GPU
+  holdout_fraction: 0.1
+
+oracle:
+  use: [unidock_genscore, sa_score]
+  batch_size: 128
+
+campaign:
+  rounds: 20                      # about 1.5-2 h each (generation = 48 searches of about 10-15 min on 8 workers): runs until interrupted
+  molecules_per_round: 48         # independent searches
+  generation_workers: 8
+  label_per_round: {top: 150, uncertain: 50, random: 50}
+  bootstrap_molecules: 1000       # no earlier labels to start from (the token campaign began with 7 000): about 20 min of labelling

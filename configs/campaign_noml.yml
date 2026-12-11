@@ -1,0 +1,33 @@
+# One round WITHOUT learning, as a baseline: independent level-2 NMCS searches on the graph generator, level 1 ranked by
+# the SA score and level 2 by Lipinskiness (no surrogate, no training), then EVERY candidate labelled by Uni-Dock +
+# GenScore on HER2 (3PP0).
+#   python -m main.run_campaign --config configs/campaign_noml.yml
+# Generator, search width and number of searches are those of campaign_graph.yml, so the two can be compared.
+# Note: Lipinskiness reaches its maximum (2.0) with about 30 atoms (hydrogens included) and a few double bonds, so ties
+# are the rule; `best-terminal` breaks them with the level-1 scorer (SA score).
+protein: her2
+seed: 1
+
+generator: graph
+graph:
+  max_mol_weight: 600.0
+
+level: 2
+width: 8
+width_sampling: prior
+heuristic_weight: 1.0
+harvest: 20                       # each search also offers 20 distinct molecules with the best level-2 score
+timeout: 1800
+level_scorers: {1: sa_score, 2: lipinski}
+
+surrogate:
+  target: genscore_mean           # no model is trained: only the column the report averages
+
+oracle:
+  use: [unidock_genscore, sa_score]
+  batch_size: 128
+
+campaign:
+  rounds: 1
+  molecules_per_round: 48         # independent searches
+  generation_workers: 10

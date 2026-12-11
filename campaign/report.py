@@ -25,6 +25,7 @@ COLUMNS = [("round", "round", 0), ("kind", "kind", 0), ("model", "model_used", 0
            ("labelled", "labelled", 0), ("label failures", "label_failures", 0),
            ("prospective rho (all)", "rho_all", 2), ("prospective rho (random)", "rho_random", 2),
            ("oracle mean: top", "oracle_top", 2), ("oracle mean: random", "oracle_random", 2), ("oracle best", "oracle_best", 2),
+           ("oracle mean: all", "oracle_all", 2), ("oracle mean: results", "oracle_results", 2),
            ("trained", "version_trained", 0), ("holdout rho", "holdout_rho", 2), ("buffer", "buffer_size", 0),
            ("s generate", "seconds_generate", 0), ("s label", "seconds_label", 0), ("s train", "seconds_train", 0)]
 

@@ -35,6 +35,7 @@ from scoring.registry import SCORER_NAMES
 SEARCH_ALGORITHMS = ("nmcs", "nrpa")
 GENERATORS = ("tokens", "graph")       # the move generator: the SMILES token game or the graph generator (graphgame)
 TIE_BREAKS = ("none", "lipinski")
+WIDTH_SAMPLINGS = ("uniform", "prior")
 RESULT_MODES = ("best-terminal", "frame-best")
 
 # The scorer of level 1 when `level_scorers` does not name it.
@@ -46,7 +47,7 @@ DEFAULT_NRPA_MAX_MOLECULE_CALLS = 80000
 
 # Keys only meaningful for one algorithm; naming them for the other one is an error.
 NMCS_ONLY_FIELDS = (
-    "level_scorers", "width", "prune_ratio", "prune_playouts", "prune_window",
+    "level_scorers", "width", "width_sampling", "prune_ratio", "prune_playouts", "prune_window",
     "tie_break", "result", "best_secondary_scorer", "pool_estimates", "parallel_level", "batch_size", "harvest",
 )
 NRPA_ONLY_FIELDS = ("scorer", "nrpa_batch", "nrpa_iterations", "nrpa_max_molecule_calls")
@@ -639,6 +640,7 @@ class Config:
     # ---- NMCS only (None = not given; __post_init__ fills the NMCS defaults) ----
     level_scorers: Optional[Dict[int, str]] = None  # {level: scorer}, see resolve_level_scorers
     width: Optional[int] = None              # candidates sampled per node, 0 = every legal move
+    width_sampling: Optional[str] = None     # uniform (with replacement) | prior (distinct moves, weighted by the playout prior)
     prune_ratio: Optional[float] = None      # None = no pruning; else lazy-NMCS threshold ratio
     prune_playouts: Optional[int] = None     # estimate playouts per candidate (pruning only)
     prune_window: Optional[int] = None       # sliding-mean window, 0 = cumulative (pruning only)
@@ -761,6 +763,12 @@ class Config:
             self.width = 0
         if self.width < 0:
             raise ValueError("width must be >= 0")
+        if self.width_sampling is None:
+            self.width_sampling = "uniform"
+        if self.width_sampling not in WIDTH_SAMPLINGS:
+            raise ValueError(f"width_sampling must be one of {list(WIDTH_SAMPLINGS)}, got {self.width_sampling!r}")
+        if self.width_sampling == "prior" and self.width == 0:
+            raise ValueError("width_sampling: prior needs width > 0 (width 0 tries every legal move)")
         if self.tie_break is None:
             self.tie_break = "none"
         if self.result is None:
@@ -861,7 +869,7 @@ class Config:
                 src = "set" if lvl in self.level_scorers else "inherited" if lvl > 1 else "default"
                 lines.append(f"  level {lvl}: {names[lvl - 1]} ({src})")
             lines.append(
-                f"Width: {self.width or 'all legal moves'}   Batch: {self.batch_size}   Harvest: {self.harvest or 'off'}   "
+                f"Width: {(str(self.width) + (' by prior, distinct' if self.width_sampling == 'prior' else ' uniform, with replacement')) if self.width else 'all legal moves'}   Batch: {self.batch_size}   Harvest: {self.harvest or 'off'}   "
                 f"Tie-break: {self.tie_break}   "
                 f"Result: {self.result}"
                 + (f" (ties on {self.secondary_scorer_name()})" if self.result == "best-terminal" else "")
@@ -929,6 +937,8 @@ class Config:
             data["nrpa_iterations"] = self.nrpa_iterations
             data["nrpa_max_molecule_calls"] = self.nrpa_max_molecule_calls
         else:
+            if self.width_sampling != "uniform":
+                data["width_sampling"] = self.width_sampling
             data.update(
                 level_scorers=self.resolved_level_scorers(),
                 width=self.width,

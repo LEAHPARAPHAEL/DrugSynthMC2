@@ -18,7 +18,7 @@ from collections import Counter
 
 from rdkit import Chem
 
-from graphgame.model import BOND_AROMATIC, CLASS_INFO, _ring_class, hkey_of
+from graphgame.model import BOND_AROMATIC, CLASS_INFO, _ring_class, hkey_of, nlabel
 from graphgame.state import GraphState, Move
 
 logger = logging.getLogger(__name__)
@@ -249,8 +249,8 @@ class _Construction:
         model, cls = state.MODEL, state.__class__
         f = state.focus
         if move.kind == "atom":
-            kf = state._key(f, ((move.c, move.a),))
-            child = (move.a, move.b, ((move.c, state.el[f]),))
+            kf = state._key(f, ((move.c, nlabel(move.a, move.b)),))
+            child = (move.a, move.b, ((move.c, state._label(f)),))
             if kf not in model.W:
                 return f"{what}: the focus atom {describe_env(state._key(f))} may not get this neighbour (no whitelisted environment with it)"
             if child not in model.W:

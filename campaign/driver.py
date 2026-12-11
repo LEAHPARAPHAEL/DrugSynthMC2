@@ -4,6 +4,10 @@
     round r >= 1: independent searches scored by the surrogate -> candidates -> acquisition picks `label_per_round`
                   molecules -> the oracles label them into the buffer -> a new surrogate version is trained
 
+WITHOUT LEARNING (no scorer of the search is `surrogate`): no round 0, no acquisition, no training. Each round runs the
+searches and labels EVERY candidate (slices `result` = the molecule a search returns, `harvest` = the others);
+`surrogate.target` only names the column the report averages.
+
 Files in `campaign.state_dir`: `state.json` (the stage to run next + a fingerprint of the configuration), `round_<r>/`
 (`candidates.json`, `selected.json`, `stats.json`: what a resumed stage needs), `rounds.jsonl`, `report.md`. A stage that
 was interrupted is repeated (generation from scratch; labelling skips the molecules the buffer already has; a training
@@ -35,7 +39,7 @@ STAGES = ("generate", "label", "train")
 
 # Search settings that only set how hard a search works. A campaign may change them between rounds (the labels and the
 # models stay comparable); every round's row in the report records the width.
-EFFORT_KEYS = ("width", "prune_ratio", "prune_playouts", "prune_window")
+EFFORT_KEYS = ("width", "width_sampling", "prune_ratio", "prune_playouts", "prune_window")
 
 
 def _comparable(fingerprint):
@@ -63,6 +67,7 @@ class Campaign:
         if config.algorithm != "nmcs":
             raise ValueError("the campaign runs NMCS searches (algorithm: nmcs)")
         self.config, self.sg, self.cc = config, config.surrogate, config.campaign
+        self.learning = "surrogate" in config.used_scorers()
         if self.sg.version is not None:
             raise ValueError("surrogate.version pins one model, but a campaign trains a new version every round: leave it null")
         self.dir = config.run_path(self.cc.state_dir)
@@ -90,7 +95,7 @@ class Campaign:
     def _load_state(self):
         state = _read_json(os.path.join(self.dir, "state.json"))
         if state is None:
-            first = 0 if self.store.latest() is None else 1
+            first = 0 if self.learning and self.store.latest() is None else 1
             return {"fingerprint": self.fingerprint(), "first_round": first, "round": first, "stage": "generate"}
         if _comparable(state["fingerprint"]) != _comparable(self.fingerprint()):
             raise ValueError(f"{self.dir}/state.json was written with another configuration; use another "
@@ -152,8 +157,10 @@ class Campaign:
         if r > 0:
             stats.update(width=self.config.width, search_timeout=self.config.timeout)
 
-    def _choose(self, r, candidates):
+    def _choose(self, r, candidates, results=0):
         """{smiles: {slice, predicted mean / std, model version}} of the molecules to label this round."""
+        if not self.learning:
+            return {s: {"slice": "result" if i < results else "harvest"} for i, s in enumerate(candidates)}
         if r == 0:
             return {s: {"slice": "bootstrap"} for s in candidates}
         fresh = [s for s in candidates if not self.buffer.has(s, self.sg.target)]
@@ -174,7 +181,7 @@ class Campaign:
         path = os.path.join(folder, "selected.json")
         selected = _read_json(path)
         if selected is None:
-            selected = self._choose(r, candidates)
+            selected = self._choose(r, candidates, stats.get("results", 0))
             _write_json(path, selected)
         results = label_molecules(self.oracles, self.buffer, list(selected), r, selected)
         target = dict(zip(*self.buffer.table(self.sg.target)[:2]))
@@ -187,7 +194,10 @@ class Campaign:
         values = {name: [target[s] for s, i in labelled.items() if i["slice"] == name] for name in ("top", "uncertain", "random")}
         stats.update(oracle_top=_mean(values["top"]), oracle_random=_mean(values["random"]),
                      oracle_best=pick(target[s] for s in labelled) if labelled else None)
-        if r > 0:                                    # how well did the model that chose these molecules predict them?
+        if not self.learning:
+            stats.update(oracle_all=_mean([target[s] for s in labelled]),
+                         oracle_results=_mean([target[s] for s, i in labelled.items() if i["slice"] == "result"]))
+        if r > 0 and self.learning:                  # how well did the model that chose these molecules predict them?
             for name, members in (("all", list(labelled)), ("random", [s for s, i in labelled.items() if i["slice"] == "random"])):
                 found = evaluate(np.array([target[s] for s in members]), np.array([labelled[s]["pred_mean"] for s in members])) \
                     if len(members) >= 3 else {}
@@ -195,6 +205,8 @@ class Campaign:
                 stats[f"top10_{name}"] = found.get("top10_overlap")
 
     def _train(self, r, folder, stats):
+        if not self.learning:
+            return
         start = time.time()
         version, meta = train(self.config, self.buffer)
         stats.update(version_trained=version, holdout_rho=meta["metrics"].get("spearman"), n_train=meta["n_train"],
