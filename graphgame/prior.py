@@ -50,6 +50,30 @@ def signature(state, move, tree=None):
     return (kind,)
 
 
+def signatures(state, moves):
+    """(sigs, counts): the signature of every move (None for STOP; the first atom has none) and how many moves have each.
+    Moves with equal signatures get the SAME object (callers work per distinct object: `counts` and the per-call caches are keyed
+    by `id`). Kept in the state's decision entry (shared by equal states): the prior and the policy codes of one decision both need them."""
+    entry = state._entry
+    shared = entry is not None and (moves is entry.moves or moves == entry.moves)
+    if shared and entry.sigs is not None:
+        return entry.sigs, entry.counts
+    context_known = state.focus < len(state.el)
+    tree = state._paths_from(state.focus) if context_known and any(m.kind == "close" for m in moves) else None
+    seen, sigs, counts = {}, [], {}
+    for move in moves:
+        if move.kind == "stop":
+            sigs.append(None)
+            continue
+        sig = signature(state, move, tree)
+        sig = seen.setdefault(sig, sig)
+        sigs.append(sig)
+        counts[id(sig)] = counts.get(id(sig), 0) + 1
+    if shared:
+        entry.sigs, entry.counts = sigs, counts
+    return sigs, counts
+
+
 def coarse(key):
     """(symbol, charge, number of bonds) of a partial atom environment."""
     return (key[0], key[1], len(key[2]))
@@ -98,16 +122,20 @@ def policy_codes(state, moves) -> list:
         return [(("start", m.a, m.b),) * 4 for m in moves]
     buckets = shape_buckets(state)
     context = state._key(state.focus) if state.focus < len(state.el) else None
-    tree = state._paths_from(state.focus) if context is not None and any(m.kind == "close" for m in moves) else None
+    sigs, _ = signatures(state, moves)
     coarse_context = coarse(context) if context is not None else None
-    out = []
-    for move in moves:
-        if move.kind == "stop":
-            bucket = weight_bin(state.mol_weight())
-            out.append((("stop",), ("stop", bucket // 4), ("stop", bucket), (("stop",), buckets)))
-        else:
-            sig = signature(state, move, tree)
-            out.append((sig, (coarse_context, sig), (context, sig), (move_class(move, sig), buckets)))
+    by_signature, stop_code, out = {}, None, []
+    for move, sig in zip(moves, sigs):
+        if sig is None:                                  # STOP (the weight bin is the same for every STOP of the state)
+            if stop_code is None:
+                bucket = weight_bin(state.mol_weight())
+                stop_code = (("stop",), ("stop", bucket // 4), ("stop", bucket), (("stop",), buckets))
+            out.append(stop_code)
+            continue
+        code = by_signature.get(id(sig))                 # equal signatures: one code tuple, shared
+        if code is None:
+            code = by_signature[id(sig)] = (sig, (coarse_context, sig), (context, sig), (move_class(move, sig), buckets))
+        out.append(code)
     return out
 
 
@@ -227,19 +255,20 @@ class Prior:
             total = sum(weights)
             return [math.log(w / total) for w in weights]
         context = state._key(state.focus) if state.focus < n else None
-        tree = state._paths_from(state.focus) if context is not None and any(m.kind == "close" for m in moves) else None
-        sigs = [signature(state, m, tree) if m.kind != "stop" else None for m in moves]
-        shared = Counter(s for s in sigs if s is not None)
+        sigs, counts = signatures(state, moves)
         stop_legal = any(m.kind == "stop" for m in moves)
         if stop_legal:
             h = self.stop_hazard(state.mol_weight())
-        out = []
+        out, by_signature = [], {}
         log_continue = math.log(1 - h) if stop_legal else 0.0
         for move, sig in zip(moves, sigs):
-            if move.kind == "stop":
+            if sig is None:
                 out.append(math.log(h))
                 continue
-            out.append(self._log_probability(context, sig) - math.log(shared[sig]) + log_continue)
+            value = by_signature.get(id(sig))            # equal signatures have equal values
+            if value is None:
+                value = by_signature[id(sig)] = self._log_probability(context, sig) - math.log(counts[id(sig)]) + log_continue
+            out.append(value)
         return out
 
     def _log_probability(self, context, sig) -> float:

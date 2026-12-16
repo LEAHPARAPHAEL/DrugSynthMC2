@@ -236,6 +236,7 @@ graph:
   stop_ramp_strength: 5.0       # ... by this many log-odds at max_mol_weight (0 = no ramp)
   shape_features: [size, rings]  # GNRPA policy: whole-molecule features crossed with the kind of move (any of size rings aromatic frontier; [] = kind only)
   shape_bins: {size: [10, 16, 22, 28], rings: [1, 2, 3], aromatic: [1, 2], frontier: [1, 4]}   # upper edges of the buckets of each feature (n edges = n + 1 buckets)
+  state_cache: 1000              # speed only: states whose legal moves, priors and policy codes stay in memory (least recently used out; about 40 KB each; 0 = off)
 
 # ---------------------------------------------------------------- scorers' backends
 vina:

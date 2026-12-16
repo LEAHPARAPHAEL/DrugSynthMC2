@@ -123,7 +123,7 @@ class Replays:
 def generator_digest(config):
     """What the cached replays depend on: the generator and its (fitted) tables."""
     from graphgame import runtime
-    data = {"generator": config.generator, "graph": dataclasses.asdict(config.graph), "version": runtime.VERSION, "tables": list(TABLES)}
+    data = {"generator": config.generator, "graph": {k: v for k, v in dataclasses.asdict(config.graph).items() if k != "state_cache"}, "version": runtime.VERSION, "tables": list(TABLES)}
     return hashlib.sha1(json.dumps(data, sort_keys=True, default=str).encode()).hexdigest()[:12]
 
 

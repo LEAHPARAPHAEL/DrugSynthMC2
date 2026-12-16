@@ -30,7 +30,7 @@ Legality (the only hard rules; everything else is a prior, not written yet):
 """
 
 import logging
-from collections import deque, namedtuple
+from collections import OrderedDict, deque, namedtuple
 
 from rdkit import Chem
 
@@ -88,6 +88,16 @@ class _Unit:
                 self.positions.append(p)
         self.usable = INF not in self.cost and self.exo_cost < INF
         self.takes_carbon = [self.sub[q] and model.can_take_carbon(self.keys[q]) for q in range(n)]
+
+
+class _Decision:
+    """What depends on a state alone and what every decision of a playout needs: its legal moves and, filled in when asked for, their
+    signatures, playout priors and policy codes. Equal states share one (the state cache), so the work is done once per state."""
+    __slots__ = ("moves", "sigs", "counts", "prior_of", "priors", "codes")
+
+    def __init__(self, moves):
+        self.moves = moves
+        self.sigs = self.counts = self.prior_of = self.priors = self.codes = None
 
 
 class _FuseSite:
@@ -150,6 +160,7 @@ class GraphState:
     _TAILS: dict = {}             # fused tail (classes) -> its state-independent costs
     _KEKULE: dict = {}            # (aromatic component, pi pattern of a tail) -> kekulizable?
     _KEKULE_MAX = 200_000
+    _CACHE = None                 # OrderedDict: state key -> _Decision, least recently used first (None = no cache); `graph.state_cache` entries
 
     @classmethod
     def configure(cls, model: Model, cfg: GraphGameConfig = None, prior=None):
@@ -162,6 +173,7 @@ class GraphState:
                            sum(1 for q in range(len(unit.classes)) if q != p and unit.takes_carbon[q]), len(unit.classes))
                           for index, unit in enumerate(cls.UNITS) for p in unit.positions]
         cls._ATTACH, cls._TAILS, cls._KEKULE = {}, {}, {}        # memos that depend on the model only
+        cls._CACHE = OrderedDict() if cls.CFG.state_cache > 0 else None
 
     # ------------------------------------------------------------------ construction
 
@@ -184,7 +196,7 @@ class GraphState:
         return s
 
     def _reset_memos(self):
-        self._moves = None
+        self._entry = None       # the _Decision of this state (moves, signatures, priors, codes), from the state cache
         self._smiles = None
         self._kc = {}            # atom -> its environment key
         self._trees = {}         # atom -> shortest-path tree
@@ -202,7 +214,7 @@ class GraphState:
 
     def __getstate__(self):
         state = dict(self.__dict__)
-        for name in ("_moves", "_smiles", "_kc", "_trees", "_rg", "_mw"):       # memos are not part of the state
+        for name in ("_entry", "_smiles", "_kc", "_trees", "_rg", "_mw"):       # memos are not part of the state
             state.pop(name, None)
         return state
 
@@ -266,22 +278,50 @@ class GraphState:
 
     # ------------------------------------------------------------------ legal moves
 
+    def _decision(self) -> _Decision:
+        """The legal moves of this state (and what is derived from them), computed once per state: equal states, e.g. the early states
+        of many playouts, share one entry of the state cache. The key holds everything the moves are computed from."""
+        entry = self._entry
+        if entry is None:
+            cache = self._CACHE
+            if cache is None:
+                entry = _Decision(self._compute_moves())
+            else:
+                key = (tuple(self.el), tuple(self.charge), tuple(self.pi), tuple(self.sub), tuple(map(tuple, self.nbrs)),
+                       self.focus, tuple(self.rings), self.stopped)
+                entry = cache.get(key)
+                if entry is None:
+                    entry = cache[key] = _Decision(self._compute_moves())
+                    if len(cache) > self.CFG.state_cache:
+                        cache.popitem(last=False)
+                else:
+                    cache.move_to_end(key)
+            self._entry = entry
+        return entry
+
     def legal_moves(self) -> list:
-        if self._moves is None:
-            self._moves = self._compute_moves()
-        return list(self._moves)
+        return list(self._decision().moves)
 
     def terminal(self) -> bool:
         return self.stopped
 
     def move_log_priors(self) -> list:
         """Log-weight of each legal move for the playouts (heuristic_weight x this): from the fitted prior, else 0."""
-        moves = self.legal_moves()
-        return self.PRIOR.log_priors(self, moves) if self.PRIOR is not None and moves else [0.0] * len(moves)
+        entry = self._decision()
+        if self.PRIOR is None or not entry.moves:
+            return [0.0] * len(entry.moves)
+        if entry.prior_of is not self.PRIOR:
+            entry.priors, entry.prior_of = self.PRIOR.log_priors(self, entry.moves), self.PRIOR
+        return list(entry.priors)
 
     def policy_codes(self, moves) -> list:
-        """(global, coarse, full) table keys of every move, for GNRPA's adaptive policy (graphgame.prior.policy_codes)."""
+        """(global, coarse, full, shape) table keys of every move, for GNRPA's adaptive policy (graphgame.prior.policy_codes)."""
         from graphgame.prior import policy_codes
+        entry = self._entry
+        if entry is not None and (moves is entry.moves or moves == entry.moves):
+            if entry.codes is None:
+                entry.codes = policy_codes(self, entry.moves)
+            return list(entry.codes)
         return policy_codes(self, moves)
 
     def _compute_moves(self) -> list:

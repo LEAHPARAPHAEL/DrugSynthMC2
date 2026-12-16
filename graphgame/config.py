@@ -49,6 +49,9 @@ class GraphGameConfig:
     # learn global preferences ("close rings later", "stop earlier when large") with about 200 keys instead of one per focus context.
     # Features: size (heavy atoms), rings, aromatic (aromatic rings), frontier (atoms not yet grown). shape_bins: the upper edges of
     # each feature's buckets (n edges = n + 1 buckets: the value is bucketed by the number of edges <= value).
+    # Speed only (not part of any fingerprint): how many states keep their legal moves, signatures, priors and policy codes in memory
+    # (least recently used first out; about 40 KB each; 0 = off). The early states of a molecule recur in many playouts.
+    state_cache: int = 1000
     shape_features: list = dataclasses.field(default_factory=lambda: ["size", "rings"])
     shape_bins: dict = dataclasses.field(default_factory=lambda: {k: list(v) for k, v in SHAPE_BIN_DEFAULTS.items()})
 
@@ -59,6 +62,8 @@ class GraphGameConfig:
             value = getattr(self, name)
             if not (value is None or value == "data" or (isinstance(value, int) and not isinstance(value, bool) and value >= 1)):
                 raise ValueError(f"graph.{name} must be 'data', null or an integer >= 1, got {value!r}")
+        if not isinstance(self.state_cache, int) or isinstance(self.state_cache, bool) or self.state_cache < 0:
+            raise ValueError(f"graph.state_cache must be an integer >= 0, got {self.state_cache!r}")
         if self.min_count < 1:
             raise ValueError("graph.min_count must be >= 1")
         if self.first_atom not in ("any", "carbon"):

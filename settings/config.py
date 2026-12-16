@@ -1490,7 +1490,7 @@ class Config:
             "ngrams_file": self.ngrams_file,
         }
         if self.generator == "graph":
-            data["graph"] = dataclasses.asdict(self.graph)
+            data["graph"] = {k: v for k, v in dataclasses.asdict(self.graph).items() if k != "state_cache"}      # speed only
         if "surrogate" in self.used_scorers():
             # where / how fast a model runs does not change what it computes
             data["surrogate"] = {k: v for k, v in dataclasses.asdict(self.surrogate).items()

@@ -60,7 +60,14 @@ class Policy:
     def shifts(self, codes):
         """The learned log-weight of every move: the sum of its table entries."""
         wg, wc, wf, ws = self.w
-        return [wg.get(g, 0.0) + wc.get(c, 0.0) + wf.get(f, 0.0) + ws.get(s, 0.0) for g, c, f, s in codes]
+        out, seen = [], {}
+        for code in codes:                               # moves with equal signatures share their code object: summed once
+            value = seen.get(id(code))
+            if value is None:
+                g, c, f, s = code
+                value = seen[id(code)] = wg.get(g, 0.0) + wc.get(c, 0.0) + wf.get(f, 0.0) + ws.get(s, 0.0)
+            out.append(value)
+        return out
 
     def __len__(self):
         return sum(len(table) for table in self.w)
