@@ -7,7 +7,7 @@
 
 # ---------------------------------------------------------------- run
 protein: ar                  # docking target: data/proteins/<protein>/ (box file + receptor)
-algorithm: nmcs              # nmcs (nested Monte Carlo search) | nrpa (nested rollout policy adaptation)
+algorithm: nmcs              # nmcs (nested Monte Carlo search) | nrpa (nested rollout policy adaptation) | gnrpa (generalized NRPA, section `gnrpa`)
 level: 4                     # nesting depth; much more expensive when higher
 count: 1000                  # molecules to generate (in compare_methods: per preset)
 name: null                   # run name: null = the name of this file (campaign.yml -> campaign); models, buffers and logs are kept per name
@@ -30,7 +30,7 @@ workers: null                # worker processes of the shared pool; null = numbe
 
 # ---------------------------------------------------------------- nmcs only
 # One scorer per level: level 1 is lipinski unless named, an unnamed level uses the scorer
-# of the level below. Scorers: lipinski, vina, aizynthfinder, askcos, surrogate, sa_score, product (surrogate, sa_score, product: see the sections below).
+# of the level below. Scorers: lipinski, vina, aizynthfinder, askcos, surrogate, sa_score, qed, product (surrogate, sa_score, product: see the sections below).
 # level_scorers: {1: vina, 2: aizynthfinder, 3: lipinski}
 width: 0                     # candidate moves examined per node; 0 = every legal move
 width_sampling: uniform      # how a width > 0 picks them: uniform = with replacement | prior = distinct moves drawn with the playout prior as weights (a node with <= width moves tries them all)
@@ -52,6 +52,148 @@ parallel_level: 0            # opt-in: run the level-K sub-searches of a level K
 # nrpa_iterations: 100       # iterations per nesting level
 # nrpa_max_molecule_calls: 80000   # playout budget of one search
 
+# ---------------------------------------------------------------- gnrpa (algorithm: gnrpa; search/gnrpa.py)
+# Generalized Nested Rollout Policy Adaptation: level 1 = `iterations` playouts, level l = `iterations` searches of level l-1; every
+# iteration adapts a learned policy towards the best sequence of the level. A playout draws each move from
+# softmax(heuristic_weight x log prior + learned shift); the shift of a move is the sum of three table entries (its signature alone,
+# with a coarse context, with the full context: for the graph generator the focus atom's environment). `level`, `heuristic_weight`,
+# `timeout`, `harvest` (the best N distinct molecules, campaign input) are the top-level keys.
+gnrpa:
+  scorer: lipinski           # the objective (a `product` of several scorers is the usual choice)
+  iterations: 20             # N of every nesting level; a search plays N ** level playouts
+  max_playouts: 20000        # budget of one search: it returns its best when it is spent
+  batch: 1                   # level-1 playouts drawn with the same policy and scored together (BATCH scorers: one score_many); 1 = the exact algorithm
+  alpha: 1.0                 # learning rate: the logit step of one adaptation
+  rates: {global: 0.2, coarse: 0.3, full: 0.5, shape: 0.0}   # how alpha is shared by the four tables; a table with rate 0 is not used (also by the persistent policy's fit). shape = kind of move x whole-molecule features (graph.shape_*): opt-in, no better molecules measured
+  clip: 3.0                  # |entry| of every table <= clip: the policy stays within a bounded distance of the prior (null = unbounded)
+  decay: 0.0                 # share of every entry given back towards the prior at each adaptation (0 = none)
+  epsilon: 0.05              # share of every draw taken from the prior's own distribution, whatever was learned (exploration floor)
+  adapt: always              # always = classic NRPA (every iteration) | improvement = only when the level's best changed
+
+# ---------------------------------------------------------------- sample (algorithm: sample; campaign only)
+# No search: each round draws `playouts` independent playouts from the persistent policy (`policy.use`; else the generator's prior), scores
+# them in batches with `scorer`, keeps the best `shortlist` distinct molecules and `pool_random` random ones; the campaign labels from those
+# (`label_per_round`: top = best of the shortlist, uncertain = the shortlist's largest surrogate spread, random = the random ones).
+sample:
+  scorer: lipinski           # the objective that ranks the pool (a `product` of several scorers is the usual choice)
+  playouts: 20000            # playouts per round (the pool); effort: may change between rounds
+  chunk: 250                 # playouts per pool task, scored together (speed only)
+  shortlist: 2000            # best distinct molecules of the pool kept as candidates
+  pool_random: 300           # further molecules drawn at random from the rest of the pool (the unbiased slice)
+  epsilon: 0.05              # share of every draw taken from the prior's own distribution
+
+# ---------------------------------------------------------------- puct (algorithm: puct; search/puct.py)
+# One search = one tree. A simulation walks down by  Q + c_puct x P x sqrt(N_parent) / (1 + N_child),  expands one new node, values it and
+# backs the value up. P = softmax(heuristic_weight x log prior + the network's correction), mixed with the prior's own softmax by `epsilon`.
+# A new leaf is valued by the leaf evaluator `scorer` on the molecule a rollout makes of it, mixed with the network's value head.
+puct:
+  scorer: lipinski           # the LEAF EVALUATOR (a `product` of several scorers is the usual choice; `net.use` needs a product)
+  simulations: 200           # leaves evaluated per search (the budget; `timeout` caps it too)
+  batch: 8                   # simulations selected together (virtual loss) and evaluated in one batch (one surrogate / network call)
+  c_puct: 1.5                # weight of the exploration term
+  virtual_loss: 1            # visits a selected-but-unfinished simulation counts for, so a batch spreads over the tree (0 = none)
+  backup_max_weight: 0.5     # Q = (1 - w) x mean + w x max of the values below a node (1 = pure max)
+  fpu_reduction: 0.0         # Q of an unvisited child = its parent's Q - this (Q normalised to [0, 1] over the tree)
+  root_noise: 0.1            # share of Dirichlet noise in the root's priors
+  root_noise_alpha: 0.3      # its concentration
+  epsilon: 0.05              # share of the generator's own prior kept in every prior (exploration floor)
+  rollout: net               # net = rollout guided by the network | prior = the generator's prior | none = the network's value only (needs net.use)
+                             # `net` falls back to `prior` while no network is stored (the first round)
+  value_mix: 0.5             # value of a rolled-out leaf = (1 - mix) x rollout reward + mix x network value (no network: 0)
+  record_nodes: 64           # nodes of a search recorded as network training samples (the most visited; only with net.use)
+  record_min_visits: 2       # a recorded node needs this many visits
+  target_temperature: 1.0    # the policy target is visits ** (1 / T), normalised
+
+# ---------------------------------------------------------------- net (PUCT's policy/value network; learning/netpolicy.py)
+# AttentiveFP reads the UNFINISHED molecule as a graph (focus atom marked). Policy head: a bounded logit correction per legal move, added to
+# the prior. Value head(s): sigmoid, the best reward found below the state. The campaign trains a new version after every labelling stage
+# on the nodes the searches recorded (the oracle's labels only train the leaf evaluator). Needs algorithm: puct, generator: graph.
+net:
+  use: false
+  pretrain: true             # outcome: leaf -> round 0 bootstraps the network from the labelled random playouts (value heads: the reward of each
+                             # playout's final molecule under the freshly trained leaf evaluator; policy target: the prior itself). Needs a round 0.
+                             # Must be false with outcome: oracle (that version starts from an untrained network).
+  pretrain_nodes: 16         # positions taken from every playout for it (a random subset)
+  heads: single              # single = one value head (the product) | per_target = also one per product component (signals kept apart)
+  value_target: best         # best = best reward found below the node | mean = mean of the values backed up through it
+                             # | outcome = the reward of the episode's final molecule (puct.play: episode)
+  outcome: leaf              # leaf = that reward comes from the leaf evaluator | oracle = ONE-NETWORK version: the outcome of every recorded
+                             # position is the ORACLE label of the episode's final molecule (attached at training time) and the product's
+                             # `net_label` factor is this network's own head for finished molecules (no surrogate). Needs value_target outcome,
+                             # heads per_target, puct.play episode, pretrain false, one `net_label` + sa_score / qed components in `product`.
+  label_range: [0.0, 1.0]    # outcome: oracle -> [worst, best] of the oracle label (surrogate.target) that map to factor 0 / 1 of the label head
+  window_rounds: 0           # train on the samples of the newest K search rounds only (0 = all); an outcome is trained on in K trainings
+  epoch_fraction: 1.0        # an epoch draws this fraction of the training samples (< 1: no full pass); with outcome: oracle every final
+                             # molecule gets the same share of the draws. Exposure of one outcome ~ window_rounds x epochs x epoch_fraction x
+                             # (its samples, <= puct.record_nodes + 1), reported as `net exposure` / meta `outcome_exposure`
+  hidden_channels: 128
+  num_layers: 3              # message-passing layers
+  num_timesteps: 2           # attention steps of the readout
+  dropout: 0.0
+  move_dim: 32               # size of a move embedding
+  hash_buckets: 8192         # buckets of the hashed (signature, coarse, full) move keys
+  head_hidden: 128           # hidden size of the policy and value heads
+  logit_clip: 3.0            # |learned correction| <= this: a bounded distance from the prior
+  value_weight: 1.0          # weight of the value loss against the policy loss
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  epochs: 20                 # most epochs of one training (early stopping)
+  batch_size: 128
+  patience: 4                # epochs without a better validation loss before stopping
+  validation_fraction: 0.1   # searches held out (by a hash of the search id)
+  warm_start: true           # train on from the previous version (false = from scratch every round)
+  window: 20000              # the newest N samples are trained on (0 = all)
+  min_samples: 500           # samples needed for a training (fewer: no new version)
+  device: auto               # training device: auto | cpu | cuda
+  predict_device: cpu        # where the searches run it: cpu | cuda
+  predict_threads: 1         # CPU threads of one search process
+  seed: 0
+
+# ---------------------------------------------------------------- policy (the campaign's persistent GNRPA policy; learning/policy_fit.py)
+# With `use`, GNRPA searches start from the newest stored policy (the four tables of the section above) and the campaign refits it
+# after every labelling stage from the buffer's molecules whose move sequence was recorded (needs algorithm: gnrpa, generator: graph).
+# The fit maximizes sum of advantage x log-probability of the molecule's moves; the advantage is the oracle score minus the mean score of
+# molecules of about the same size (so "bigger" is not rewarded), then the fitted weights are scaled to `kl_budget` from the prior.
+policy:
+  use: false
+  target: null               # buffer column the policy learns from (null = surrogate.target; `product` = the search's own reward, the
+                             # `product` section on the labelled molecules: the surrogate's label x the stored sa_score / qed columns)
+  maximize: null             # true when a higher target is better; null = read from the column
+  kl_budget: 0.15            # mean KL (nats per decision, on the buffer's own steps) between the stored policy and the prior: the strength of the policy
+  l2: 1.0                    # shrinkage of the fit towards the prior
+  iterations: 40             # most Newton iterations of the fit; the best on the held-out molecules is kept
+  size_window: 2             # the baseline of a molecule = mean score of the molecules within +- this many heavy atoms
+  max_advantage: 3.0         # advantages (in standard deviations) are clipped to +- this
+  max_weight: 3.0            # |table entry| of the fit <= this (before the scaling to the KL budget)
+  holdout_fraction: 0.2      # molecules held out to stop the fit (fixed by a hash of the SMILES)
+  min_molecules: 300         # labelled molecules with a sequence needed for a fit (fewer: no new version)
+  fit: advantage             # advantage = advantage-weighted likelihood scaled to kl_budget | soft = importance-weighted fit to the target prior x exp(advantage / tau) (kl_budget only caps it)
+  tau: 1.0                   # soft fit: temperature in standard deviations of the size-adjusted score (smaller = a sharper target)
+  max_log_ratio: 5.0         # soft fit: the importance log-ratio (log prior - log sampling policy of the molecule's moves) is clipped to +- this
+  model: tables              # tables = the GNRPA tables | network = the AttentiveFP policy network of the `net` section (algorithm: sample, fit: advantage):
+                             # playouts run in lockstep, one network call per move step for all of them
+  nodes: 8                   # network: decisions per molecule used by the fit (a random subset, 0 = all)
+  window_rounds: 0           # fit on the molecules labelled in the newest K rounds only (0 = the whole buffer); advantages are computed within the window
+  baseline: window           # window = a molecule's baseline is the mean score of the fitted molecules of its size (moves with the policy: the
+                             # signal shrinks as the data come from better policies) | reference = what the buffer's round-0 playouts reach at that size
+  baseline_min: 10           # reference baseline: molecules per size window (widened until it holds this many) and in total
+
+# The second tier of the campaign (stage `audit`): a slow, better oracle relabels a few molecules of each round, and those
+# labels weigh more in every fit. `oracle: null` = off. Chosen: the `top` best of the round's labelled molecules by the
+# surrogate's target (no audit label yet) + `random` more at random (the unbiased sample). In training the audit column
+# REPLACES the target of those molecules after a linear map of `column_range` onto `target_range` (clipped) and they weigh
+# `weight` (the others 1): the forest's sample weights, the networks' loss, a factor on the advantage in the policy fit.
+# The buffer keeps both labels. The surrogate and the policy must learn the same column.
+audit:
+  oracle: null               # null | boltz2
+  column: boltz2_prob        # boltz2_prob (0..1, higher = better) | boltz2_pic50 (higher = better)
+  top: 5                     # molecules per round: the best by the target
+  random: 0                  # molecules per round: at random
+  first_round: 0             # rounds before this one are not audited
+  weight: 5.0                # training weight of an audited molecule
+  column_range: [0.0, 1.0]   # [worst, best] of `column` ...
+  target_range: [10.0, 50.0] # ... mapped linearly onto [worst, best] of the target (genscore_mean)
+
 # ---------------------------------------------------------------- folders
 paths:
   result_dir: result            # result CSVs, traces and temporary ligand files
@@ -61,6 +203,8 @@ paths:
   ngrams_dir: data/ngrams
   buffer_dir: data/buffers/{protein}/{name}   # labelled molecules of the surrogate / campaign ({name} = the run name)
   model_dir: data/models/{protein}/{name}     # versions of the surrogate model
+  policy_dir: data/policies/{protein}/{name}  # versions of the search policy and its replay cache
+  net_dir: data/nets/{protein}/{name}        # versions of PUCT's policy/value network + the samples the searches recorded
 
 # ---------------------------------------------------------------- rules of the molecule game
 game:
@@ -90,6 +234,8 @@ graph:
   use_prior: true               # playout prior counted in the reference (heuristic_weight scales it; false = uniform over legal moves)
   stop_ramp_start: 0.8          # prior only: STOP preference rises from this fraction of max_mol_weight ...
   stop_ramp_strength: 5.0       # ... by this many log-odds at max_mol_weight (0 = no ramp)
+  shape_features: [size, rings]  # GNRPA policy: whole-molecule features crossed with the kind of move (any of size rings aromatic frontier; [] = kind only)
+  shape_bins: {size: [10, 16, 22, 28], rings: [1, 2, 3], aromatic: [1, 2], frontier: [1, 4]}   # upper edges of the buckets of each feature (n edges = n + 1 buckets)
 
 # ---------------------------------------------------------------- scorers' backends
 vina:
@@ -139,6 +285,13 @@ surrogate:
   target: pchembl               # buffer column the model learns (an oracle's raw output, see `oracle`)
   maximize: null                # true: a higher target is better; null = read from the column (GenScore, CNN affinity, pChEMBL: true;
                                 # Uni-Dock / GNINA Vina-type affinity, SA score, CNN variance: false); an unknown column needs it set
+  baseline: none                # none | size: learn `target` MINUS what the prior's playouts (the buffer's round-0 molecules) score at that
+                                # size, so the model (and the reward) no longer pays for size alone; the policy fit keeps the raw target
+  baseline_window: 2            # size baseline: heavy atoms more or fewer that count as the same size
+  baseline_min: 10              # size baseline: fewest reference molecules in a window (it is widened until it has them)
+  window_rounds: 0           # fit on the molecules labelled in the newest K rounds only (0 = the whole buffer): constant cost per round, forgets older regions
+  warm_start: false          # attentivefp | chemberta: train on from the newest stored version (weights and target scale; kept if the retraining does not beat it on
+                             # the validation molecules) instead of from scratch every round; with window_rounds this is the sliding-window checkpoint scheme
   uncertainty_penalty: 0.0      # reward = mean - penalty * std (maximize) / mean + penalty * std (minimize); std = spread of the trees / members
   ensemble_size: 3              # members of an attentivefp / chemberta ensemble
   rf:
@@ -157,6 +310,7 @@ surrogate:
     batch_size: 64
     epochs: 200                 # at most
     patience: 20                # epochs without improvement of the validation loss
+    warm_patience: 3            # the same when the member continues from the previous version (warm_start)
     validation_fraction: 0.1    # of the training molecules (by SMILES hash): picks the epoch
   chemberta:                    # pretrained, fine-tuned; about 50 s per member
     pretrained: DeepChem/ChemBERTa-77M-MTR
@@ -168,12 +322,15 @@ surrogate:
     batch_size: 64
     epochs: 200
     patience: 20
+    warm_patience: 3
     validation_fraction: 0.1
   device: auto                  # where a network is trained: auto (the GPU when there is one) | cpu | cuda
   predict_device: cpu           # where it predicts inside a search (every worker process has its own copy)
   predict_threads: 1            # CPU threads of one prediction
   seed: 0
   fit_jobs: 0                   # processes of a random-forest fit (0 = every CPU)
+  member_jobs: 1                # attentivefp | chemberta: members trained at the same time, each in its own process on the GPU (1 = one after the other, 0 = all at once)
+  member_fraction: 1.0          # attentivefp | chemberta: each member trains on its own share of the training molecules (stable hash of member and SMILES); 1 = all
   holdout_fraction: 0.1         # share of the molecules never trained on, to measure the model (chosen by SMILES hash)
   min_train: 20                 # fewest training molecules to fit at all
   version: null                 # model version used by the scorer; null = the newest
@@ -182,7 +339,7 @@ surrogate:
 
 # scorer `product`: the product of factors in [0, 1] (higher = better), one per component. A component is
 #   {scorer: <name, any but product>, worst: <raw value -> factor 0>, best: <raw value -> factor 1>, weight: <exponent, default 1>}
-# worst / best may be left out for lipinski (0 -> 0, 2 -> 1), aizynthfinder and askcos (1 -> 0, 0 -> 1), sa_score (10 -> 0, 1 -> 1);
+# worst / best may be left out for lipinski (0 -> 0, 2 -> 1), aizynthfinder and askcos (1 -> 0, 0 -> 1), sa_score (10 -> 0, 1 -> 1), qed (0 -> 0, 1 -> 1);
 # surrogate and vina need them (e.g. surrogate on pChEMBL: worst 5, best 9 pChEMBL; vina: worst 0, best -12 kcal/mol). Example:
 #   product:
 #     components:
@@ -200,8 +357,11 @@ product:
 #   unidock_genscore    + genscore_<model>, genscore_mean (higher = better)                                ~0.8 s
 #   gnina               gnina_cnn_affinity (pK, higher), gnina_cnn_score, gnina_cnn_variance, gnina_affinity (kcal/mol, lower)   ~9-14 s
 #   gnina_genscore      + gnina_genscore_<model>, gnina_genscore_mean (higher)                             ~10-14 s
+#   unidock_cnn         + unidock_cnn_affinity (pK, higher), unidock_cnn_score, unidock_cnn_variance: GNINA's CNN on the first Uni-Dock pose (no docking search, ~0.05 s)
+#   unidock_genscore_cnn  both GenScore and the CNN columns on the Uni-Dock poses                         ~0.9 s
 #   sa_score            sa_score (1 easy .. 10 hard, lower = better); exact and cheap
-# One of unidock / unidock_genscore and one of gnina / gnina_genscore at most; the engines can be used side by side.
+#   qed                 qed (0 .. 1, higher = better; RDKit drug-likeness); exact and cheap
+# At most one kind per engine (unidock*, gnina*); the engines can be used side by side.
 oracle:
   use: [unidock_genscore, sa_score]
   batch_size: 256               # molecules labelled per round trip (preparation, docking calls, GenScore call)
@@ -230,6 +390,25 @@ oracle:
     pose_sort_order: CNNscore   # CNNscore | CNNaffinity | Energy: which pose is "first" (the labelled one)
     dock_batch_size: 16         # ligands per GNINA call
     cpu: 0                      # CPU threads of GNINA (0 = all)
+    rescore: score_only         # kinds *_cnn: GNINA's CNN on Uni-Dock poses: score_only | minimize
+  consensus:                    # derived label `binding_consensus` (0..1, higher = better) made when a molecule is labelled
+    components: []              # e.g. [{column: genscore_mean, worst: 10, best: 80}, {column: unidock_cnn_affinity, worst: 5, best: 9}]
+    combine: min                # min = the oracle that likes the molecule least decides (they must agree) | mean
+  boltz2:                       # the audit tier (`audit.oracle`), not for `use`: about 70-90 s per molecule + 5 min start-up per call
+    binary: ~/.cache/dsmc-benchmark/env-boltz/bin/boltz
+    cache: ~/.boltz             # Boltz's download folder (checkpoints, CCD)
+    msa: data/proteins/{protein}/boltz2.a3m       # the protein's alignment (a3m); its first record is the query sequence
+    sequence: ""                # protein sequence; "" = the first record of the MSA file
+    recycling_steps: 3
+    diffusion_samples: 1
+    sampling_steps: null        # null = Boltz's default
+    sampling_steps_affinity: null
+    diffusion_samples_affinity: null
+    no_kernels: true            # cuequivariance_torch is not installed
+    seed: 0
+    timeout: 7200.0             # seconds per `boltz predict` call
+    persistent: true            # one worker (oracles/boltz2_worker.py) keeps the checkpoints loaded across calls; false = a new process per call
+    worker_python: ""           # interpreter of the worker; "" = the python next to `binary` (the Boltz environment)
   genscore:                     # for the *_genscore kinds
     models: [GT_0.0_1, GT_ft_0.5_1, GT_ft_1.0_1, GatedGCN_ft_0.5_1]
     score_poses: 1              # GenScore scores the first N poses (the label uses the first); N > 1 adds *genscore_best
@@ -246,5 +425,6 @@ campaign:
   molecules_per_round: 200      # independent searches per round
   generation_workers: null      # processes running searches; null = number of CPUs
   label_per_round: {top: 300, uncertain: 150, random: 50}   # top = best predicted reward | uncertain = largest ensemble spread | random = unbiased test of the model
-  bootstrap_molecules: 2000     # round 0: random playouts labelled to train the first model
+  bootstrap_molecules: 2000     # round 0: random playouts labelled to train the first model (0 = no round 0, only with net.outcome: oracle, where
+                                # round 0 trains nothing: its labelled playouts are the reference of `gain vs prior`)
   state_dir: campaign/{protein}/{name} # round files, state.json, rounds.jsonl, report.md, <name>.log

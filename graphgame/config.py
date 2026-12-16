@@ -1,7 +1,11 @@
 """Parameters of the graph generator (to become a section of `settings.config.Config` when it is plugged in)."""
 
+import dataclasses
 from dataclasses import dataclass
 from typing import Optional, Union
+
+SHAPE_BIN_DEFAULTS = {"size": [10, 16, 22, 28], "rings": [1, 2, 3], "aromatic": [1, 2], "frontier": [1, 4]}
+SHAPE_FEATURES = tuple(SHAPE_BIN_DEFAULTS)
 
 Cap = Union[int, str, None]     # "data" = the permissive default of the model, an int = override, None = no cap
 
@@ -40,6 +44,13 @@ class GraphGameConfig:
     # max_mol_weight up, by `stop_ramp_strength` log-odds at the maximum (graphgame.prior).
     stop_ramp_start: float = 0.8
     stop_ramp_strength: float = 5.0          # log-odds added to the STOP preference at max_mol_weight (0 = no ramp)
+    # The "shape" table of the adaptive GNRPA policy (graphgame.prior.shape_key): its key is the KIND of move (atom element, close ring
+    # size, unit, fuse, advance, stop) crossed with a few coarse features of the whole molecule built so far, so that the policy can
+    # learn global preferences ("close rings later", "stop earlier when large") with about 200 keys instead of one per focus context.
+    # Features: size (heavy atoms), rings, aromatic (aromatic rings), frontier (atoms not yet grown). shape_bins: the upper edges of
+    # each feature's buckets (n edges = n + 1 buckets: the value is bucketed by the number of edges <= value).
+    shape_features: list = dataclasses.field(default_factory=lambda: ["size", "rings"])
+    shape_bins: dict = dataclasses.field(default_factory=lambda: {k: list(v) for k, v in SHAPE_BIN_DEFAULTS.items()})
 
     def __post_init__(self):
         if self.max_mol_weight < self.min_mol_weight + 30:
@@ -60,6 +71,14 @@ class GraphGameConfig:
             raise ValueError("graph.stop_ramp_strength must be >= 0")
         if not 0.0 < self.stop_ramp_start <= 1.0:
             raise ValueError("graph.stop_ramp_start must be in (0, 1]")
+        if not isinstance(self.shape_features, list) or set(self.shape_features) - set(SHAPE_FEATURES):
+            raise ValueError(f"graph.shape_features must be a list with items from {list(SHAPE_FEATURES)}, got {self.shape_features!r}")
+        if not isinstance(self.shape_bins, dict) or set(self.shape_bins) - set(SHAPE_FEATURES):
+            raise ValueError(f"graph.shape_bins must be a mapping with keys from {list(SHAPE_FEATURES)}, got {self.shape_bins!r}")
+        self.shape_bins = {name: list(self.shape_bins.get(name, SHAPE_BIN_DEFAULTS[name])) for name in SHAPE_FEATURES}
+        for name, edges in self.shape_bins.items():
+            if edges != sorted(set(edges)) or not all(isinstance(e, int) and not isinstance(e, bool) for e in edges):
+                raise ValueError(f"graph.shape_bins.{name} must be strictly increasing integers, got {edges!r}")
 
     def resolved_caps(self, model) -> dict:
         """The four caps as integers (no cap = a huge number)."""

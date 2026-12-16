@@ -47,19 +47,30 @@ class ProductScorer(Scorer):
     def score(self, state) -> float:
         return self.score_many([state])[0]
 
-    def score_many(self, states) -> list:
-        """Each component scores the whole batch (so a batch component is called once); a state with a failed
-        component gets FAILED_PRODUCT_SCORE."""
-        totals = [1.0] * len(states)
-        for scorer, worst, best, weight in self.components:
+    def factors_many(self, states):
+        """(n, components) array: the factor of every component (`worst`/`best` map, at least `floor`, before the weight);
+        NaN where the component failed. Each component scores the whole batch, so a batch component is called once."""
+        import numpy as np
+
+        factors = np.full((len(states), len(self.components)), np.nan)
+        for c, (scorer, worst, best, _) in enumerate(self.components):
             for i, raw in enumerate(scorer.score_many(states)):
-                if totals[i] == FAILED_PRODUCT_SCORE:
-                    continue
-                if not isinstance(raw, (int, float)) or scorer.is_failure(raw):
-                    totals[i] = FAILED_PRODUCT_SCORE
-                else:
-                    totals[i] *= max(self.floor, unit_factor(raw, worst, best)) ** weight
-        return totals
+                if isinstance(raw, (int, float)) and not scorer.is_failure(raw):
+                    factors[i, c] = max(self.floor, unit_factor(raw, worst, best))
+        return factors
+
+    def combine(self, factors) -> float:
+        """The product score of one row of `factors_many` (FAILED_PRODUCT_SCORE when a component failed)."""
+        total = 1.0
+        for value, (_, _, _, weight) in zip(factors, self.components):
+            if value != value:                                  # NaN: that component failed
+                return FAILED_PRODUCT_SCORE
+            total *= float(value) ** weight
+        return total
+
+    def score_many(self, states) -> list:
+        """A state with a failed component gets FAILED_PRODUCT_SCORE."""
+        return [self.combine(row) for row in self.factors_many(states)]
 
     def __repr__(self):
         return "ProductScorer(" + " x ".join(f"{s.name}[{w:g}->0,{b:g}->1]^{wt:g}" for s, w, b, wt in self.components) + ")"

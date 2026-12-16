@@ -17,7 +17,9 @@ class Model:
 
     kind = ""
 
-    def fit(self, smiles, y):
+    def fit(self, smiles, y, weights=None, previous=None):
+        """`weights`: how much each molecule counts in the loss (None = equally). `previous`: the newest stored model, which a
+        network trains on from (a forest ignores it)."""
         raise NotImplementedError
 
     def predict(self, smiles):
@@ -35,14 +37,15 @@ class RfModel(Model):
         self.settings, self.seed, self.jobs = settings, seed, jobs
         self.forest = None
 
-    def fit(self, smiles, y):
+    def fit(self, smiles, y, weights=None, previous=None):
         from sklearn.ensemble import RandomForestRegressor
 
         s = self.settings
         X, valid = featurize(smiles, s.radius, s.n_bits)
         self.forest = RandomForestRegressor(
             n_estimators=s.n_estimators, min_samples_leaf=s.min_samples_leaf, max_features=s.max_features,
-            random_state=self.seed, n_jobs=self.jobs if self.jobs > 0 else -1).fit(X[valid], np.asarray(y)[valid])
+            random_state=self.seed, n_jobs=self.jobs if self.jobs > 0 else -1).fit(
+                X[valid], np.asarray(y)[valid], sample_weight=None if weights is None else np.asarray(weights)[valid])
         self.forest.n_jobs = 1                      # predictions run inside a worker process
         return self
 

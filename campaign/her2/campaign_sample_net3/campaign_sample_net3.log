@@ -1,0 +1,14 @@
+2026-12-14 23:53:58,755 INFO [PID 2030250] Run name:   campaign_sample_net3
+Protein:    her2
+Algorithm:  sample
+Level:      4
+Molecules:  1000
+Run:        1
+Generator:  graph (reference data/drugs/standardized.csv, min count 3, weight 150-600 Da, prior on)
+Heuristic weight: 1.0   Timeout: 300   Vina search depth: 16
+Scorer:     product   Sampling: 20000 playouts per round (chunks of 250), shortlist 2000 + 300 random, epsilon 0.05
+Persistent policy: on (network, fit target product, KL budget 0.6)
+Product scorer: surrogate[0->0, 0.8->1] x sa_score[6->0, 3.5->1] x qed[0.2->0, 0.6->1]   floor 0.05
+Surrogate: attentivefp on binding_consensus (higher = better), ensemble of 3, trained on auto, predicts on cuda, penalty 0.5 x std, model data/models/her2/campaign_sample_net3 version newest
+Persistent score cache: off   Workers: 12 (CPU count)
+2026-12-14 23:53:58,803 INFO [PID 2030250] Campaign in campaign/her2/campaign_sample_net3: rounds 0..6, target binding_consensus, oracles ['unidock_genscore_cnn', 'sa_score', 'qed']

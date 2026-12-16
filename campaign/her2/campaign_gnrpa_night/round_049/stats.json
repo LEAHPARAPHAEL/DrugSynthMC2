@@ -1,0 +1,1 @@
+{"round": 49, "kind": "search", "model_used": 49, "policy_used": 49, "searches": 60, "searches_failed": 0, "pool_restarts": 0, "search_seconds_mean": 8.728771901130676, "search_seconds_max": 12.671566247940063, "searches_cut": 0, "results": 59, "candidates": 569, "seconds_generate": 91.9, "width": null, "search_timeout": 300}

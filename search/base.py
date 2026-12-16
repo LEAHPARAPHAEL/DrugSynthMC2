@@ -57,7 +57,10 @@ def make_search(config, ctx, job_name, cache=None):
     """Build the search `config.algorithm` names. `ctx` (a ScorerContext) carries
     the protein, Vina depth and O:C / N:C targets the scorers are built with;
     `cache` (a ScoreCache) may be shared by every molecule of a run."""
-    from search import nmcs, nrpa  # noqa: F401  (importing registers them)
+    from search import gnrpa, nmcs, nrpa, puct  # noqa: F401  (importing registers them)
+
+    if config.algorithm == "sample":
+        raise ValueError("algorithm: sample has no search; it only runs in a campaign (python -m main.run_campaign)")
 
     return SEARCHES[config.algorithm](config, ctx, job_name, cache)
 
@@ -81,7 +84,7 @@ def playout(state, heuristic_weight, rng=random):
 
 
 class Search(SearchCheckpointMixin):
-    """Base of NMCS and NRPA.
+    """Base of NMCS, NRPA and GNRPA.
 
     Subclasses set `algorithm`, build their scorers in `__init__` (after calling
     super), and implement `_search(start_state, stack)`, `_initial_stack(start_state)`

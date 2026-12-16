@@ -1,0 +1,87 @@
+# One-network AlphaZero-style PUCT campaign (2026-12-14): ONE network, no surrogate.
+#  - The network reads unfinished AND finished molecules: policy head (a correction of the prior) + value heads (product, label, SA, QED).
+#    Its `label` head (`net_label` in the product) values FINISHED molecules; the exact SA and QED stay exact.
+#  - Every episode records at most `puct.record_nodes` positions with a choice plus its finished state; the value target of all of them
+#    is the ORACLE outcome of the episode's final molecule (`net.outcome: oracle`): the oracle labels the final molecule of EVERY episode
+#    each round (200 labels, about 2 minutes on the 4060), the label of the consensus is mapped by `net.label_range`.
+#  - Starts from an UNTRAINED network (no pre-training), used like any other version: its policy correction is 0 (= the prior) and its value
+#    heads say 0.5, so in round 1 an unfinished leaf (0.5) beats every finished molecule (<= 0.5 x the SA and QED gates): expect large
+#    molecules in round 1, which then teach the value heads. Round 0 only labels `bootstrap_molecules` random playouts as the reference
+#    of `gain vs prior`.
+#  - Exposure of one outcome: each outcome is trained on in `window_rounds` = 2 trainings; per training the network draws `epochs` x
+#    `epoch_fraction` of the window = 1 x 0.5, every outcome with the same share (weight 1 / its samples), so one outcome is drawn about
+#    2 x 1 x 0.5 x (its samples: up to record_nodes 16 + the finished state) ~ 15 times in total (`net exposure / outcome` in the report;
+#    per sample about 1). ~2000 draws per training = ~60 optimizer steps at batch 32.
+#   timeout 7200 python -m main.run_campaign --config configs/campaign_alphazero_single.yml
+# Outputs: data/buffers|nets/her2/campaign_alphazero_single, campaign/her2/campaign_alphazero_single. Compare with campaign_alphazero
+# (surrogate + network) and the consensus GNRPA run by `gain vs prior`, oracle means of the top slices, QED / SA / size.
+protein: her2
+seed: 1
+
+generator: graph
+graph:
+  max_mol_weight: 600.0
+
+algorithm: puct
+heuristic_weight: 1.0
+harvest: 10
+timeout: 300
+
+puct:
+  scorer: product
+  play: episode
+  simulations: 100           # PER MOVE
+  batch: 8
+  c_puct: 1.5
+  virtual_loss: 1
+  backup_max_weight: 0.0
+  root_noise: 0.25
+  root_noise_alpha: 0.3
+  temperature: 1.0
+  temperature_moves: 20
+  temperature_late: 0.3
+  rollout: none
+  record_nodes: 16           # at most this many decision positions per molecule (random), plus its finished state
+
+net:
+  use: true
+  outcome: oracle
+  heads: per_target          # product + label + SA + QED
+  value_target: outcome
+  pretrain: false            # starts from an untrained network
+  label_range: [0.0, 0.8]    # binding_consensus mapped to the label head's factor
+  window_rounds: 2           # an outcome is trained on in 2 trainings
+  epoch_fraction: 0.5        # an epoch draws half of the window
+  epochs: 1
+  batch_size: 32
+  min_samples: 500
+  predict_device: cpu
+
+product:
+  components:
+    - {scorer: net_label}                              # the network's own head, already 0..1
+    - {scorer: sa_score, worst: 6.0, best: 3.5}        # gate: 1 up to SA 3.5
+    - {scorer: qed, worst: 0.2, best: 0.6}             # gate: 1 from QED 0.6
+  floor: 0.05
+
+surrogate:
+  target: binding_consensus  # the oracle column the label head learns (no model of this section is trained)
+
+oracle:
+  use: [unidock_genscore_cnn, sa_score, qed]
+  batch_size: 128
+  prep_workers: 12             # labelling runs alone (generation is finished): all cores for ligand preparation (the default 4 cost 11-87 s per round)
+  consensus:
+    combine: min
+    components:
+      - {column: genscore_mean, worst: 10.0, best: 80.0}
+      - {column: unidock_cnn_affinity, worst: 5.0, best: 9.0}
+
+audit:
+  oracle: null
+
+campaign:
+  rounds: 8
+  molecules_per_round: 200   # episodes, all labelled
+  generation_workers: 8
+  bootstrap_molecules: 200   # round 0: random playouts labelled as the reference of `gain vs prior` (0 = no round 0); nothing is trained on them

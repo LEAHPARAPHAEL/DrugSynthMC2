@@ -1,0 +1,79 @@
+# PUCT with a policy/value network, on the consensus campaign's oracles and reward (2026-12-14).
+#  - Search: one PUCT tree per search, `simulations` leaves each (100 = the playout budget of the GNRPA searches of
+#    campaign_gnrpa_consensus: level 1, 100 iterations). Leaves are valued by the leaf evaluator `puct.scorer` = the same product
+#    (surrogate x SA gate x QED gate) on a rollout of the leaf, mixed with the network's value (`value_mix`).
+#  - Network (`net`): AttentiveFP on the unfinished molecule, a bounded policy correction on top of the generator's prior and
+#    one value head per product component + one for the product (`heads: per_target`; `single` = the product only). It is
+#    trained after every labelling stage on the nodes the searches recorded (policy target = visit counts, value target = the best
+#    reward found below the node); round 1 runs without it (rollouts of the prior), round 2 on uses the version trained after round 1.
+#  - The oracles only train the leaf evaluator (the surrogate on `binding_consensus`), as in the consensus run. No persistent GNRPA
+#    policy (`policy.use` needs gnrpa).
+#  - Own buffer: round 0 labels 400 random playouts again. To start from the consensus run's labels instead, point
+#    `paths.buffer_dir` at data/buffers/{protein}/campaign_gnrpa_consensus (a deliberate act: both runs then write to it).
+#   timeout 8400 python -m main.run_campaign --config configs/campaign_puct.yml
+# Outputs: data/buffers|models|nets/her2/campaign_puct, campaign/her2/campaign_puct.
+protein: her2
+seed: 1
+
+generator: graph
+graph:
+  max_mol_weight: 600.0
+
+algorithm: puct
+heuristic_weight: 1.0
+harvest: 10
+timeout: 300
+
+puct:
+  scorer: product
+  simulations: 100
+  batch: 8
+  c_puct: 1.5
+  virtual_loss: 1
+  backup_max_weight: 0.5
+  rollout: net
+  value_mix: 0.5
+  record_nodes: 64
+
+net:
+  use: true
+  heads: per_target
+  value_target: best
+  epochs: 20
+  min_samples: 500
+  predict_device: cpu
+
+product:
+  components:
+    - {scorer: surrogate, worst: 0.0, best: 0.8}       # binding_consensus (already 0..1)
+    - {scorer: sa_score, worst: 6.0, best: 3.5}        # gate: 1 up to SA 3.5
+    - {scorer: qed, worst: 0.2, best: 0.6}             # gate: 1 from QED 0.6
+  floor: 0.05
+
+surrogate:
+  kind: attentivefp
+  target: binding_consensus
+  baseline: none
+  ensemble_size: 3
+  predict_device: cuda
+  uncertainty_penalty: 0.5
+  holdout_fraction: 0.1
+
+oracle:
+  use: [unidock_genscore_cnn, sa_score, qed]
+  batch_size: 128
+  consensus:
+    combine: min
+    components:
+      - {column: genscore_mean, worst: 10.0, best: 80.0}
+      - {column: unidock_cnn_affinity, worst: 5.0, best: 9.0}
+
+audit:
+  oracle: null
+
+campaign:
+  rounds: 20
+  molecules_per_round: 60
+  generation_workers: 6
+  label_per_round: {top: 60, uncertain: 20, random: 20}
+  bootstrap_molecules: 400

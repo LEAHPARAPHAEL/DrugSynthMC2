@@ -1,14 +1,14 @@
 """Oracles by name (`oracle.use` in the configuration)."""
 
 from oracles.base import Oracle
-from settings.config import ORACLE_KINDS
+from settings.config import AUDIT_ORACLES, ORACLE_KINDS
 
 
-def _binding(engine, genscore):
+def _binding(engine, genscore, cnn=False):
     def make(protein, config):
         from oracles.binding import BindingOracle
 
-        return BindingOracle(protein, config, engine, genscore)
+        return BindingOracle(protein, config, engine, genscore, cnn=cnn)
     return make
 
 
@@ -18,15 +18,33 @@ def _sa_score(protein, config):
     return SaOracle()
 
 
+def _qed(protein, config):
+    from oracles.qed import QedOracle
+
+    return QedOracle()
+
+
+def _boltz2(protein, config):
+    from oracles.boltz2 import Boltz2Oracle
+
+    return Boltz2Oracle(protein, config)
+
+
 _FACTORIES = {"unidock": _binding("unidock", False), "unidock_genscore": _binding("unidock", True),
-              "gnina": _binding("gnina", False), "gnina_genscore": _binding("gnina", True), "sa_score": _sa_score}
+              "gnina": _binding("gnina", False), "gnina_genscore": _binding("gnina", True),
+              "unidock_cnn": _binding("unidock", False, True), "unidock_genscore_cnn": _binding("unidock", True, True),
+              "sa_score": _sa_score,
+              "qed": _qed}
 assert set(_FACTORIES) == set(ORACLE_KINDS)
+_AUDIT_FACTORIES = {"boltz2": _boltz2}          # too slow for `oracle.use`: only the campaign's audit tier asks for them
+assert set(_AUDIT_FACTORIES) == set(AUDIT_ORACLES)
 
 
 def make_oracle(kind, protein, config) -> Oracle:
-    if kind not in _FACTORIES:
-        raise ValueError(f"unknown oracle {kind!r}; known: {sorted(_FACTORIES)}")
-    return _FACTORIES[kind](protein, config)
+    factories = {**_FACTORIES, **_AUDIT_FACTORIES}
+    if kind not in factories:
+        raise ValueError(f"unknown oracle {kind!r}; known: {sorted(factories)}")
+    return factories[kind](protein, config)
 
 
 def make_oracles(protein, config):

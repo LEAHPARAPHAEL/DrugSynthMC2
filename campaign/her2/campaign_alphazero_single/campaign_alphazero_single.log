@@ -1,0 +1,119 @@
+2026-12-14 13:22:27,604 INFO [PID 1268468] Run name:   campaign_alphazero_single
+Protein:    her2
+Algorithm:  puct
+Level:      4
+Molecules:  1000
+Run:        1
+Generator:  graph (reference data/drugs/standardized.csv, min count 3, weight 150-600 Da, prior on)
+Heuristic weight: 1.0   Timeout: 300   Vina search depth: 16
+Leaf evaluator: product   Simulations: 100   Batch: 8   Harvest: 10
+PUCT:       c 1.5, virtual loss 1, backup 0 max + 1 mean, fpu reduction 0, root noise 0.25 (alpha 0.3), epsilon 0.05
+Play:       episode (AlphaZero self-play: 100 simulations per move), temperature 1 for 20 moves then 0.3
+Leaves:     rollout none, value mix 0.5; network on (per_target value head(s), value target outcome, records 16 nodes per search)
+Product scorer: net_label x sa_score[6->0, 3.5->1] x qed[0.2->0, 0.6->1]   floor 0.05
+Persistent score cache: off   Workers: 12 (CPU count)
+2026-12-14 13:22:28,866 INFO [PID 1268468] Campaign in campaign/her2/campaign_alphazero_single: rounds 0..8, target binding_consensus, oracles ['unidock_genscore_cnn', 'sa_score', 'qed']
+2026-12-14 13:24:43,218 INFO [PID 1268468] unidock_genscore_cnn: labelled 127 of 128 molecules (127 docked)
+2026-12-14 13:25:30,704 INFO [PID 1268468] unidock_genscore_cnn: labelled 71 of 72 molecules (71 docked)
+2026-12-14 13:25:30,767 INFO [PID 1268468] unidock_genscore_cnn: 198 labelled, 2 failed, 0 already in the buffer
+2026-12-14 13:25:31,146 INFO [PID 1268468] sa_score: 200 labelled, 0 failed, 0 already in the buffer
+2026-12-14 13:25:31,373 INFO [PID 1268468] qed: 200 labelled, 0 failed, 0 already in the buffer
+2026-12-14 13:25:31,444 INFO [PID 1268468] binding_consensus: 198 derived
+2026-12-14 13:25:31,446 INFO [PID 1268468] Round 0 done: {'round': 0, 'kind': 'bootstrap', 'model_used': None, 'net_used': 1, 'candidates': 200, 'seconds_generate': 8.1, 'selected': 200, 'labelled': 198, 'seconds_label': 174.5, 'label_failures': 2, 'oracle_top': None, 'oracle_random': None, 'oracle_best': 0.586495399475, 'oracle_all': 0.12951701233346266, 'oracle_results': None, 'buffer_size': 200}
+2026-12-14 13:43:48,035 INFO [PID 1268468] unidock_genscore_cnn: labelled 125 of 128 molecules (125 docked)
+2026-12-14 13:46:23,610 INFO [PID 1268468] unidock_genscore_cnn: labelled 69 of 70 molecules (69 docked)
+2026-12-14 13:46:23,676 INFO [PID 1268468] unidock_genscore_cnn: 194 labelled, 4 failed, 1 already in the buffer
+2026-12-14 13:46:23,832 INFO [PID 1268468] sa_score: 198 labelled, 0 failed, 1 already in the buffer
+2026-12-14 13:46:24,088 INFO [PID 1268468] qed: 198 labelled, 0 failed, 1 already in the buffer
+2026-12-14 13:46:24,170 INFO [PID 1268468] binding_consensus: 194 derived
+2026-12-14 13:46:27,139 INFO [PID 1268468] policy/value network: 2979 samples (2911 with a value target), 1 epochs, validation policy CE 2.9149 (prior 3.0134), value MSE 0.0434 (mean-only 0.0640), exposure 0.50 draws per sample, 2 s on cuda
+2026-12-14 13:46:27,311 INFO [PID 1268468] Round 1 done: {'round': 1, 'kind': 'search', 'model_used': None, 'net_used': 1, 'searches': 200, 'searches_failed': 0, 'pool_restarts': 0, 'search_seconds_mean': 34.1884632563591, 'search_seconds_max': 83.66318011283875, 'searches_cut': 0, 'results': 199, 'net_samples_recorded': 2979, 'candidates': 1754, 'seconds_generate': 866.4, 'width': None, 'search_timeout': 300, 'selected': 199, 'labelled': 195, 'seconds_label': 386.3, 'label_failures': 4, 'oracle_top': None, 'oracle_random': None, 'oracle_best': 0.728920572327045, 'oracle_all': 0.14129204186166103, 'oracle_results': 0.14129204186166103, 'gain_all': -0.023386345259045347, 'gain_top': None, 'gain_result': -0.023386345259045347, 'net_outcomes_finals': 199, 'net_outcomes_labelled': 195, 'net_version': 2, 'net_samples': 2979, 'net_policy_ce': 2.91485391046964, 'net_prior_ce': 3.0134015797117875, 'net_value_mse': 0.04340028958029102, 'net_value_baseline_mse': 0.06402909010648727, 'net_epochs': 1, 'net_exposure': 0.5, 'net_outcome_exposure': 7.5136612021857925, 'seconds_net': 3.0, 'buffer_size': 398}
+2026-12-14 13:46:42,203 INFO [PID 1860185] Run name:   campaign_alphazero_single
+Protein:    her2
+Algorithm:  puct
+Level:      4
+Molecules:  1000
+Run:        1
+Generator:  graph (reference data/drugs/standardized.csv, min count 3, weight 150-600 Da, prior on)
+Heuristic weight: 1.0   Timeout: 300   Vina search depth: 16
+Leaf evaluator: product   Simulations: 100   Batch: 8   Harvest: 10
+PUCT:       c 1.5, virtual loss 1, backup 0 max + 1 mean, fpu reduction 0, root noise 0.25 (alpha 0.3), epsilon 0.05
+Play:       episode (AlphaZero self-play: 100 simulations per move), temperature 1 for 20 moves then 0.3
+Leaves:     rollout none, value mix 0.5; network on (per_target value head(s), value target outcome, records 16 nodes per search)
+Product scorer: net_label x sa_score[6->0, 3.5->1] x qed[0.2->0, 0.6->1]   floor 0.05
+Persistent score cache: off   Workers: 12 (CPU count)
+2026-12-14 13:46:42,253 INFO [PID 1860185] Resuming at round 2, stage generate (state.json)
+2026-12-14 13:46:42,253 INFO [PID 1860185] Campaign in campaign/her2/campaign_alphazero_single: rounds 0..8, target binding_consensus, oracles ['unidock_genscore_cnn', 'sa_score', 'qed']
+2026-12-14 13:48:14,113 INFO [PID 1860185] unidock_genscore_cnn: labelled 128 of 128 molecules (128 docked)
+2026-12-14 13:48:35,940 INFO [PID 1860185] unidock_genscore_cnn: labelled 65 of 65 molecules (65 docked)
+2026-12-14 13:48:35,987 INFO [PID 1860185] unidock_genscore_cnn: 193 labelled, 0 failed, 4 already in the buffer
+2026-12-14 13:48:36,321 INFO [PID 1860185] sa_score: 193 labelled, 0 failed, 4 already in the buffer
+2026-12-14 13:48:36,486 INFO [PID 1860185] qed: 193 labelled, 0 failed, 4 already in the buffer
+2026-12-14 13:48:36,540 INFO [PID 1860185] binding_consensus: 193 derived
+2026-12-14 13:48:41,303 INFO [PID 1860185] policy/value network: 4684 samples (4616 with a value target), 1 epochs, validation policy CE 2.7404 (prior 3.0530), value MSE 0.0303 (mean-only 0.0461), exposure 0.50 draws per sample, 4 s on cuda
+2026-12-14 13:48:41,479 INFO [PID 1860185] Round 2 done: {'round': 2, 'kind': 'search', 'model_used': None, 'net_used': 2, 'searches': 200, 'searches_failed': 0, 'pool_restarts': 0, 'search_seconds_mean': 1.841528902053833, 'search_seconds_max': 20.801697969436646, 'searches_cut': 0, 'results': 197, 'net_samples_recorded': 1705, 'candidates': 508, 'seconds_generate': 49.9, 'width': None, 'search_timeout': 300, 'selected': 197, 'labelled': 197, 'seconds_label': 64.4, 'label_failures': 0, 'oracle_top': None, 'oracle_random': None, 'oracle_best': 0.32406234739999995, 'oracle_all': 0.0155013842150506, 'oracle_results': 0.0155013842150506, 'gain_all': -0.0030360260504882475, 'gain_top': None, 'gain_result': -0.0030360260504882475, 'net_outcomes_finals': 394, 'net_outcomes_labelled': 390, 'net_version': 3, 'net_samples': 4684, 'net_policy_ce': 2.7403969623186417, 'net_prior_ce': 3.0530446567376717, 'net_value_mse': 0.030263489188063285, 'net_value_baseline_mse': 0.046086911112070084, 'net_epochs': 1, 'net_exposure': 0.49988363974866185, 'net_outcome_exposure': 5.966666666666667, 'seconds_net': 4.8, 'buffer_size': 591}
+2026-12-14 13:58:19,587 INFO [PID 1863113] Run name:   campaign_alphazero_single
+Protein:    her2
+Algorithm:  puct
+Level:      4
+Molecules:  1000
+Run:        1
+Generator:  graph (reference data/drugs/standardized.csv, min count 3, weight 150-600 Da, prior on)
+Heuristic weight: 1.0   Timeout: 300   Vina search depth: 16
+Leaf evaluator: product   Simulations: 100   Batch: 8   Harvest: 10
+PUCT:       c 1.5, virtual loss 1, backup 0 max + 1 mean, fpu reduction 0, root noise 0.25 (alpha 0.3), epsilon 0.05
+Play:       episode (AlphaZero self-play: 100 simulations per move), temperature 1 for 20 moves then 0.3
+Leaves:     rollout none, value mix 0.5; network on (per_target value head(s), value target outcome, records 16 nodes per search)
+Product scorer: net_label x sa_score[6->0, 3.5->1] x qed[0.2->0, 0.6->1]   floor 0.05
+Persistent score cache: off   Workers: 12 (CPU count)
+2026-12-14 13:58:19,677 INFO [PID 1863113] Resuming at round 3, stage generate (state.json)
+2026-12-14 13:58:19,677 INFO [PID 1863113] Campaign in campaign/her2/campaign_alphazero_single: rounds 0..8, target binding_consensus, oracles ['unidock_genscore_cnn', 'sa_score', 'qed']
+2026-12-14 13:59:35,472 INFO [PID 1863113] unidock_genscore_cnn: labelled 128 of 128 molecules (128 docked)
+2026-12-14 13:59:53,809 INFO [PID 1863113] unidock_genscore_cnn: labelled 40 of 40 molecules (40 docked)
+2026-12-14 13:59:53,849 INFO [PID 1863113] unidock_genscore_cnn: 168 labelled, 0 failed, 16 already in the buffer
+2026-12-14 13:59:54,169 INFO [PID 1863113] sa_score: 168 labelled, 0 failed, 16 already in the buffer
+2026-12-14 13:59:54,318 INFO [PID 1863113] qed: 168 labelled, 0 failed, 16 already in the buffer
+2026-12-14 13:59:54,370 INFO [PID 1863113] binding_consensus: 168 derived
+2026-12-14 13:59:58,547 INFO [PID 1863113] policy/value network: 3267 samples (3267 with a value target), 1 epochs, validation policy CE 2.3992 (prior 3.1907), value MSE 0.0053 (mean-only 0.0058), exposure 0.50 draws per sample, 3 s on cuda
+2026-12-14 13:59:58,725 INFO [PID 1863113] Round 3 done: {'round': 3, 'kind': 'search', 'model_used': None, 'net_used': 3, 'searches': 200, 'searches_failed': 0, 'pool_restarts': 0, 'search_seconds_mean': 1.2849105703830719, 'search_seconds_max': 4.9182164669036865, 'searches_cut': 0, 'results': 184, 'net_samples_recorded': 1562, 'candidates': 923, 'seconds_generate': 36.1, 'width': None, 'search_timeout': 300, 'selected': 184, 'labelled': 184, 'seconds_label': 58.6, 'label_failures': 0, 'oracle_top': None, 'oracle_random': None, 'oracle_best': 0.47519526808405826, 'oracle_all': 0.01664821208005135, 'oracle_results': 0.01664821208005135, 'gain_all': -0.0054974848948396195, 'gain_top': None, 'gain_result': -0.0054974848948396195, 'net_outcomes_finals': 369, 'net_outcomes_labelled': 369, 'net_version': 4, 'net_samples': 3267, 'net_policy_ce': 2.399243275968559, 'net_prior_ce': 3.1907071137813046, 'net_value_mse': 0.005319299917440832, 'net_value_baseline_mse': 0.005772797856479883, 'net_epochs': 1, 'net_exposure': 0.5, 'net_outcome_exposure': 4.39209726443769, 'seconds_net': 4.3, 'buffer_size': 759}
+2026-12-14 14:01:48,327 INFO [PID 1863113] unidock_genscore_cnn: labelled 128 of 128 molecules (128 docked)
+2026-12-14 14:02:14,149 INFO [PID 1863113] unidock_genscore_cnn: labelled 62 of 62 molecules (62 docked)
+2026-12-14 14:02:14,202 INFO [PID 1863113] unidock_genscore_cnn: 190 labelled, 0 failed, 9 already in the buffer
+2026-12-14 14:02:14,309 INFO [PID 1863113] sa_score: 190 labelled, 0 failed, 9 already in the buffer
+2026-12-14 14:02:14,495 INFO [PID 1863113] qed: 190 labelled, 0 failed, 9 already in the buffer
+2026-12-14 14:02:14,558 INFO [PID 1863113] binding_consensus: 190 derived
+2026-12-14 14:02:16,889 INFO [PID 1863113] policy/value network: 3746 samples (3746 with a value target), 1 epochs, validation policy CE 2.4231 (prior 3.2108), value MSE 0.0103 (mean-only 0.0121), exposure 0.50 draws per sample, 1 s on cuda
+2026-12-14 14:02:17,060 INFO [PID 1863113] Round 4 done: {'round': 4, 'kind': 'search', 'model_used': None, 'net_used': 4, 'searches': 200, 'searches_failed': 0, 'pool_restarts': 0, 'search_seconds_mean': 2.2718560886383057, 'search_seconds_max': 12.26653265953064, 'searches_cut': 0, 'results': 199, 'net_samples_recorded': 2184, 'candidates': 1995, 'seconds_generate': 62.1, 'width': None, 'search_timeout': 300, 'selected': 199, 'labelled': 199, 'seconds_label': 73.7, 'label_failures': 0, 'oracle_top': None, 'oracle_random': None, 'oracle_best': 0.419392790776332, 'oracle_all': 0.04451704220682448, 'oracle_results': 0.04451704220682448, 'gain_all': -0.009136104464738939, 'gain_top': None, 'gain_result': -0.009136104464738939, 'net_outcomes_finals': 378, 'net_outcomes_labelled': 378, 'net_version': 5, 'net_samples': 3746, 'net_policy_ce': 2.4231176191896355, 'net_prior_ce': 3.210845460338585, 'net_value_mse': 0.010285062159543262, 'net_value_baseline_mse': 0.01209217682480812, 'net_epochs': 1, 'net_exposure': 0.5, 'net_outcome_exposure': 4.991097922848665, 'seconds_net': 2.4, 'buffer_size': 949}
+2026-12-14 14:03:29,866 INFO [PID 1863113] unidock_genscore_cnn: labelled 128 of 128 molecules (128 docked)
+2026-12-14 14:03:49,663 INFO [PID 1863113] unidock_genscore_cnn: labelled 42 of 42 molecules (42 docked)
+2026-12-14 14:03:49,711 INFO [PID 1863113] unidock_genscore_cnn: 170 labelled, 0 failed, 16 already in the buffer
+2026-12-14 14:03:49,809 INFO [PID 1863113] sa_score: 170 labelled, 0 failed, 16 already in the buffer
+2026-12-14 14:03:49,981 INFO [PID 1863113] qed: 170 labelled, 0 failed, 16 already in the buffer
+2026-12-14 14:03:50,040 INFO [PID 1863113] binding_consensus: 170 derived
+2026-12-14 14:03:52,423 INFO [PID 1863113] policy/value network: 3824 samples (3824 with a value target), 1 epochs, validation policy CE 2.2521 (prior 3.1289), value MSE 0.0101 (mean-only 0.0126), exposure 0.50 draws per sample, 1 s on cuda
+2026-12-14 14:03:52,592 INFO [PID 1863113] Round 5 done: {'round': 5, 'kind': 'search', 'model_used': None, 'net_used': 5, 'searches': 200, 'searches_failed': 0, 'pool_restarts': 0, 'search_seconds_mean': 1.254844094514847, 'search_seconds_max': 4.019261837005615, 'searches_cut': 0, 'results': 186, 'net_samples_recorded': 1640, 'candidates': 1299, 'seconds_generate': 35.9, 'width': None, 'search_timeout': 300, 'selected': 186, 'labelled': 186, 'seconds_label': 57.1, 'label_failures': 0, 'oracle_top': None, 'oracle_random': None, 'oracle_best': 0.3521150953680463, 'oracle_all': 0.041861580679794785, 'oracle_results': 0.041861580679794785, 'gain_all': -0.008218950797858796, 'gain_top': None, 'gain_result': -0.008218950797858796, 'net_outcomes_finals': 383, 'net_outcomes_labelled': 383, 'net_version': 6, 'net_samples': 3824, 'net_policy_ce': 2.252114929822915, 'net_prior_ce': 3.1288621843584528, 'net_value_mse': 0.01007999412715435, 'net_value_baseline_mse': 0.012606361880898476, 'net_epochs': 1, 'net_exposure': 0.5, 'net_outcome_exposure': 5.005763688760807, 'seconds_net': 2.4, 'buffer_size': 1119}
+2026-12-14 14:05:13,649 INFO [PID 1863113] unidock_genscore_cnn: labelled 128 of 128 molecules (128 docked)
+2026-12-14 14:05:33,826 INFO [PID 1863113] unidock_genscore_cnn: labelled 40 of 40 molecules (40 docked)
+2026-12-14 14:05:33,875 INFO [PID 1863113] unidock_genscore_cnn: 168 labelled, 0 failed, 24 already in the buffer
+2026-12-14 14:05:33,978 INFO [PID 1863113] sa_score: 168 labelled, 0 failed, 24 already in the buffer
+2026-12-14 14:05:34,158 INFO [PID 1863113] qed: 168 labelled, 0 failed, 24 already in the buffer
+2026-12-14 14:05:34,219 INFO [PID 1863113] binding_consensus: 168 derived
+2026-12-14 14:05:36,343 INFO [PID 1863113] policy/value network: 3284 samples (3284 with a value target), 1 epochs, validation policy CE 2.1188 (prior 3.1762), value MSE 0.0053 (mean-only 0.0045), exposure 0.50 draws per sample, 1 s on cuda
+2026-12-14 14:05:36,513 INFO [PID 1863113] Round 6 done: {'round': 6, 'kind': 'search', 'model_used': None, 'net_used': 6, 'searches': 200, 'searches_failed': 0, 'pool_restarts': 0, 'search_seconds_mean': 1.4250370013713836, 'search_seconds_max': 5.651554346084595, 'searches_cut': 0, 'results': 192, 'net_samples_recorded': 1644, 'candidates': 1633, 'seconds_generate': 39.5, 'width': None, 'search_timeout': 300, 'selected': 192, 'labelled': 192, 'seconds_label': 62.1, 'label_failures': 0, 'oracle_top': None, 'oracle_random': None, 'oracle_best': 0.3951043833507861, 'oracle_all': 0.060686061383430835, 'oracle_results': 0.060686061383430835, 'gain_all': -0.01011150891485855, 'gain_top': None, 'gain_result': -0.01011150891485855, 'net_outcomes_finals': 365, 'net_outcomes_labelled': 365, 'net_version': 7, 'net_samples': 3284, 'net_policy_ce': 2.118810671248074, 'net_prior_ce': 3.1762302710636434, 'net_value_mse': 0.00530288184898487, 'net_value_baseline_mse': 0.004542815499007702, 'net_epochs': 1, 'net_exposure': 0.5001701258931609, 'net_outcome_exposure': 4.427710843373494, 'seconds_net': 2.2, 'buffer_size': 1287}
+2026-12-14 14:06:59,801 INFO [PID 1863113] unidock_genscore_cnn: labelled 128 of 128 molecules (128 docked)
+2026-12-14 14:07:15,349 INFO [PID 1863113] unidock_genscore_cnn: labelled 32 of 32 molecules (32 docked)
+2026-12-14 14:07:15,398 INFO [PID 1863113] unidock_genscore_cnn: 160 labelled, 0 failed, 26 already in the buffer
+2026-12-14 14:07:15,508 INFO [PID 1863113] sa_score: 160 labelled, 0 failed, 26 already in the buffer
+2026-12-14 14:07:15,693 INFO [PID 1863113] qed: 160 labelled, 0 failed, 26 already in the buffer
+2026-12-14 14:07:15,762 INFO [PID 1863113] binding_consensus: 160 derived
+2026-12-14 14:07:17,986 INFO [PID 1863113] policy/value network: 3496 samples (3496 with a value target), 1 epochs, validation policy CE 2.0370 (prior 3.0826), value MSE 0.0062 (mean-only 0.0064), exposure 0.50 draws per sample, 1 s on cuda
+2026-12-14 14:07:18,155 INFO [PID 1863113] Round 7 done: {'round': 7, 'kind': 'search', 'model_used': None, 'net_used': 7, 'searches': 200, 'searches_failed': 0, 'pool_restarts': 0, 'search_seconds_mean': 1.469429942369461, 'search_seconds_max': 4.156419277191162, 'searches_cut': 0, 'results': 186, 'net_samples_recorded': 1852, 'candidates': 1566, 'seconds_generate': 41.0, 'width': None, 'search_timeout': 300, 'selected': 186, 'labelled': 186, 'seconds_label': 58.2, 'label_failures': 0, 'oracle_top': None, 'oracle_random': None, 'oracle_best': 0.4720717668500001, 'oracle_all': 0.11154190691733257, 'oracle_results': 0.11154190691733257, 'gain_all': 0.004117473641271257, 'gain_top': None, 'gain_result': 0.004117473641271257, 'net_outcomes_finals': 363, 'net_outcomes_labelled': 363, 'net_version': 8, 'net_samples': 3496, 'net_policy_ce': 2.03700850581174, 'net_prior_ce': 3.0825950476936215, 'net_value_mse': 0.006166431953682116, 'net_value_baseline_mse': 0.006353349424898624, 'net_epochs': 1, 'net_exposure': 0.5, 'net_outcome_exposure': 4.820668693009119, 'seconds_net': 2.3, 'buffer_size': 1447}
+2026-12-14 14:09:13,188 INFO [PID 1863113] unidock_genscore_cnn: labelled 128 of 128 molecules (128 docked)
+2026-12-14 14:10:14,387 INFO [PID 1863113] unidock_genscore_cnn: labelled 54 of 55 molecules (54 docked)
+2026-12-14 14:10:14,447 INFO [PID 1863113] unidock_genscore_cnn: 182 labelled, 1 failed, 16 already in the buffer
+2026-12-14 14:10:14,578 INFO [PID 1863113] sa_score: 183 labelled, 0 failed, 16 already in the buffer
+2026-12-14 14:10:14,797 INFO [PID 1863113] qed: 183 labelled, 0 failed, 16 already in the buffer
+2026-12-14 14:10:14,876 INFO [PID 1863113] binding_consensus: 182 derived
+2026-12-14 14:10:17,365 INFO [PID 1863113] policy/value network: 3931 samples (3914 with a value target), 1 epochs, validation policy CE 2.0263 (prior 2.9518), value MSE 0.0223 (mean-only 0.0288), exposure 0.50 draws per sample, 1 s on cuda
+2026-12-14 14:10:17,535 INFO [PID 1863113] Round 8 done: {'round': 8, 'kind': 'search', 'model_used': None, 'net_used': 8, 'searches': 200, 'searches_failed': 0, 'pool_restarts': 0, 'search_seconds_mean': 2.224615318775177, 'search_seconds_max': 14.678652286529541, 'searches_cut': 0, 'results': 199, 'net_samples_recorded': 2079, 'candidates': 2020, 'seconds_generate': 61.9, 'width': None, 'search_timeout': 300, 'selected': 199, 'labelled': 198, 'seconds_label': 114.8, 'label_failures': 1, 'oracle_top': None, 'oracle_random': None, 'oracle_best': 0.5982044935249999, 'oracle_all': 0.12674102329143136, 'oracle_results': 0.12674102329143136, 'gain_all': 0.0006403166241747393, 'gain_top': None, 'gain_result': 0.0006403166241747393, 'net_outcomes_finals': 380, 'net_outcomes_labelled': 379, 'net_version': 9, 'net_samples': 3931, 'net_policy_ce': 2.0263323985735213, 'net_prior_ce': 2.9518069822802895, 'net_value_mse': 0.022289312626949692, 'net_value_baseline_mse': 0.028834231197834015, 'net_epochs': 1, 'net_exposure': 0.5, 'net_outcome_exposure': 5.169590643274854, 'seconds_net': 2.5, 'buffer_size': 1630}
+2026-12-14 14:10:18,504 INFO [PID 1863113] Campaign finished: 9 rounds reported in campaign/her2/campaign_alphazero_single/report.md

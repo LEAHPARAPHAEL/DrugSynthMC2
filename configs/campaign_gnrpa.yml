@@ -1,0 +1,55 @@
+# The closed loop of search + persistent policy on HER2 (3PP0), graph generator, Uni-Dock + GenScore labels:
+#   python -m main.run_campaign --config configs/campaign_gnrpa.yml
+# Round 0: prior playouts, all labelled, first surrogate and first policy. Round r: GNRPA searches that start from the newest stored
+# policy and score with surrogate x SA x Lipinskiness^0.5 -> acquisition picks molecules -> Uni-Dock + GenScore label them (the moves
+# that built them go into the buffer) -> new surrogate version AND new policy version. Outputs are named after this file:
+# data/buffers|models|policies/her2/campaign_gnrpa, campaign/her2/campaign_gnrpa.
+# The measure of a loop that works: the report's `gain vs prior` (oracle score at equal size minus the prior's playouts) rising.
+protein: her2
+seed: 1
+
+generator: graph
+graph:
+  max_mol_weight: 600.0
+
+algorithm: gnrpa
+level: 2
+heuristic_weight: 1.0
+harvest: 20                       # each search offers its 20 best distinct molecules as candidates
+timeout: 1800                     # seconds per search: a safety net
+
+gnrpa:
+  scorer: product
+  iterations: 20                  # a level-2 search plays 20 ** 2 = 400 playouts
+  batch: 4                        # level-1 playouts drawn together and scored in one surrogate call (slightly stale policy inside a batch)
+
+product:
+  components:
+    - {scorer: surrogate, worst: 10.0, best: 50.0}     # genscore_mean
+    - {scorer: sa_score}
+    - {scorer: lipinski, weight: 0.5}
+  floor: 0.05
+
+surrogate:
+  kind: attentivefp
+  target: genscore_mean
+  uncertainty_penalty: 0.5
+  ensemble_size: 3
+  predict_device: cuda
+  holdout_fraction: 0.1
+
+policy:
+  use: true                       # target: null = surrogate.target (genscore_mean, higher = better)
+  kl_budget: 0.15                 # strength of the stored policy: the 2026-12-11 test gained 1.7 GenScore points at equal size at 0.11-0.23
+  min_molecules: 300
+
+oracle:
+  use: [unidock_genscore, sa_score]
+  batch_size: 128
+
+campaign:
+  rounds: 10
+  molecules_per_round: 48         # independent searches
+  generation_workers: 8
+  label_per_round: {top: 150, uncertain: 50, random: 50}
+  bootstrap_molecules: 1000

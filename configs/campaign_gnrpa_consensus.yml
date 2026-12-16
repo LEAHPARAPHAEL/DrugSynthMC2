@@ -1,0 +1,69 @@
+# Night 3 with two binding oracles that must agree and gates instead of unbounded drug-likeness factors (2026-12-14).
+#  - Oracles: Uni-Dock + GenScore + GNINA's CNN rescoring of the same pose (`unidock_genscore_cnn`, about 0.1 s more per molecule).
+#    The surrogate learns ONE derived label, `binding_consensus` = min(GenScore, CNN affinity), each mapped to 0..1
+#    (GenScore 10 -> 0 .. 80 -> 1 as in night 3; CNN affinity 5 -> 0 .. 9 -> 1: HER2 benchmark molecules span about 6-8.5).
+#    A molecule is only as good as the oracle that likes it least. Caveat: the two share the pose, and the CNN shared the
+#    nights 1-2 exploit (their top molecules sat at the 88th percentile of both), so agreement reduces noise, not shared bias.
+#  - Gates: SA is 1 at or below 3.5 (0 at 6), QED is 1 at or above 0.6 (0 at 0.2): no reward for pushing them further,
+#    so the search effort goes to the binding label. Night 3 rewarded QED up to 1 and the search spent effort there.
+#  - Everything else is night 3's (KL budget 0.6, policy learns the whole reward, raw label, seed).
+#   timeout 8400 python -m main.run_campaign --config configs/campaign_gnrpa_consensus.yml
+# Outputs: data/buffers|models|policies/her2/campaign_gnrpa_consensus, campaign/her2/campaign_gnrpa_consensus.
+protein: her2
+seed: 1
+
+generator: graph
+graph:
+  max_mol_weight: 600.0
+
+algorithm: gnrpa
+level: 1
+heuristic_weight: 1.0
+harvest: 10
+timeout: 300
+
+gnrpa:
+  scorer: product
+  iterations: 100
+  batch: 8
+
+product:
+  components:
+    - {scorer: surrogate, worst: 0.0, best: 0.8}       # binding_consensus (already 0..1)
+    - {scorer: sa_score, worst: 6.0, best: 3.5}        # gate: 1 up to SA 3.5
+    - {scorer: qed, worst: 0.2, best: 0.6}             # gate: 1 from QED 0.6
+  floor: 0.05
+
+surrogate:
+  kind: attentivefp
+  target: binding_consensus
+  baseline: none
+  ensemble_size: 3
+  predict_device: cuda
+  uncertainty_penalty: 0.5
+  holdout_fraction: 0.1
+
+policy:
+  use: true
+  target: product
+  kl_budget: 0.6
+  min_molecules: 300
+
+oracle:
+  use: [unidock_genscore_cnn, sa_score, qed]
+  batch_size: 128
+  consensus:
+    combine: min
+    components:
+      - {column: genscore_mean, worst: 10.0, best: 80.0}
+      - {column: unidock_cnn_affinity, worst: 5.0, best: 9.0}
+
+audit:
+  oracle: null
+
+campaign:
+  rounds: 20
+  molecules_per_round: 60
+  generation_workers: 6
+  label_per_round: {top: 60, uncertain: 20, random: 20}
+  bootstrap_molecules: 400

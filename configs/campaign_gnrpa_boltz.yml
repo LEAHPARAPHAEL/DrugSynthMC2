@@ -1,0 +1,62 @@
+# Small closed loop with a SECOND TIER: GNRPA at level 1 (one search = `iterations` playouts, the policy adapting after each) on the
+# graph generator, scored by surrogate x SA x Lipinskiness^0.5, with the persistent policy; Uni-Dock + GenScore label the molecules
+# and Boltz-2 relabels the best few of every round (the `audit` section); those labels replace the target of those molecules in
+# every fit (surrogate and policy) and weigh `audit.weight` times as much.
+#   python -m main.run_campaign --config configs/campaign_gnrpa_boltz.yml
+# Boltz-2 costs about 5 min of start-up per call + 70-90 s per molecule on the RTX 4060: 6 molecules per round = about 14 min.
+# Outputs: data/buffers|models|policies/her2/campaign_gnrpa_boltz, campaign/her2/campaign_gnrpa_boltz.
+protein: her2
+seed: 1
+
+generator: graph
+graph:
+  max_mol_weight: 600.0
+
+algorithm: gnrpa
+level: 1
+heuristic_weight: 1.0
+harvest: 10                       # each search offers its 10 best distinct molecules as candidates
+timeout: 300                      # seconds per search: a safety net
+
+gnrpa:
+  scorer: product
+  iterations: 100                 # a level-1 search plays 100 playouts
+  batch: 8                        # playouts drawn together and scored in one surrogate call (slightly stale policy inside a batch)
+
+product:
+  components:
+    - {scorer: surrogate, worst: 10.0, best: 50.0}     # genscore_mean
+    - {scorer: sa_score}
+    - {scorer: lipinski, weight: 0.5}
+  floor: 0.05
+
+surrogate:
+  kind: rf
+  target: genscore_mean
+  uncertainty_penalty: 0.5
+  holdout_fraction: 0.1
+
+policy:
+  use: true
+  kl_budget: 0.15
+  min_molecules: 300
+
+oracle:
+  use: [unidock_genscore, sa_score]
+  batch_size: 128
+
+audit:
+  oracle: boltz2
+  column: boltz2_prob             # binder probability, 0..1
+  top: 4                          # the best 4 molecules of the round by genscore_mean ...
+  random: 2                       # ... plus 2 at random (the unbiased sample: does what the loop likes also please Boltz-2?)
+  weight: 5.0                     # an audited molecule counts 5 times in every fit
+  column_range: [0.0, 1.0]        # probability 0 -> genscore_mean 10, probability 1 -> 50 (the product's worst / best; known binders
+  target_range: [10.0, 50.0]      #   scored 53 and decoys 36 in the HER2 benchmark, their probabilities 0.54 and 0.10: a guess to revisit)
+
+campaign:
+  rounds: 3
+  molecules_per_round: 60         # independent searches
+  generation_workers: 6
+  label_per_round: {top: 60, uncertain: 20, random: 20}
+  bootstrap_molecules: 400

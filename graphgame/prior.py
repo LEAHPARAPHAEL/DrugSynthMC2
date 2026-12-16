@@ -23,6 +23,7 @@ import json
 import logging
 import math
 import multiprocessing
+from bisect import bisect_right
 from collections import Counter
 
 from graphgame.model import canonical_tail
@@ -56,6 +57,58 @@ def coarse(key):
 
 def weight_bin(weight) -> int:
     return int(weight // BIN)
+
+
+def shape_buckets(state) -> tuple:
+    """Coarse features of the molecule built so far (`graph.shape_features`, bucketed by `graph.shape_bins`): the part of the
+    state that no focus environment can see, e.g. (heavy atoms 16-21, 1 ring) -> (2, 1)."""
+    cfg, out = state.CFG, []
+    for name in cfg.shape_features:
+        if name == "size":
+            value = len(state.el)
+        elif name == "rings":
+            value = len(state.rings)
+        elif name == "aromatic":
+            value = sum(1 for ring in state.rings if all(state.el[i].islower() for i in ring))
+        else:                                    # frontier: atoms ahead of the focus (still to be grown)
+            value = max(len(state.el) - state.focus, 0)
+        out.append(bisect_right(cfg.shape_bins[name], value))
+    return tuple(out)
+
+
+def move_class(move, sig) -> tuple:
+    """The kind of a move, coarser than its signature: atom -> its element, close -> the ring size, others -> the kind."""
+    kind = sig[0]
+    if kind == "atom":
+        return (kind, sig[1])
+    if kind == "close":
+        return (kind, sig[1])
+    return (kind,)
+
+
+def policy_codes(state, moves) -> list:
+    """The four table keys (global, coarse, full, shape) of every legal move, for the adaptive policy of GNRPA (search/policy.py).
+
+    global = the move's signature, coarse = (coarse focus environment, signature), full = (focus environment, signature):
+    the same contexts as the prior's back-off levels (about 130 / 1 100 / 5 700 keys met). shape = (kind of move, coarse
+    features of the whole molecule: `shape_buckets`): about 200 keys, the global structure the local contexts cannot see.
+    STOP depends on the weight, not on the focus: its keys are the weight bin of 25 Da (full) and of 100 Da (coarse). The
+    first atom is keyed by its type."""
+    if not state.el:
+        return [(("start", m.a, m.b),) * 4 for m in moves]
+    buckets = shape_buckets(state)
+    context = state._key(state.focus) if state.focus < len(state.el) else None
+    tree = state._paths_from(state.focus) if context is not None and any(m.kind == "close" for m in moves) else None
+    coarse_context = coarse(context) if context is not None else None
+    out = []
+    for move in moves:
+        if move.kind == "stop":
+            bucket = weight_bin(state.mol_weight())
+            out.append((("stop",), ("stop", bucket // 4), ("stop", bucket), (("stop",), buckets)))
+        else:
+            sig = signature(state, move, tree)
+            out.append((sig, (coarse_context, sig), (context, sig), (move_class(move, sig), buckets)))
+    return out
 
 
 def observe(state, move, legal):
@@ -100,8 +153,11 @@ def _add_events(counts, events):
 
 
 class Prior:
+    MEMO_MAX = 500_000
+
     def __init__(self, counts, cfg=None):
         self.counts = counts
+        self._memo = {}
         counts.setdefault("start", Counter())
         self.stop_ramp_start = cfg.stop_ramp_start if cfg else 0.8
         self.stop_ramp_strength = cfg.stop_ramp_strength if cfg else 5.0
@@ -109,6 +165,9 @@ class Prior:
         self.total = sum(counts["global"].values())
         legal = sum(counts["stop_legal"].values())
         self.stop_rate = (sum(counts["stop_yes"].values()) / legal) if legal else 0.01
+
+    def __getstate__(self):
+        return {**self.__dict__, "_memo": {}}
 
     @staticmethod
     def empty_counts():
@@ -175,13 +234,23 @@ class Prior:
         if stop_legal:
             h = self.stop_hazard(state.mol_weight())
         out = []
+        log_continue = math.log(1 - h) if stop_legal else 0.0
         for move, sig in zip(moves, sigs):
             if move.kind == "stop":
                 out.append(math.log(h))
                 continue
-            value = math.log(self.probability(context, sig)) - math.log(shared[sig])
-            out.append(value + (math.log(1 - h) if stop_legal else 0.0))
+            out.append(self._log_probability(context, sig) - math.log(shared[sig]) + log_continue)
         return out
+
+    def _log_probability(self, context, sig) -> float:
+        """log P(signature | context), memoized (the counts do not change once the prior is built)."""
+        key = (context, sig)
+        value = self._memo.get(key)
+        if value is None:
+            if len(self._memo) >= self.MEMO_MAX:
+                self._memo.clear()
+            value = self._memo[key] = math.log(self.probability(context, sig))
+        return value
 
     # ------------------------------------------------------------------ persistence (human readable)
 

@@ -1,0 +1,70 @@
+# campaign_sample_gnrpa.yml: PURE GNRPA with in-search policy adaptation and NO persistent policy (policy.use false), on the same pipeline as
+# campaign_sample_net5.yml / campaign_sample_tables5.yml (same surrogate: window 5, warm start, bagged members; same product reward, oracles, consensus
+# label, 700 labels per round, seed 1). Purpose: is the persistent policy itself the problem (tables over-concentrate from round 7, the network is
+# slow)? Every search starts from the prior, adapts its own policy during its 100 playouts (level 2, 10 iterations) and forgets it; nothing is
+# carried from round to round except the surrogate. Budget matched to the sample runs by TIME: 160 searches x 100 playouts = 16 000 playouts per round (measured 2026-12-15: 6.7 s per search on 8 workers, so about 135 s of generation like the sample runs' 100-130 s; 20 000 playouts would take about 175 s).
+# Candidates = each search's result + its 10 best distinct molecules (about 1 700), labelled by top / uncertain / random as in the sample runs.
+# CAVEAT: the `random` slice here is a random pick among the searches' best molecules, not the unbiased pool of the sample runs, so the
+# random-slice oracle mean and rho are not comparable with theirs (gain over the prior, the top slice and diversity are).
+#   nohup python -m main.run_campaign --config configs/campaign_sample_gnrpa.yml
+# Outputs: data/buffers|models/her2/campaign_sample_gnrpa, campaign/her2/campaign_sample_gnrpa.
+protein: her2
+seed: 1
+
+generator: graph
+graph:
+  max_mol_weight: 600.0
+
+algorithm: gnrpa
+level: 2
+heuristic_weight: 1.0
+harvest: 10                  # the 10 best distinct terminal molecules of a search are candidates too
+timeout: 300                 # per search (a safety net: a search takes about a minute); searches_cut in the stats counts the cut ones
+
+gnrpa:
+  scorer: product
+  iterations: 10             # a search plays 10 ** 2 = 100 playouts
+  batch: 5                   # level-1 playouts drawn with the same policy and scored together (the policy still adapts after each)
+
+product:
+  components:
+    - {scorer: surrogate, worst: 0.0, best: 0.8}       # binding_consensus (already 0..1)
+    - {scorer: sa_score, worst: 6.0, best: 3.5}        # gate: 1 up to SA 3.5
+    - {scorer: qed, worst: 0.2, best: 0.6}             # gate: 1 from QED 0.6
+  floor: 0.05
+
+surrogate:
+  kind: attentivefp
+  target: binding_consensus
+  baseline: none
+  ensemble_size: 3
+  predict_device: cuda
+  uncertainty_penalty: 0.5
+  holdout_fraction: 0.1
+  window_rounds: 5           # fit on the molecules labelled in the newest 5 rounds (constant cost per round)
+  warm_start: true           # every member continues from its weights of the previous version (kept if the retraining does not beat them)
+  member_fraction: 0.7       # each member trains on its own 70 % of the window's molecules: different bags, about 49 % shared between two members
+  member_jobs: 1             # 3 = the members train at the same time, one process each; only pays for fits of 20+ epochs (see the header)
+  attentivefp:
+    patience: 20             # cold start (round 0)
+    warm_patience: 3         # while continuing from the previous version
+
+oracle:
+  use: [unidock_genscore_cnn, sa_score, qed]
+  batch_size: 128
+  prep_workers: 12             # labelling runs alone (generation is finished): all cores for ligand preparation (the default 4 cost 11-87 s per round)
+  consensus:
+    combine: min
+    components:
+      - {column: genscore_mean, worst: 10.0, best: 80.0}
+      - {column: unidock_cnn_affinity, worst: 5.0, best: 9.0}
+
+audit:
+  oracle: null
+
+campaign:
+  rounds: 20                 # about 7.5 minutes each (first run 8 rounds; resumable: raise it to continue)
+  molecules_per_round: 160   # independent searches per round: 160 x 100 = 16 000 playouts (the sample runs: 20 000, about the same time)
+  generation_workers: 8
+  label_per_round: {top: 450, uncertain: 100, random: 150}
+  bootstrap_molecules: 500

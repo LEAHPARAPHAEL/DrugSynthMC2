@@ -1,0 +1,95 @@
+# campaign_sample_net4.yml = campaign_sample_net3.yml (network policy, sliding window 3, warm start) for a NIGHT RUN (40 rounds), with:
+#  - the surrogate on a SLIDING WINDOW (surrogate.window_rounds 5: the newest 5 rounds, about 3 500 molecules) and a WARM START from the
+#    previous version (the checkpoint of the last round; patience 3 while continuing, 20 for a cold start);
+#  - an ensemble whose members are DIFFERENT: each member trains on its own 70 % of the molecules (surrogate.member_fraction, hash of
+#    member and SMILES, so a bag stays the same from round to round); parallel training of the members exists (surrogate.member_jobs) but is
+#    OFF here: measured 2026-12-15 on the 4060 (3 members, 2 600 molecules), 40 epochs: 49 s in parallel against 66 s one after the other,
+#    8 epochs: 22 s against 14 s (process start-up and the CUDA context cost about 8 s), and a warm-started fit stops after a few epochs;
+#  - a slightly larger labelling budget so the window holds enough molecules for different bags: top 450 (was 400), uncertain 100,
+#    random 150 (was 100) = 700 labels per round (was 600), about +20 s of labelling per round.
+# Models / buffers / state are named after this file, so nothing of the earlier runs is touched.
+#   timeout 43200 python -m main.run_campaign --config configs/campaign_sample_net4.yml
+# Outputs: data/buffers|models|policies/her2/campaign_sample_net4, campaign/her2/campaign_sample_net4.
+protein: her2
+seed: 1
+
+generator: graph
+graph:
+  max_mol_weight: 600.0
+
+algorithm: sample
+heuristic_weight: 1.0
+timeout: 300                 # a pool task (a chunk of playouts) that takes longer than this + 300 s counts as lost
+
+sample:
+  scorer: product
+  playouts: 20000            # about 70 ms each: 20 000 on 8 workers = a few minutes
+  chunk: 250
+  shortlist: 2000
+  pool_random: 300
+  epsilon: 0.05
+
+product:
+  components:
+    - {scorer: surrogate, worst: 0.0, best: 0.8}       # binding_consensus (already 0..1)
+    - {scorer: sa_score, worst: 6.0, best: 3.5}        # gate: 1 up to SA 3.5
+    - {scorer: qed, worst: 0.2, best: 0.6}             # gate: 1 from QED 0.6
+  floor: 0.05
+
+surrogate:
+  kind: attentivefp
+  target: binding_consensus
+  baseline: none
+  ensemble_size: 3
+  predict_device: cuda
+  uncertainty_penalty: 0.5
+  holdout_fraction: 0.1
+  window_rounds: 5           # fit on the molecules labelled in the newest 5 rounds (constant cost per round)
+  warm_start: true           # every member continues from its weights of the previous version (kept if the retraining does not beat them)
+  member_fraction: 0.7       # each member trains on its own 70 % of the window's molecules: different bags, about 49 % shared between two members
+  member_jobs: 1             # 3 = the members train at the same time, one process each; only pays for fits of 20+ epochs (see the header)
+  attentivefp:
+    patience: 20             # cold start (round 0)
+    warm_patience: 3         # while continuing from the previous version
+
+policy:
+  use: true
+  target: product
+  model: network             # the AttentiveFP policy network of the `net` section (campaign_sample_adv.yml: the tables)
+  nodes: 0                   # every decision of a molecule is used by the fit (net: 8)
+  window_rounds: 3           # fit on the molecules of the newest 3 rounds only: a constant cost per round (net2: the whole buffer)
+  fit: advantage
+  tau: 1.0
+  kl_budget: 0.6
+  min_molecules: 300
+
+net:                         # the policy network: the surrogate's AttentiveFP (256 / 4 / 3) with a policy head over the legal moves
+  hidden_channels: 256
+  num_layers: 4
+  num_timesteps: 3
+  epochs: 10                 # net2: 30; the fit continues from the previous checkpoint
+  patience: 3
+  batch_size: 128
+  warm_start: true           # continues from the newest stored version (net2: from scratch every round)
+  device: auto
+  predict_device: cuda       # in the 8 sampling workers: one call per move step for 250 playouts
+  logit_clip: 3.0
+
+oracle:
+  use: [unidock_genscore_cnn, sa_score, qed]
+  batch_size: 128
+  prep_workers: 12             # labelling runs alone (generation is finished): all cores for ligand preparation (the default 4 cost 11-87 s per round)
+  consensus:
+    combine: min
+    components:
+      - {column: genscore_mean, worst: 10.0, best: 80.0}
+      - {column: unidock_cnn_affinity, worst: 5.0, best: 9.0}
+
+audit:
+  oracle: null
+
+campaign:
+  rounds: 40                 # about 10-12 minutes each (resumable: raise it to continue)
+  generation_workers: 8
+  label_per_round: {top: 450, uncertain: 100, random: 150}
+  bootstrap_molecules: 500

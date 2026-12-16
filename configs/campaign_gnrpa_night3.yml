@@ -1,0 +1,65 @@
+# Third overnight run (2026-12-13): night 2 with a drug-likeness factor and a policy that learns the whole reward.
+#  - Reward = surrogate x SA x QED. The surrogate (AttentiveFP ensemble, as in night 2) learns the RAW genscore_mean: no size baseline
+#    (night 2's baseline did not stop the growth in size; QED, which correlates -0.71 with heavy atoms, now pushes against it).
+#    Bounds on the raw GenScore scale: the prior's playouts reach 10-35, guided molecules 35-50, the best ones 60-78 (no saturation).
+#    SA and QED use their natural ranges (SA 10 -> 0, 1 -> 1; QED 0 -> 0, 1 -> 1): no chemistry preference beyond the scores.
+#  - The persistent policy learns the same reward from the labelled molecules (`policy.target: product`: the true GenScore label x the
+#    stored SA and QED columns, advantage at equal size), not the raw GenScore alone; so it no longer pulls back to large flat molecules.
+#  - KL budget 0.6 (night 2: 0.15): the policy may leave the drug-derived prior far more (the earlier test: +2.5 GenScore at 0.23).
+#    The fit's own limits (l2, max_weight) still apply; the KL actually reached is in the report (`policy KL`).
+# Everything else is night 2's (seed, search, campaign sizes).
+#   timeout 15300 python -m main.run_campaign --config configs/campaign_gnrpa_night3.yml
+# Outputs: data/buffers|models|policies/her2/campaign_gnrpa_night3, campaign/her2/campaign_gnrpa_night3.
+protein: her2
+seed: 1
+
+generator: graph
+graph:
+  max_mol_weight: 600.0
+
+algorithm: gnrpa
+level: 1
+heuristic_weight: 1.0
+harvest: 10
+timeout: 300
+
+gnrpa:
+  scorer: product
+  iterations: 100
+  batch: 8
+
+product:
+  components:
+    - {scorer: surrogate, worst: 10.0, best: 80.0}     # genscore_mean (raw)
+    - {scorer: sa_score}
+    - {scorer: qed}
+  floor: 0.05
+
+surrogate:
+  kind: attentivefp
+  target: genscore_mean
+  baseline: none
+  ensemble_size: 3
+  predict_device: cuda
+  uncertainty_penalty: 0.5
+  holdout_fraction: 0.1
+
+policy:
+  use: true
+  target: product
+  kl_budget: 0.6
+  min_molecules: 300
+
+oracle:
+  use: [unidock_genscore, sa_score, qed]
+  batch_size: 128
+
+audit:
+  oracle: null
+
+campaign:
+  rounds: 50
+  molecules_per_round: 60
+  generation_workers: 6
+  label_per_round: {top: 60, uncertain: 20, random: 20}
+  bootstrap_molecules: 400

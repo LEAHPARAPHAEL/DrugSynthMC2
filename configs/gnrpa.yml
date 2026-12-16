@@ -1,0 +1,23 @@
+# GNRPA (generalized nested rollout policy adaptation) on the graph generator, cheap objective: SA score x Lipinskiness^0.5.
+#   python -m main.run_search --config configs/gnrpa.yml
+# A search plays iterations ** level = 20 ** 2 = 400 playouts; the policy is a three-table correction of the generator's prior.
+protein: her2
+algorithm: gnrpa
+generator: graph
+level: 2
+heuristic_weight: 1.0
+harvest: 20                  # the 20 best distinct molecules of the search, besides the one it returns
+count: 5
+
+gnrpa:
+  scorer: product
+  iterations: 20
+  alpha: 1.0
+  clip: 3.0
+  epsilon: 0.05
+
+product:
+  components:
+    - {scorer: sa_score}
+    - {scorer: lipinski, weight: 0.5}
+  floor: 0.05

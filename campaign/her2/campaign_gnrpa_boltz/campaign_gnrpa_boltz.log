@@ -1,0 +1,49 @@
+2026-12-11 21:48:14,109 INFO [PID 241550] Run name:   campaign_gnrpa_boltz
+Protein:    her2
+Algorithm:  gnrpa
+Level:      1
+Molecules:  1000
+Run:        1
+Generator:  graph (reference data/drugs/standardized.csv, min count 3, weight 150-600 Da, prior on)
+Heuristic weight: 1.0   Timeout: 300   Vina search depth: 16
+Scorer:     product   Iterations/level: 100   Playout budget: 20000   Batch: 8   Harvest: 10
+Policy:     alpha 1, table rates 0.2/0.3/0.5/0 (global/coarse/full), clip 3.0, decay 0, epsilon 0.05, adapt always
+Persistent policy: on (fit target genscore_mean, KL budget 0.15)
+Product scorer: surrogate[10->0, 50->1] x sa_score x lipinski^0.5   floor 0.05
+Surrogate: rf on genscore_mean (higher = better), Morgan r2 2048 bits, 300 trees, penalty 0.5 x std, model data/models/her2/campaign_gnrpa_boltz version newest
+Audit tier: boltz2 boltz2_prob on the top 4 + 2 random molecules of each round (from round 0), training weight x5, [0.0, 1.0] -> [10.0, 50.0]
+Persistent score cache: off   Workers: 12 (CPU count)
+2026-12-11 21:48:14,185 INFO [PID 241550] Campaign in campaign/her2/campaign_gnrpa_boltz: rounds 0..3, target genscore_mean, oracles ['unidock_genscore', 'sa_score']
+2026-12-11 21:50:33,257 INFO [PID 241550] unidock_genscore: labelled 127 of 128 molecules (127 docked)
+2026-12-11 21:52:23,818 INFO [PID 241550] unidock_genscore: labelled 126 of 128 molecules (126 docked)
+2026-12-11 21:53:28,618 INFO [PID 241550] unidock_genscore: labelled 128 of 128 molecules (128 docked)
+2026-12-11 21:53:41,280 INFO [PID 241550] unidock_genscore: labelled 16 of 16 molecules (16 docked)
+2026-12-11 21:53:41,383 INFO [PID 241550] unidock_genscore: 397 labelled, 3 failed, 0 already in the buffer
+2026-12-11 21:53:41,878 INFO [PID 241550] sa_score: 400 labelled, 0 failed, 0 already in the buffer
+2026-12-11 22:14:24,105 INFO [PID 241550] boltz2: labelled 6 of 6 molecules
+2026-12-11 22:14:24,263 INFO [PID 241550] boltz2: 6 labelled, 0 failed, 0 already in the buffer
+2026-12-11 22:14:26,520 INFO [PID 241550] NumExpr defaulting to 12 threads.
+2026-12-11 22:14:29,167 INFO [PID 241550] Surrogate v1: 364 molecules, fit 4.5 s, holdout {'spearman': 0.7901069518716578, 'rmse': 4.262409993963897, 'top10_overlap': 0.0}
+2026-12-11 22:14:51,708 INFO [PID 241550] Round 0 done: {'round': 0, 'kind': 'bootstrap', 'model_used': None, 'policy_used': None, 'candidates': 400, 'seconds_generate': 15.5, 'selected': 400, 'labelled': 397, 'seconds_label': 312.2, 'label_failures': 3, 'oracle_top': None, 'oracle_random': None, 'oracle_best': 57.93882837891264, 'audit_chosen': 6, 'audit_failed': 0, 'audit_total': 6, 'audit_top': 0.17276670970022678, 'audit_random': 0.1943942904472351, 'seconds_audit': 1242.4, 'audit_rho': 0.14285714285714288, 'version_trained': 1, 'holdout_rho': 0.7901069518716578, 'n_train': 364, 'n_audited_train': 6, 'seconds_train': 4.7, 'policy_version': 1, 'policy_gain': 53.20762112710731, 'policy_kl': 0.1499848018488037, 'policy_molecules': 397, 'policy_entries': 8610, 'seconds_policy': 22.5, 'buffer_size': 400}
+2026-12-11 22:17:48,482 INFO [PID 241550] unidock_genscore: labelled 100 of 100 molecules (100 docked)
+2026-12-11 22:17:48,558 INFO [PID 241550] unidock_genscore: 100 labelled, 0 failed, 0 already in the buffer
+2026-12-11 22:17:48,720 INFO [PID 241550] sa_score: 100 labelled, 0 failed, 0 already in the buffer
+2026-12-11 22:37:21,584 INFO [PID 241550] boltz2: labelled 6 of 6 molecules
+2026-12-11 22:37:21,755 INFO [PID 241550] boltz2: 6 labelled, 0 failed, 0 already in the buffer
+2026-12-11 22:37:23,161 INFO [PID 241550] Surrogate v2: 456 molecules, fit 0.9 s, holdout {'spearman': 0.7670731707317076, 'rmse': 4.64735440872987, 'top10_overlap': 0.5}
+2026-12-11 22:37:35,667 INFO [PID 241550] Round 1 done: {'round': 1, 'kind': 'search', 'model_used': 1, 'policy_used': 1, 'searches': 60, 'searches_failed': 0, 'pool_restarts': 0, 'search_seconds_mean': 7.186221512158712, 'search_seconds_max': 12.74449372291565, 'searches_cut': 0, 'results': 60, 'candidates': 598, 'seconds_generate': 76.0, 'width': None, 'search_timeout': 300, 'selected': 100, 'labelled': 100, 'seconds_label': 101.1, 'label_failures': 0, 'oracle_top': 34.58011027296014, 'oracle_random': 33.266294081762524, 'oracle_best': 53.47605750152751, 'gain_all': 3.634255136216368, 'gain_top': 4.057188171634512, 'gain_result': None, 'rho_all': 0.10469846984698468, 'top10_all': 0.0, 'rho_random': 0.5157894736842105, 'top10_random': 0.0, 'audit_chosen': 6, 'audit_failed': 0, 'audit_total': 12, 'audit_top': 0.24283771961927414, 'audit_random': 0.18168603628873825, 'seconds_audit': 1172.9, 'audit_rho': 0.22377622377622378, 'version_trained': 2, 'holdout_rho': 0.7670731707317076, 'n_train': 456, 'n_audited_train': 12, 'seconds_train': 1.3, 'policy_version': 2, 'policy_gain': 27.273757607797837, 'policy_kl': 0.14999445095486338, 'policy_molecules': 497, 'policy_entries': 8870, 'seconds_policy': 12.5, 'buffer_size': 500}
+2026-12-11 22:41:30,733 INFO [PID 241550] unidock_genscore: labelled 100 of 100 molecules (100 docked)
+2026-12-11 22:41:30,811 INFO [PID 241550] unidock_genscore: 100 labelled, 0 failed, 0 already in the buffer
+2026-12-11 22:41:31,005 INFO [PID 241550] sa_score: 100 labelled, 0 failed, 0 already in the buffer
+2026-12-11 23:16:06,908 INFO [PID 241550] boltz2: labelled 6 of 6 molecules
+2026-12-11 23:16:07,087 INFO [PID 241550] boltz2: 6 labelled, 0 failed, 0 already in the buffer
+2026-12-11 23:16:08,607 INFO [PID 241550] Surrogate v3: 543 molecules, fit 1.0 s, holdout {'spearman': 0.8232132647226986, 'rmse': 5.0893014430820385, 'top10_overlap': 0.6}
+2026-12-11 23:16:23,238 INFO [PID 241550] Round 2 done: {'round': 2, 'kind': 'search', 'model_used': 2, 'policy_used': 2, 'searches': 60, 'searches_failed': 0, 'pool_restarts': 0, 'search_seconds_mean': 8.698566484451295, 'search_seconds_max': 13.943610191345215, 'searches_cut': 0, 'results': 60, 'candidates': 597, 'seconds_generate': 94.3, 'width': None, 'search_timeout': 300, 'selected': 100, 'labelled': 100, 'seconds_label': 141.0, 'label_failures': 0, 'oracle_top': 40.84092469024162, 'oracle_random': 36.3484187318425, 'oracle_best': 64.34174769904797, 'gain_all': 9.307135448017675, 'gain_top': 10.704772485538678, 'gain_result': None, 'rho_all': 0.30663066306630654, 'top10_all': 0.0, 'rho_random': 0.39999999999999997, 'top10_random': 0.0, 'audit_chosen': 6, 'audit_failed': 0, 'audit_total': 18, 'audit_top': 0.15855468437075615, 'audit_random': 0.08762086182832718, 'seconds_audit': 2076.0, 'audit_rho': 0.1475748194014448, 'version_trained': 3, 'holdout_rho': 0.8232132647226986, 'n_train': 543, 'n_audited_train': 17, 'seconds_train': 1.4, 'policy_version': 3, 'policy_gain': 25.669963711897296, 'policy_kl': 0.14998723112338166, 'policy_molecules': 597, 'policy_entries': 9081, 'seconds_policy': 14.6, 'buffer_size': 600}
+2026-12-11 23:20:22,106 INFO [PID 241550] unidock_genscore: labelled 100 of 100 molecules (100 docked)
+2026-12-11 23:20:22,171 INFO [PID 241550] unidock_genscore: 100 labelled, 0 failed, 0 already in the buffer
+2026-12-11 23:20:22,342 INFO [PID 241550] sa_score: 100 labelled, 0 failed, 0 already in the buffer
+2026-12-11 23:58:31,523 INFO [PID 241550] boltz2: labelled 6 of 6 molecules
+2026-12-11 23:58:31,720 INFO [PID 241550] boltz2: 6 labelled, 0 failed, 0 already in the buffer
+2026-12-11 23:58:33,296 INFO [PID 241550] Surrogate v4: 633 molecules, fit 1.0 s, holdout {'spearman': 0.8307692307692307, 'rmse': 5.47450891154722, 'top10_overlap': 0.5}
+2026-12-11 23:58:50,300 INFO [PID 241550] Round 3 done: {'round': 3, 'kind': 'search', 'model_used': 3, 'policy_used': 3, 'searches': 60, 'searches_failed': 0, 'pool_restarts': 0, 'search_seconds_mean': 8.737838792800904, 'search_seconds_max': 12.537501096725464, 'searches_cut': 0, 'results': 60, 'candidates': 595, 'seconds_generate': 93.3, 'width': None, 'search_timeout': 300, 'selected': 100, 'labelled': 100, 'seconds_label': 145.8, 'label_failures': 0, 'oracle_top': 39.50148202947248, 'oracle_random': 34.05385828369806, 'oracle_best': 51.88800816835898, 'gain_all': 6.085546619282536, 'gain_top': 8.548800918804357, 'gain_result': None, 'rho_all': 0.43031161303872856, 'top10_all': 0.0, 'rho_random': 0.41503759398496237, 'top10_random': 1.0, 'audit_chosen': 6, 'audit_failed': 0, 'audit_total': 24, 'audit_top': 0.15031078085303307, 'audit_random': 0.07805954851210117, 'seconds_audit': 2289.3, 'audit_rho': 0.2069565217391304, 'version_trained': 4, 'holdout_rho': 0.8307692307692307, 'n_train': 633, 'n_audited_train': 23, 'seconds_train': 1.5, 'policy_version': 4, 'policy_gain': 19.27787251901591, 'policy_kl': 0.1499855062278069, 'policy_molecules': 697, 'policy_entries': 9146, 'seconds_policy': 17.0, 'buffer_size': 700}
+2026-12-11 23:58:57,767 INFO [PID 241550] Campaign finished: 4 rounds reported in campaign/her2/campaign_gnrpa_boltz/report.md

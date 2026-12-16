@@ -7,7 +7,7 @@ from typing import Callable, Dict, Optional
 from scoring.base import Scorer
 
 # The scorers a config file can name.
-SCORER_NAMES = ("lipinski", "vina", "aizynthfinder", "askcos", "surrogate", "sa_score", "product")
+SCORER_NAMES = ("lipinski", "vina", "aizynthfinder", "askcos", "surrogate", "sa_score", "qed", "net_label", "product")
 
 
 @dataclass(frozen=True)
@@ -62,6 +62,18 @@ def _make_sa_score(ctx: ScorerContext) -> Scorer:
     return SAScorer()
 
 
+def _make_qed(ctx: ScorerContext) -> Scorer:
+    from scoring.qed import QedScorer
+
+    return QedScorer()
+
+
+def _make_net_label(ctx: ScorerContext) -> Scorer:
+    from scoring.netlabel import NetLabelScorer
+
+    return NetLabelScorer()
+
+
 def _make_product(ctx: ScorerContext) -> Scorer:
     """The product of the `product.components` of the active configuration (each built with the same context)."""
     from scoring.product import ProductScorer
@@ -89,6 +101,8 @@ _FACTORIES: Dict[str, Callable[[ScorerContext], Scorer]] = {
     "askcos": _make_askcos,
     "surrogate": _make_surrogate,
     "sa_score": _make_sa_score,
+    "qed": _make_qed,
+    "net_label": _make_net_label,
     "product": _make_product,
 }
 

@@ -1,4 +1,5 @@
-"""GNINA (Vina-type docking + a CNN rescoring): the docking engine of the kinds `gnina` / `gnina_genscore`.
+"""GNINA (Vina-type docking + a CNN rescoring): the docking engine of the kinds `gnina` / `gnina_genscore`, and (`GninaRescorer`)
+the CNN rescoring of Uni-Dock poses of the kinds `unidock_cnn` / `unidock_genscore_cnn`.
 
 One call docks a multi-molecule SDF and writes every pose of every ligand into one output SDF; a pose record carries the
 ligand's name and the properties `minimizedAffinity` (Vina-type, kcal/mol), `CNNscore`, `CNNaffinity` and
@@ -22,6 +23,70 @@ PROPERTIES = {"CNNaffinity": "gnina_cnn_affinity", "CNNscore": "gnina_cnn_score"
               "CNNaffinity_variance": "gnina_cnn_variance", "minimizedAffinity": "gnina_affinity"}
 
 
+def gnina_receptor(receptor):
+    """The receptor GNINA reads: the `.pdb` twin of the PDBQT when there is one (it reads that better)."""
+    pdb = os.path.splitext(receptor)[0] + ".pdb"
+    return pdb if os.path.exists(pdb) else receptor
+
+
+class GninaRescorer:
+    """CNN rescoring of poses another engine made (kinds `unidock_cnn`, `unidock_genscore_cnn`): one `gnina --score_only`
+    (or `--minimize`, `oracle.gnina.rescore`) call on the first pose of every ligand, no docking search, so about 0.05 s per
+    molecule. Columns `<prefix>cnn_affinity`, `<prefix>cnn_score`, `<prefix>cnn_variance` (the GNINA ones, `PROPERTIES`)."""
+    columns_suffix = ("cnn_affinity", "cnn_score", "cnn_variance")
+
+    def __init__(self, settings, timeout, receptor, prefix):
+        self.settings, self.timeout, self.prefix = settings, timeout, prefix
+        self.receptor = gnina_receptor(receptor)
+        self.binary = os.path.expanduser(settings.binary)
+        self.columns = tuple(prefix + c for c in self.columns_suffix)
+
+    def check(self):
+        for what, path in (("GNINA binary (oracle.gnina.binary)", self.binary), ("receptor", self.receptor)):
+            if not os.path.exists(path):
+                raise OracleError(f"{what} not found: {path}")
+
+    def command(self, ligands, out):
+        sg = self.settings
+        cmd = [self.binary, "--receptor", self.receptor, "--ligand", ligands, "-o", out, "--" + sg.rescore,
+               "--cnn_scoring", "rescore"]
+        if sg.cnn:
+            cmd += ["--cnn", sg.cnn]
+        if sg.cpu:
+            cmd += ["--cpu", str(sg.cpu)]
+        return cmd
+
+    def score(self, directory, poses, rows):
+        """Rescore the first pose of every ligand of `poses` ({index: [molecules]}) and add the columns to `rows`."""
+        ligands, out = os.path.join(directory, "cnn_in.sdf"), os.path.join(directory, "cnn_out.sdf")
+        writer = Chem.SDWriter(ligands)
+        for i, mols in poses.items():
+            mol = Chem.Mol(mols[0])
+            mol.SetProp("_Name", f"l{i}")
+            writer.write(mol)
+        writer.close()
+        try:
+            done = subprocess.run(self.command(ligands, out), capture_output=True, text=True, timeout=self.timeout)
+        except subprocess.TimeoutExpired:
+            raise OracleError(f"GNINA rescoring timed out after {self.timeout:.0f} s on {len(poses)} poses")
+        with open(os.path.join(directory, "gnina_rescore.log"), "a") as log:
+            log.write(done.stdout + done.stderr)
+        if done.returncode != 0:
+            raise OracleError(f"GNINA rescoring failed ({done.returncode}): {(done.stderr or done.stdout)[-300:]}")
+        RDLogger.DisableLog("rdApp.*")
+        try:
+            for mol in Chem.SDMolSupplier(out, removeHs=False, sanitize=False):
+                if mol is None:
+                    continue
+                index = int(mol.GetProp("_Name")[1:])
+                for prop, column in PROPERTIES.items():
+                    suffix = column[len("gnina_"):]
+                    if suffix in self.columns_suffix and mol.HasProp(prop):
+                        rows[index][self.prefix + suffix] = float(mol.GetProp(prop))
+        finally:
+            RDLogger.EnableLog("rdApp.*")
+
+
 class Gnina:
     name = "GNINA"
     columns = tuple(PROPERTIES.values())
@@ -30,8 +95,7 @@ class Gnina:
     def __init__(self, settings, timeout, receptor, box_file):
         """`settings`: OracleConfig.gnina; `receptor`: the protein's receptor file (its `.pdb` twin is preferred, GNINA reads it better)."""
         self.settings, self.timeout = settings, timeout
-        pdb = os.path.splitext(receptor)[0] + ".pdb"
-        self.receptor = pdb if os.path.exists(pdb) else receptor
+        self.receptor = gnina_receptor(receptor)
         self.box = read_box(box_file)
         self.binary = os.path.expanduser(settings.binary)
 

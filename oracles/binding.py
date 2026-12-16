@@ -1,10 +1,11 @@
 """Binding oracles: a docking ENGINE (Uni-Dock or GNINA) on a batch of ligands, optionally with GenScore on its poses.
 
-The four kinds `unidock`, `unidock_genscore`, `gnina`, `gnina_genscore` are this one class with another engine and
-`genscore` on or off. Per batch of `oracle.batch_size` molecules: RDKit ligand preparation, the engine's docking calls,
+The kinds `unidock`, `unidock_genscore`, `gnina`, `gnina_genscore` (and, for Uni-Dock poses, `unidock_cnn`,
+`unidock_genscore_cnn`) are this one class with another engine and `genscore` / `cnn` on or off. Per batch of `oracle.batch_size` molecules: RDKit ligand preparation, the engine's docking calls,
 GenScore on the first `genscore.score_poses` poses (a worker in its own Python environment), one label row per molecule.
 Benchmarked on HER2 (AUROC of known binders against matched decoys, +-0.05 run to run): Uni-Dock + GenScore about 0.78
-(0.2-0.5 s docking per molecule), GNINA CNN affinity about 0.82-0.86 (about 9 s per molecule on this machine).
+(0.2-0.5 s docking per molecule), GNINA CNN affinity about 0.82-0.86 (about 9 s per molecule on this machine), the CNN
+rescoring of Uni-Dock poses 0.80-0.81 at about 0.05-0.09 s per molecule (2026-12-13).
 """
 
 import logging
@@ -17,7 +18,7 @@ from rdkit import Chem
 
 from oracles.base import Oracle, OracleError
 from oracles.genscore import GenscoreClient
-from oracles.gnina import Gnina
+from oracles.gnina import Gnina, GninaRescorer, gnina_receptor
 from oracles.ligand_prep import prepare_ligands
 from oracles.unidock import UniDock
 from preprocessing.prepare_receptors import POCKET_CUTOFF
@@ -39,18 +40,21 @@ def genscore_columns(prefix, settings):
 
 
 class BindingOracle(Oracle):
-    def __init__(self, protein, config, engine, genscore=False, client=None):
-        """`engine`: "unidock" | "gnina"; `genscore`: also score the poses; `client` replaces the GenScore worker client (tests)."""
+    def __init__(self, protein, config, engine, genscore=False, client=None, cnn=False):
+        """`engine`: "unidock" | "gnina"; `genscore`: also score the poses; `cnn`: also rescore the first pose with GNINA's CNN
+        (only for Uni-Dock poses: GNINA's own docking already writes its CNN columns); `client` replaces the GenScore worker client (tests)."""
         super().__init__()
+        if cnn and engine != "unidock":
+            raise OracleError("CNN rescoring is for Uni-Dock poses; the gnina engine writes the CNN columns itself")
         self.settings = config.oracle
-        self.name = f"{engine}_genscore" if genscore else engine
+        self.name = engine + ("_genscore" if genscore else "") + ("_cnn" if cnn else "")
         receptor = receptor_path(protein, config)
         box = os.path.join(config.paths.proteins_dir, protein, f"{protein}_box.txt")
         if not os.path.exists(box):
             raise OracleError(f"box file not found: {box}")
         self.engine = ENGINES[engine](getattr(config.oracle, engine), config.oracle.timeout, receptor, box)
         self.engine.check()
-        self.genscore, self.client, self.pocket = config.oracle.genscore, None, None
+        self.genscore, self.client, self.pocket, self.rescorer = config.oracle.genscore, None, None, None
         self.columns = tuple(self.engine.columns)
         if genscore:
             if self.genscore.score_poses > self.engine.max_poses:
@@ -60,6 +64,10 @@ class BindingOracle(Oracle):
                 raise OracleError(f"GenScore pocket file not found: {self.pocket} (python -m preprocessing.prepare_receptors writes it)")
             self.client = client or GenscoreClient.from_settings(self.genscore, config.oracle.timeout)
             self.columns += genscore_columns(self.engine.genscore_prefix, self.genscore)
+        if cnn:
+            self.rescorer = GninaRescorer(config.oracle.gnina, config.oracle.timeout, receptor, f"{engine}_")
+            self.rescorer.check()
+            self.columns += self.rescorer.columns
 
     def label(self, smiles):
         out = []
@@ -81,6 +89,9 @@ class BindingOracle(Oracle):
             if poses and self.client is not None:
                 with self.timed("genscore"):
                     self._score_poses(directory, poses, rows)
+            if poses and self.rescorer is not None:
+                with self.timed("cnn rescoring"):
+                    self.rescorer.score(directory, poses, rows)
             logger.info("%s: labelled %d of %d molecules (%d docked)", self.name, sum(1 for r in rows if r), len(smiles), len(poses))
             return rows
         finally:

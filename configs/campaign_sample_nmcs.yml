@@ -1,0 +1,68 @@
+# campaign_sample_nmcs.yml: NMCS (level 2, width 2 by prior) on the same pipeline as campaign_sample_gnrpa.yml / net4 / tables5 (same surrogate:
+# window 5, warm start, bagged members; same product reward, oracles, consensus label, 700 labels per round, seed 1, no persistent policy):
+# the third base algorithm of the comparison. Budget matched by TIME (measured 2026-12-15, 16 searches on 8 workers: mean 78 s, max 102 s per
+# search): 8 searches per round = one per worker = about 100-115 s of generation like the others, about 12 000 playouts (gnrpa 16 000, sample
+# 20 000: NMCS pays for its nesting). Candidates = each search's result + its 250 best distinct molecules (about 2 000), labelled by top /
+# uncertain / random as in the others. CAVEATS: the candidates of one search are close relatives (the harvest of one trajectory), only 8
+# independent searches per round (a round is as noisy as 8 searches), the `random` slice is a random pick among the harvests, so
+# the random-slice columns are not comparable with the sample runs; one seed.
+#   nohup python -m main.run_campaign --config configs/campaign_sample_nmcs.yml
+# Outputs: data/buffers|models/her2/campaign_sample_nmcs, campaign/her2/campaign_sample_nmcs.
+protein: her2
+seed: 1
+
+generator: graph
+graph:
+  max_mol_weight: 600.0
+
+algorithm: nmcs
+level: 2                     # nested: a level-2 search runs a level-1 search for every candidate move it tries
+width: 2                     # at most 2 candidate moves per node ...
+width_sampling: prior        # ... DISTINCT ones drawn with the playout prior as weights (a node with <= 2 moves tries all of them)
+heuristic_weight: 1.0
+harvest: 250                 # each search offers its 250 best distinct terminal molecules (a search sees about 1 500) as candidates
+timeout: 300                 # per search: a safety net (measured: mean 78 s, max 102 s); a round lasts as long as its slowest search
+level_scorers: {1: product}  # level 1 and (inherited) level 2 are scored by the product reward
+
+product:
+  components:
+    - {scorer: surrogate, worst: 0.0, best: 0.8}       # binding_consensus (already 0..1)
+    - {scorer: sa_score, worst: 6.0, best: 3.5}        # gate: 1 up to SA 3.5
+    - {scorer: qed, worst: 0.2, best: 0.6}             # gate: 1 from QED 0.6
+  floor: 0.05
+
+surrogate:
+  kind: attentivefp
+  target: binding_consensus
+  baseline: none
+  ensemble_size: 3
+  predict_device: cuda
+  uncertainty_penalty: 0.5
+  holdout_fraction: 0.1
+  window_rounds: 5           # fit on the molecules labelled in the newest 5 rounds (constant cost per round)
+  warm_start: true           # every member continues from its weights of the previous version (kept if the retraining does not beat them)
+  member_fraction: 0.7       # each member trains on its own 70 % of the window's molecules: different bags, about 49 % shared between two members
+  member_jobs: 1             # 3 = the members train at the same time, one process each; only pays for fits of 20+ epochs (see the header)
+  attentivefp:
+    patience: 20             # cold start (round 0)
+    warm_patience: 3         # while continuing from the previous version
+
+oracle:
+  use: [unidock_genscore_cnn, sa_score, qed]
+  batch_size: 128
+  prep_workers: 12             # labelling runs alone (generation is finished): all cores for ligand preparation (the default 4 cost 11-87 s per round)
+  consensus:
+    combine: min
+    components:
+      - {column: genscore_mean, worst: 10.0, best: 80.0}
+      - {column: unidock_cnn_affinity, worst: 5.0, best: 9.0}
+
+audit:
+  oracle: null
+
+campaign:
+  rounds: 8                  # about 8 minutes each (resumable: raise it to continue; gnrpa and net4 were run to 20)
+  molecules_per_round: 8     # independent searches per round: ONE per worker, about 1 500 playouts each = about 12 000 playouts (gnrpa 16 000, the sample runs 20 000)
+  generation_workers: 8
+  label_per_round: {top: 450, uncertain: 100, random: 150}
+  bootstrap_molecules: 500

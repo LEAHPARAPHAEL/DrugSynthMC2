@@ -1,0 +1,61 @@
+# Second overnight run (2026-12-12): the loop of campaign_gnrpa_night.yml with another objective and another model.
+#  - The search reward is surrogate x SA only (no Lipinski term: drug-likeness comes from the drug-derived prior of the graph generator,
+#    refined by the persistent policy).
+#  - The surrogate is an AttentiveFP graph-network ensemble (the random forest of the first run did not beat it on Uni-Dock affinity).
+#  - It learns genscore_mean MINUS the size baseline (what the prior's round-0 playouts score at that size, `surrogate.baseline: size`),
+#    so the reward no longer pays for heavy atoms alone. The policy fit keeps the raw column with its own size-adjusted advantage.
+# Reward bounds on the residual scale: the prior's own playouts have residual sd 6 (1 % / 99 %: -15 / +14), the guided molecules of the first
+# campaign +4 on median and up to +24; so -10 -> factor 0, +15 -> factor 1.
+#   python -m main.run_campaign --config configs/campaign_gnrpa_night2.yml
+# Outputs: data/buffers|models|policies/her2/campaign_gnrpa_night2, campaign/her2/campaign_gnrpa_night2.
+protein: her2
+seed: 1
+
+generator: graph
+graph:
+  max_mol_weight: 600.0
+
+algorithm: gnrpa
+level: 1
+heuristic_weight: 1.0
+harvest: 10                       # each search offers its 10 best distinct molecules as candidates
+timeout: 300                      # seconds per search: a safety net
+
+gnrpa:
+  scorer: product
+  iterations: 100                 # a level-1 search plays 100 playouts
+  batch: 8                        # playouts drawn together and scored in one surrogate call (slightly stale policy inside a batch)
+
+product:
+  components:
+    - {scorer: surrogate, worst: -10.0, best: 15.0}    # genscore_mean minus the size baseline
+    - {scorer: sa_score}
+  floor: 0.05
+
+surrogate:
+  kind: attentivefp
+  target: genscore_mean
+  baseline: size                  # learn the score above what the prior's playouts reach at that size
+  ensemble_size: 3
+  predict_device: cuda            # the search workers predict on the GPU (about 2 ms per molecule against 8 ms on one CPU thread)
+  uncertainty_penalty: 0.5
+  holdout_fraction: 0.1
+
+policy:
+  use: true
+  kl_budget: 0.15
+  min_molecules: 300
+
+oracle:
+  use: [unidock_genscore, sa_score]
+  batch_size: 128
+
+audit:
+  oracle: null                    # no second tier
+
+campaign:
+  rounds: 50
+  molecules_per_round: 60         # independent searches
+  generation_workers: 6
+  label_per_round: {top: 60, uncertain: 20, random: 20}
+  bootstrap_molecules: 400

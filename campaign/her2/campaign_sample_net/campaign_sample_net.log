@@ -1,0 +1,89 @@
+2026-12-14 21:51:33,721 INFO [PID 1994058] Run name:   campaign_sample_net
+Protein:    her2
+Algorithm:  sample
+Level:      4
+Molecules:  1000
+Run:        1
+Generator:  graph (reference data/drugs/standardized.csv, min count 3, weight 150-600 Da, prior on)
+Heuristic weight: 1.0   Timeout: 300   Vina search depth: 16
+Scorer:     product   Sampling: 20000 playouts per round (chunks of 250), shortlist 2000 + 300 random, epsilon 0.05
+Persistent policy: on (network, fit target product, KL budget 0.6)
+Product scorer: surrogate[0->0, 0.8->1] x sa_score[6->0, 3.5->1] x qed[0.2->0, 0.6->1]   floor 0.05
+Surrogate: attentivefp on binding_consensus (higher = better), ensemble of 3, trained on auto, predicts on cuda, penalty 0.5 x std, model data/models/her2/campaign_sample_net version newest
+Persistent score cache: off   Workers: 12 (CPU count)
+2026-12-14 21:51:33,761 INFO [PID 1994058] Campaign in campaign/her2/campaign_sample_net: rounds 0..4, target binding_consensus, oracles ['unidock_genscore_cnn', 'sa_score', 'qed']
+2026-12-14 21:53:37,782 INFO [PID 1994058] unidock_genscore_cnn: labelled 127 of 128 molecules (127 docked)
+2026-12-14 21:55:26,908 INFO [PID 1994058] unidock_genscore_cnn: labelled 126 of 128 molecules (126 docked)
+2026-12-14 21:56:29,618 INFO [PID 1994058] unidock_genscore_cnn: labelled 128 of 128 molecules (128 docked)
+2026-12-14 21:57:30,449 INFO [PID 1994058] unidock_genscore_cnn: labelled 115 of 116 molecules (115 docked)
+2026-12-14 21:57:30,591 INFO [PID 1994058] unidock_genscore_cnn: 496 labelled, 4 failed, 0 already in the buffer
+2026-12-14 21:57:31,140 INFO [PID 1994058] sa_score: 500 labelled, 0 failed, 0 already in the buffer
+2026-12-14 21:57:31,686 INFO [PID 1994058] qed: 500 labelled, 0 failed, 0 already in the buffer
+2026-12-14 21:57:31,858 INFO [PID 1994058] binding_consensus: 496 derived
+2026-12-14 21:57:39,988 INFO [PID 1994058] attentivefp member 1/3: 408 molecules, 43 epochs, validation loss 0.2895, 7 s on cuda
+2026-12-14 21:57:45,757 INFO [PID 1994058] attentivefp member 2/3: 408 molecules, 42 epochs, validation loss 0.2670, 6 s on cuda
+2026-12-14 21:57:53,659 INFO [PID 1994058] attentivefp member 3/3: 408 molecules, 58 epochs, validation loss 0.3028, 8 s on cuda
+2026-12-14 21:57:54,659 INFO [PID 1994058] Surrogate v1: 452 molecules, fit 21.7 s, holdout {'spearman': 0.778416414513597, 'rmse': 0.08383149674866072, 'top10_overlap': 0.25}
+2026-12-14 21:58:08,089 INFO [PID 1994058] policy network: 496 molecules, 3964 samples, best epoch 5, held-out 9.820 (prior 3.978), scale 0.60, KL 0.600, 13 s on cuda
+2026-12-14 21:58:08,490 INFO [PID 1994058] Round 0 done: {'round': 0, 'kind': 'bootstrap', 'model_used': None, 'policy_used': None, 'candidates': 500, 'seconds_generate': 5.6, 'selected': 500, 'labelled': 496, 'seconds_label': 352.5, 'label_failures': 4, 'oracle_top': None, 'oracle_random': None, 'oracle_best': 0.6098159707649229, 'div_internal': 0.888374090191676, 'div_nn': 0.29543525205980703, 'div_scaffolds': 0.7, 'div_novelty': None, 'div_top_internal': 0.878268008529496, 'div_top_scaffolds': 1.0, 'div_top_scaffold_share': 0.010101010101010102, 'version_trained': 1, 'holdout_rho': 0.778416414513597, 'n_train': 452, 'n_audited_train': 0, 'seconds_train': 22.7, 'policy_version': 1, 'policy_gain': 5.841790289627879, 'policy_kl': 0.5999949110068851, 'policy_molecules': 496, 'policy_entries': 3302146, 'policy_ess': None, 'seconds_policy': 13.8, 'buffer_size': 500}
+2026-12-14 22:00:42,716 INFO [PID 1994058] unidock_genscore_cnn: labelled 128 of 128 molecules (128 docked)
+2026-12-14 22:01:34,500 INFO [PID 1994058] unidock_genscore_cnn: labelled 128 of 128 molecules (128 docked)
+2026-12-14 22:02:28,327 INFO [PID 1994058] unidock_genscore_cnn: labelled 128 of 128 molecules (128 docked)
+2026-12-14 22:03:23,155 INFO [PID 1994058] unidock_genscore_cnn: labelled 128 of 128 molecules (128 docked)
+2026-12-14 22:04:07,616 INFO [PID 1994058] unidock_genscore_cnn: labelled 88 of 88 molecules (88 docked)
+2026-12-14 22:04:07,831 INFO [PID 1994058] unidock_genscore_cnn: 600 labelled, 0 failed, 0 already in the buffer
+2026-12-14 22:04:08,448 INFO [PID 1994058] sa_score: 600 labelled, 0 failed, 0 already in the buffer
+2026-12-14 22:04:09,247 INFO [PID 1994058] qed: 600 labelled, 0 failed, 0 already in the buffer
+2026-12-14 22:04:09,517 INFO [PID 1994058] binding_consensus: 600 derived
+2026-12-14 22:04:22,688 INFO [PID 1994058] attentivefp member 1/3: 894 molecules, 44 epochs, validation loss 0.3514, 12 s on cuda
+2026-12-14 22:04:34,633 INFO [PID 1994058] attentivefp member 2/3: 894 molecules, 44 epochs, validation loss 0.3127, 12 s on cuda
+2026-12-14 22:04:52,693 INFO [PID 1994058] attentivefp member 3/3: 894 molecules, 67 epochs, validation loss 0.3236, 18 s on cuda
+2026-12-14 22:04:53,712 INFO [PID 1994058] Surrogate v2: 979 molecules, fit 42.6 s, holdout {'spearman': 0.7212615475044782, 'rmse': 0.10397754292952265, 'top10_overlap': 0.18181818181818182}
+2026-12-14 22:05:17,802 INFO [PID 1994058] policy network: 1096 molecules, 8762 samples, best epoch 12, held-out 12.424 (prior 2.701), scale 0.59, KL 0.600, 24 s on cuda
+2026-12-14 22:05:18,211 INFO [PID 1994058] Round 1 done: {'round': 1, 'kind': 'search', 'model_used': 1, 'policy_used': 1, 'searches': 80, 'searches_failed': 0, 'pool_restarts': 0, 'search_seconds_mean': 8.863447788357735, 'search_seconds_max': 15.482164859771729, 'searches_cut': 0, 'playouts': 20000, 'distinct': 18375, 'results': 2000, 'pool_random': 300, 'pool_reward_mean': 0.10113567997516165, 'shortlist_reward_mean': 0.2735831163579382, 'sample_entropy': 1.2603702098012564, 'policy_version': 2, 'candidates': 2300, 'seconds_generate': 95.2, 'selected': 600, 'labelled': 600, 'seconds_label': 265.9, 'label_failures': 0, 'oracle_top': 0.25550756609731357, 'oracle_random': 0.1373985004244316, 'oracle_best': 0.5697604283138246, 'gain_all': 0.013704825625134856, 'gain_top': 0.03281500146130617, 'gain_result': None, 'div_internal': 0.8445891882923774, 'div_nn': 0.37070923051429155, 'div_scaffolds': 0.95, 'div_novelty': 0.7051681109695662, 'div_top_internal': 0.8443422761179928, 'div_top_scaffolds': 0.9916666666666667, 'div_top_scaffold_share': 0.016666666666666666, 'div_distinct': 0.91875, 'rho_all': 0.3569355143957765, 'top10_all': 0.2, 'rho_random': 0.6381848383021278, 'top10_random': 0.5, 'version_trained': 2, 'holdout_rho': 0.7212615475044782, 'n_train': 979, 'n_audited_train': 0, 'seconds_train': 43.6, 'policy_gain': 9.72274891022713, 'policy_kl': 0.5999947039647018, 'policy_molecules': 1096, 'policy_entries': 3302146, 'policy_ess': None, 'seconds_policy': 24.5, 'buffer_size': 1100}
+2026-12-14 22:08:12,705 INFO [PID 1994058] unidock_genscore_cnn: labelled 128 of 128 molecules (128 docked)
+2026-12-14 22:09:02,367 INFO [PID 1994058] unidock_genscore_cnn: labelled 128 of 128 molecules (128 docked)
+2026-12-14 22:09:51,171 INFO [PID 1994058] unidock_genscore_cnn: labelled 128 of 128 molecules (128 docked)
+2026-12-14 22:11:11,611 INFO [PID 1994058] unidock_genscore_cnn: labelled 128 of 128 molecules (128 docked)
+2026-12-14 22:11:47,244 INFO [PID 1994058] unidock_genscore_cnn: labelled 88 of 88 molecules (88 docked)
+2026-12-14 22:11:47,443 INFO [PID 1994058] unidock_genscore_cnn: 600 labelled, 0 failed, 0 already in the buffer
+2026-12-14 22:11:48,050 INFO [PID 1994058] sa_score: 600 labelled, 0 failed, 0 already in the buffer
+2026-12-14 22:11:48,847 INFO [PID 1994058] qed: 600 labelled, 0 failed, 0 already in the buffer
+2026-12-14 22:11:49,105 INFO [PID 1994058] binding_consensus: 600 derived
+2026-12-14 22:12:11,405 INFO [PID 1994058] attentivefp member 1/3: 1376 molecules, 49 epochs, validation loss 0.3352, 21 s on cuda
+2026-12-14 22:12:34,709 INFO [PID 1994058] attentivefp member 2/3: 1376 molecules, 55 epochs, validation loss 0.3502, 23 s on cuda
+2026-12-14 22:13:05,910 INFO [PID 1994058] attentivefp member 3/3: 1376 molecules, 74 epochs, validation loss 0.3372, 31 s on cuda
+2026-12-14 22:13:06,955 INFO [PID 1994058] Surrogate v3: 1520 molecules, fit 76.1 s, holdout {'spearman': 0.7205308015718663, 'rmse': 0.10667630283096112, 'top10_overlap': 0.17647058823529413}
+2026-12-14 22:13:41,762 INFO [PID 1994058] policy network: 1696 molecules, 13561 samples, best epoch 11, held-out 11.803 (prior 1.825), scale 0.60, KL 0.600, 35 s on cuda
+2026-12-14 22:13:42,186 INFO [PID 1994058] Round 2 done: {'round': 2, 'kind': 'search', 'model_used': 2, 'policy_used': 2, 'searches': 80, 'searches_failed': 0, 'pool_restarts': 0, 'search_seconds_mean': 10.795335128903389, 'search_seconds_max': 16.192751169204712, 'searches_cut': 0, 'playouts': 20000, 'distinct': 18081, 'results': 2000, 'pool_random': 300, 'pool_reward_mean': 0.1251624276832831, 'shortlist_reward_mean': 0.32201355767219886, 'sample_entropy': 1.0917428225027692, 'policy_version': 3, 'candidates': 2300, 'seconds_generate': 115.2, 'selected': 600, 'labelled': 600, 'seconds_label': 275.7, 'label_failures': 0, 'oracle_top': 0.29974913952742865, 'oracle_random': 0.15660153486714568, 'oracle_best': 0.6845970369268606, 'gain_all': 0.06365430728344935, 'gain_top': 0.08497768809729501, 'gain_result': None, 'div_internal': 0.8418574706695572, 'div_nn': 0.3621390432564597, 'div_scaffolds': 0.8725, 'div_novelty': 0.6641214802707176, 'div_top_internal': 0.8299886611221241, 'div_top_scaffolds': 0.95, 'div_top_scaffold_share': 0.03333333333333333, 'div_distinct': 0.90405, 'rho_all': 0.41196208531559403, 'top10_all': 0.25, 'rho_random': 0.7563277893060418, 'top10_random': 0.1, 'version_trained': 3, 'holdout_rho': 0.7205308015718663, 'n_train': 1520, 'n_audited_train': 0, 'seconds_train': 77.1, 'policy_gain': 9.977559837585984, 'policy_kl': 0.5999985730513031, 'policy_molecules': 1696, 'policy_entries': 3302146, 'policy_ess': None, 'seconds_policy': 35.2, 'buffer_size': 1700}
+2026-12-14 22:17:00,849 INFO [PID 1994058] unidock_genscore_cnn: labelled 128 of 128 molecules (128 docked)
+2026-12-14 22:17:51,440 INFO [PID 1994058] unidock_genscore_cnn: labelled 128 of 128 molecules (128 docked)
+2026-12-14 22:18:39,587 INFO [PID 1994058] unidock_genscore_cnn: labelled 128 of 128 molecules (128 docked)
+2026-12-14 22:22:08,554 INFO [PID 1994058] unidock_genscore_cnn: labelled 126 of 128 molecules (126 docked)
+2026-12-14 22:22:49,679 INFO [PID 1994058] unidock_genscore_cnn: labelled 88 of 88 molecules (88 docked)
+2026-12-14 22:22:49,895 INFO [PID 1994058] unidock_genscore_cnn: 598 labelled, 2 failed, 0 already in the buffer
+2026-12-14 22:22:50,522 INFO [PID 1994058] sa_score: 600 labelled, 0 failed, 0 already in the buffer
+2026-12-14 22:22:51,347 INFO [PID 1994058] qed: 600 labelled, 0 failed, 0 already in the buffer
+2026-12-14 22:22:51,618 INFO [PID 1994058] binding_consensus: 598 derived
+2026-12-14 22:23:19,269 INFO [PID 1994058] attentivefp member 1/3: 1857 molecules, 44 epochs, validation loss 0.4767, 26 s on cuda
+2026-12-14 22:23:45,248 INFO [PID 1994058] attentivefp member 2/3: 1857 molecules, 45 epochs, validation loss 0.4850, 26 s on cuda
+2026-12-14 22:24:09,390 INFO [PID 1994058] attentivefp member 3/3: 1857 molecules, 42 epochs, validation loss 0.4898, 24 s on cuda
+2026-12-14 22:24:10,489 INFO [PID 1994058] Surrogate v4: 2061 molecules, fit 76.9 s, holdout {'spearman': 0.6393782711397792, 'rmse': 0.10904761958092773, 'top10_overlap': 0.30434782608695654}
+2026-12-14 22:24:55,201 INFO [PID 1994058] policy network: 2294 molecules, 18341 samples, best epoch 10, held-out 11.734 (prior 2.875), scale 0.58, KL 0.600, 45 s on cuda
+2026-12-14 22:24:55,629 INFO [PID 1994058] Round 3 done: {'round': 3, 'kind': 'search', 'model_used': 3, 'policy_used': 3, 'searches': 80, 'searches_failed': 0, 'pool_restarts': 0, 'search_seconds_mean': 13.228265056014061, 'search_seconds_max': 19.911554098129272, 'searches_cut': 0, 'playouts': 20000, 'distinct': 17341, 'results': 2000, 'pool_random': 300, 'pool_reward_mean': 0.08624556971831623, 'shortlist_reward_mean': 0.2653554402863482, 'sample_entropy': 0.9305987446818849, 'policy_version': 4, 'candidates': 2300, 'seconds_generate': 141.3, 'selected': 600, 'labelled': 598, 'seconds_label': 408.1, 'label_failures': 2, 'oracle_top': 0.2884496020892729, 'oracle_random': 0.17742960581284659, 'oracle_best': 0.6209569858171392, 'gain_all': 0.06136860188853289, 'gain_top': 0.08282655626847767, 'gain_result': None, 'div_internal': 0.8308938472942793, 'div_nn': 0.3819616430469097, 'div_scaffolds': 0.8425, 'div_novelty': 0.624424432848879, 'div_top_internal': 0.8281055697100765, 'div_top_scaffolds': 0.9915966386554622, 'div_top_scaffold_share': 0.01680672268907563, 'div_distinct': 0.86705, 'rho_all': 0.41987147172111156, 'top10_all': 0.23728813559322035, 'rho_random': 0.786637002901778, 'top10_random': 0.1111111111111111, 'version_trained': 4, 'holdout_rho': 0.6393782711397792, 'n_train': 2061, 'n_audited_train': 0, 'seconds_train': 78.0, 'policy_gain': 8.85917458679999, 'policy_kl': 0.5999954581878302, 'policy_molecules': 2294, 'policy_entries': 3302146, 'policy_ess': None, 'seconds_policy': 45.1, 'buffer_size': 2300}
+2026-12-14 22:28:07,519 INFO [PID 1994058] unidock_genscore_cnn: labelled 128 of 128 molecules (128 docked)
+2026-12-14 22:28:56,177 INFO [PID 1994058] unidock_genscore_cnn: labelled 128 of 128 molecules (128 docked)
+2026-12-14 22:29:45,683 INFO [PID 1994058] unidock_genscore_cnn: labelled 128 of 128 molecules (128 docked)
+2026-12-14 22:32:12,530 INFO [PID 1994058] unidock_genscore_cnn: labelled 127 of 128 molecules (127 docked)
+2026-12-14 22:32:51,265 INFO [PID 1994058] unidock_genscore_cnn: labelled 88 of 88 molecules (88 docked)
+2026-12-14 22:32:51,476 INFO [PID 1994058] unidock_genscore_cnn: 599 labelled, 1 failed, 0 already in the buffer
+2026-12-14 22:32:52,098 INFO [PID 1994058] sa_score: 600 labelled, 0 failed, 0 already in the buffer
+2026-12-14 22:32:52,912 INFO [PID 1994058] qed: 600 labelled, 0 failed, 0 already in the buffer
+2026-12-14 22:32:53,178 INFO [PID 1994058] binding_consensus: 599 derived
+2026-12-14 22:33:23,887 INFO [PID 1994058] attentivefp member 1/3: 2330 molecules, 39 epochs, validation loss 0.5068, 28 s on cuda
+2026-12-14 22:33:49,059 INFO [PID 1994058] attentivefp member 2/3: 2330 molecules, 35 epochs, validation loss 0.5067, 25 s on cuda
+2026-12-14 22:34:21,972 INFO [PID 1994058] attentivefp member 3/3: 2330 molecules, 46 epochs, validation loss 0.5112, 33 s on cuda
+2026-12-14 22:34:23,135 INFO [PID 1994058] Surrogate v5: 2590 molecules, fit 87.8 s, holdout {'spearman': 0.6231833960301264, 'rmse': 0.10617324895731303, 'top10_overlap': 0.3333333333333333}
+2026-12-14 22:35:17,817 INFO [PID 1994058] policy network: 2893 molecules, 23130 samples, best epoch 11, held-out 11.801 (prior 2.673), scale 0.59, KL 0.600, 55 s on cuda
+2026-12-14 22:35:18,254 INFO [PID 1994058] Round 4 done: {'round': 4, 'kind': 'search', 'model_used': 4, 'policy_used': 4, 'searches': 80, 'searches_failed': 0, 'pool_restarts': 0, 'search_seconds_mean': 12.771822246909142, 'search_seconds_max': 18.78275990486145, 'searches_cut': 0, 'playouts': 20000, 'distinct': 17002, 'results': 2000, 'pool_random': 300, 'pool_reward_mean': 0.0765370014831679, 'shortlist_reward_mean': 0.2749776027614902, 'sample_entropy': 0.9939350693800059, 'policy_version': 5, 'candidates': 2300, 'seconds_generate': 135.6, 'selected': 600, 'labelled': 599, 'seconds_label': 342.0, 'label_failures': 1, 'oracle_top': 0.2835014575154293, 'oracle_random': 0.16375812573899637, 'oracle_best': 0.6063064258301017, 'gain_all': 0.05335911812575594, 'gain_top': 0.08126913202284947, 'gain_result': None, 'div_internal': 0.8411419572806996, 'div_nn': 0.36376072404454624, 'div_scaffolds': 0.8775, 'div_novelty': 0.6183378902733928, 'div_top_internal': 0.823200135838571, 'div_top_scaffolds': 0.9411764705882353, 'div_top_scaffold_share': 0.025210084033613446, 'div_distinct': 0.8501, 'rho_all': 0.38835394563786513, 'top10_all': 0.3050847457627119, 'rho_random': 0.6889244322429361, 'top10_random': 0.5555555555555556, 'version_trained': 5, 'holdout_rho': 0.6231833960301264, 'n_train': 2590, 'n_audited_train': 0, 'seconds_train': 89.0, 'policy_gain': 9.127786326782864, 'policy_kl': 0.5999943270630593, 'policy_molecules': 2893, 'policy_entries': 3302146, 'policy_ess': None, 'seconds_policy': 55.1, 'buffer_size': 2900}
+2026-12-14 22:35:20,558 INFO [PID 1994058] Campaign finished: 5 rounds reported in campaign/her2/campaign_sample_net/report.md

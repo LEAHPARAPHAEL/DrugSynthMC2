@@ -90,12 +90,66 @@ class _Unit:
         self.takes_carbon = [self.sub[q] and model.can_take_carbon(self.keys[q]) for q in range(n)]
 
 
+class _FuseSite:
+    """What the fusions on one aromatic bond (f, g) share: the finishing weights of the two atoms, the aromatic system
+    they belong to and which tails keep it kekulizable. Built once per bond and state instead of once per tail."""
+
+    def __init__(self, state, f, g, cap_total, cap_f, bridgehead):
+        self.f, self.g, self.bridgehead = f, g, bridgehead
+        self.wf, self.wg = state._cost(f), state._cost(g)
+        self.cap_base = cap_total - cap_f - state._takes_carbon(g, state._key(g))
+        self._wf2, self._wg2, self._context = {}, {}, None
+
+    def w_f2(self, state, symbol):
+        w = self._wf2.get(symbol)
+        if w is None:
+            w = self._wf2[symbol] = state._cost(self.f, state._key(self.f, ((BOND_AROMATIC, symbol),)))
+        return w
+
+    def w_g2(self, state, symbol):
+        w = self._wg2.get(symbol)
+        if w is None:
+            w = self._wg2[symbol] = state._cost(self.g, state._key(self.g, ((BOND_AROMATIC, symbol),)))
+        return w
+
+    def kekulizable(self, state, classes) -> bool:
+        """Can the aromatic system through f and g, with a ring of `classes` grown on the bond, still be kekulized?"""
+        if self._context is None:
+            self._context = state._aromatic_context(self.f, self.g)
+        pi, edges, key = self._context
+        pattern = tuple(CLASS_INFO[c][1] for c in classes)
+        if (len(pi) + sum(pattern)) % 2:          # every pi atom needs a double bond: an odd count has no perfect matching
+            return False
+        memo = state._KEKULE
+        result = memo.get((key, pattern))
+        if result is None:
+            atoms = set(pi)
+            edge_list = list(edges)
+            previous = self.f
+            for q, flag in enumerate(pattern):    # the tail's atoms are labelled -1, -2, ...: only the structure matters
+                if flag:
+                    atoms.add(-1 - q)
+                edge_list.append((previous, -1 - q))
+                previous = -1 - q
+            edge_list.append((previous, self.g))
+            result = kekulizable(atoms, edge_list)
+            if len(memo) >= state._KEKULE_MAX:
+                memo.clear()
+            memo[(key, pattern)] = result
+        return result
+
+
 class GraphState:
     MODEL: Model = None
     CFG: GraphGameConfig = None
     CAPS: dict = None
     UNITS: list = []
     PRIOR = None                  # graphgame.prior.Prior or None (uniform priors)
+    _UNIT_ROWS: list = []
+    _ATTACH: dict = {}            # (unit, position, label of the focus) -> finishing weight of the attached ring atom
+    _TAILS: dict = {}             # fused tail (classes) -> its state-independent costs
+    _KEKULE: dict = {}            # (aromatic component, pi pattern of a tail) -> kekulizable?
+    _KEKULE_MAX = 200_000
 
     @classmethod
     def configure(cls, model: Model, cfg: GraphGameConfig = None, prior=None):
@@ -104,6 +158,10 @@ class GraphState:
         cls.CFG = cfg or GraphGameConfig()
         cls.CAPS = cls.CFG.resolved_caps(model)
         cls.UNITS = [u for u in (_Unit(c, model) for c in model.units) if u.usable]
+        cls._UNIT_ROWS = [(index, p, unit.symbols[p], unit.keys[p][2], sum(unit.cost), unit.cost[p], unit.exo_cost,
+                           sum(1 for q in range(len(unit.classes)) if q != p and unit.takes_carbon[q]), len(unit.classes))
+                          for index, unit in enumerate(cls.UNITS) for p in unit.positions]
+        cls._ATTACH, cls._TAILS, cls._KEKULE = {}, {}, {}        # memos that depend on the model only
 
     # ------------------------------------------------------------------ construction
 
@@ -128,6 +186,10 @@ class GraphState:
     def _reset_memos(self):
         self._moves = None
         self._smiles = None
+        self._kc = {}            # atom -> its environment key
+        self._trees = {}         # atom -> shortest-path tree
+        self._rg = {}            # atoms -> number of existing rings they join (ring system size)
+        self._mw = False         # molecular weight (False = not computed)
 
     def clone(self) -> "GraphState":
         s = self.__class__.__new__(self.__class__)
@@ -140,8 +202,13 @@ class GraphState:
 
     def __getstate__(self):
         state = dict(self.__dict__)
-        state["_moves"] = None
+        for name in ("_moves", "_smiles", "_kc", "_trees", "_rg", "_mw"):       # memos are not part of the state
+            state.pop(name, None)
         return state
+
+    def __setstate__(self, state):
+        self.__dict__.update(state)
+        self._reset_memos()
 
     # ------------------------------------------------------------------ small helpers
 
@@ -150,11 +217,18 @@ class GraphState:
         return nlabel(self.el[i], self.charge[i])
 
     def _key(self, i, extra=None):
-        nbrs = [(b, self._label(j)) for j, b in self.nbrs[i]]
-        if extra:
-            nbrs.extend(extra)
+        """(symbol, charge, sorted (bond, neighbour label)) of atom i, plus the `extra` neighbours it would get."""
+        base = self._kc.get(i)
+        if base is None:
+            nbrs = [(b, self._label(j)) for j, b in self.nbrs[i]]
+            nbrs.sort()
+            base = self._kc[i] = (self.el[i], self.charge[i], tuple(nbrs))
+        if not extra:
+            return base
+        nbrs = list(base[2])
+        nbrs.extend(extra)
         nbrs.sort()
-        return (self.el[i], self.charge[i], tuple(nbrs))
+        return (base[0], base[1], tuple(nbrs))
 
     def _cost(self, i, key=None):
         """Finishing weight of atom i (INF: cannot be finished)."""
@@ -168,14 +242,22 @@ class GraphState:
         caps = self.CAPS
         if not caps["min_ring_size"] <= size <= caps["max_ring_size"] or len(self.rings) + 1 > caps["max_rings"]:
             return False
-        group, joined, grew = [False] * len(self.rings), set(atoms), True
-        while grew:
-            grew = False
-            for k, ring in enumerate(self.rings):
-                if not group[k] and ring & joined:
-                    group[k], grew = True, True
-                    joined |= ring
-        return sum(group) + 1 <= caps["max_ring_system"]
+        return self._rings_joined(atoms) + 1 <= caps["max_ring_system"]
+
+    def _rings_joined(self, atoms) -> int:
+        """How many existing rings are connected to `atoms` through shared atoms (memo per state)."""
+        atoms = tuple(atoms)
+        count = self._rg.get(atoms)
+        if count is None:
+            group, joined, grew = [False] * len(self.rings), set(atoms), True
+            while grew:
+                grew = False
+                for k, ring in enumerate(self.rings):
+                    if not group[k] and ring & joined:
+                        group[k], grew = True, True
+                        joined |= ring
+            count = self._rg[atoms] = sum(group)
+        return count
 
     def _accepts_ok(self, after_lb, after_cap) -> bool:
         """The invariants of a state: weight within the maximum, and growth possible while below the minimum."""
@@ -196,6 +278,11 @@ class GraphState:
         """Log-weight of each legal move for the playouts (heuristic_weight x this): from the fitted prior, else 0."""
         moves = self.legal_moves()
         return self.PRIOR.log_priors(self, moves) if self.PRIOR is not None and moves else [0.0] * len(moves)
+
+    def policy_codes(self, moves) -> list:
+        """(global, coarse, full) table keys of every move, for GNRPA's adaptive policy (graphgame.prior.policy_codes)."""
+        from graphgame.prior import policy_codes
+        return policy_codes(self, moves)
 
     def _compute_moves(self) -> list:
         if self.stopped:
@@ -266,21 +353,30 @@ class GraphState:
     def _unit_moves(self, f, kf, wf, cap_total, cap_f):
         if not self.sub[f]:
             return []
-        out = []
-        for index, unit in enumerate(self.UNITS):
-            n = len(unit.classes)
-            for p in unit.positions:
-                k2 = self._key(f, ((1, unit.symbols[p]),))
-                w2 = self.MODEL.W.get(k2)
-                attach = (unit.symbols[p], 0, tuple(sorted(unit.keys[p][2] + ((1, self._label(f)),))))
-                wa = self.MODEL.W.get(attach)
-                if w2 is None or wa is None:
-                    continue
-                lb2 = self.lb - wf + w2 + wa + sum(unit.cost) - unit.cost[p] + unit.exo_cost
-                new_cap = sum(1 for q in range(n) if q != p and unit.takes_carbon[q])
-                cap2 = cap_total - cap_f + self._takes_carbon(f, k2) + new_cap
-                if self._accepts_ok(lb2, cap2) and self._ring_ok(n, ()):
-                    out.append(Move("unit", index, p, 0))
+        out, lab, base = [], self._label(f), cap_total - cap_f
+        W, attach_memo, by_symbol, ring_ok = self.MODEL.W, self._ATTACH, {}, {}
+        for index, p, symbol, tail_nbrs, cost_sum, cost_p, exo_cost, new_cap, n in self._UNIT_ROWS:
+            got = by_symbol.get(symbol)
+            if got is None:                       # the focus atom with this ring atom as a new neighbour
+                k2 = self._key(f, ((1, symbol),))
+                got = by_symbol[symbol] = (W.get(k2), self._takes_carbon(f, k2))
+            w2, takes = got
+            if w2 is None:
+                continue
+            memo_key = (index, p, lab)
+            wa = attach_memo.get(memo_key, False)
+            if wa is False:                       # the ring atom with the focus atom as a neighbour
+                wa = attach_memo[memo_key] = W.get((symbol, 0, tuple(sorted(tail_nbrs + ((1, lab),)))))
+            if wa is None:
+                continue
+            lb2 = self.lb - wf + w2 + wa + cost_sum - cost_p + exo_cost
+            if not self._accepts_ok(lb2, base + takes + new_cap):
+                continue
+            ok = ring_ok.get(n)
+            if ok is None:
+                ok = ring_ok[n] = self._ring_ok(n, ())
+            if ok:
+                out.append(Move("unit", index, p, 0))
         return out
 
     def _plain_aromatic_carbon(self, i) -> bool:
@@ -297,69 +393,87 @@ class GraphState:
         if not self.MODEL.tails or not (self._plain_aromatic_carbon(f) or self._bridgehead_candidate(f)):
             return []
         out = []
+        f_bridge = self._bridgehead_candidate(f)
         for g, bond in self.nbrs[f]:
             if bond != BOND_AROMATIC:
                 continue
-            if not (self._plain_aromatic_carbon(g) or (self._bridgehead_candidate(g) and not self._bridgehead_candidate(f))):
+            g_bridge = self._bridgehead_candidate(g)
+            if not (self._plain_aromatic_carbon(g) or (g_bridge and not f_bridge)):
                 continue
+            site = _FuseSite(self, f, g, cap_total, cap_f, f_bridge or g_bridge)
             for tail in self.MODEL.tails:
-                for classes in {tail, tail[::-1]}:      # both orientations, one when the tail is symmetric
-                    move = self._fuse_if_legal(f, g, classes, cap_total, cap_f)
+                for classes in ((tail,) if tail == tail[::-1] else (tail, tail[::-1])):      # both orientations, one when symmetric
+                    move = self._fuse_if_legal(site, classes)
                     if move:
                         out.append(move)
         return out
 
-    def _fuse_bridgehead_if_legal(self, f, g, classes):
+    def _fuse_bridgehead_if_legal(self, site, classes):
         """A fusion with a nitrogen atom: that atom changes type (pyridine / pyrrole type -> bridgehead) and so do the
         environments of its neighbours, so the result is judged on a trial copy instead of incrementally."""
-        m = len(classes)
-        if not self._ring_ok(m + 2, (f, g) + tuple(range(len(self.el), len(self.el) + m))):
+        f, g = site.f, site.g
+        if not self._ring_ok(len(classes) + 2, (f, g)):
             return None
-        if not self._kekulizable_after_fusion(f, g, classes):
+        if not site.kekulizable(self, classes):
             return None
         trial = self.clone()
         trial._add_tail(classes, f, g)
+        trial._reset_memos()
         lb = sum(trial._cost(i) for i in range(len(trial.el)))
         cap = sum(1 for i in range(trial.focus, len(trial.el)) if trial._takes_carbon(i, trial._key(i)))
         return Move("fuse", classes, f, g) if self._accepts_ok(lb, cap) else None
 
-    def _fuse_if_legal(self, f, g, classes, cap_total, cap_f):
-        if self._bridgehead_candidate(f) or self._bridgehead_candidate(g):
-            return self._fuse_bridgehead_if_legal(f, g, classes)
-        m = len(classes)
-        symbols = [CLASS_INFO[c][0] for c in classes]
-        kf2 = self._key(f, ((BOND_AROMATIC, symbols[0]),))
-        kg2 = self._key(g, ((BOND_AROMATIC, symbols[-1]),))
-        wf, wg = self._cost(f), self._cost(g)
-        w_f2, w_g2 = self._cost(f, kf2), self._cost(g, kg2)
-        if INF in (wf, wg, w_f2, w_g2):
+    def _fuse_if_legal(self, site, classes):
+        if site.bridgehead:
+            return self._fuse_bridgehead_if_legal(site, classes)
+        info = self._tail_info(classes)
+        if info is None:
             return None
-        lb2 = self.lb - wf - wg + w_f2 + w_g2
-        new_cap = 0
-        for q, c in enumerate(classes):
-            before = symbols[q - 1] if q else "c"
-            after = symbols[q + 1] if q + 1 < m else "c"
-            nbrs = [(BOND_AROMATIC, before), (BOND_AROMATIC, after)]
-            if CLASS_INFO[c][3]:
-                nbrs.append((2, CLASS_INFO[c][3]))
-                cost = self.MODEL.W.get((CLASS_INFO[c][3], 0, ((2, symbols[q]),)), INF)
-                if cost == INF:
-                    return None
-                lb2 += cost
-            key = (symbols[q], 0, tuple(sorted(nbrs)))
-            cost = self.MODEL.W.get(key, INF)
-            if cost == INF:
-                return None
+        symbols, costs, new_cap, _ = info
+        f, g = site.f, site.g
+        w_f2, w_g2 = site.w_f2(self, symbols[0]), site.w_g2(self, symbols[-1])
+        if INF in (site.wf, site.wg, w_f2, w_g2):
+            return None
+        lb2 = self.lb - site.wf - site.wg + w_f2 + w_g2
+        for cost in costs:
             lb2 += cost
-            new_cap += CLASS_INFO[c][2] and self.MODEL.can_take_carbon(key)
-        cap2 = cap_total - cap_f - self._takes_carbon(g, self._key(g)) + new_cap
-        if not self._accepts_ok(lb2, cap2) or not self._ring_ok(m + 2, (f, g) + tuple(range(len(self.el), len(self.el) + m))):
+        if not self._accepts_ok(lb2, site.cap_base + new_cap) or not self._ring_ok(len(classes) + 2, (f, g)):
             return None
-        if not self._kekulizable_after_fusion(f, g, classes):
+        if not site.kekulizable(self, classes):
             return None
         return Move("fuse", classes, f, g)
 
-    def _kekulizable_after_fusion(self, f, g, classes) -> bool:
+    def _tail_info(self, classes):
+        """(symbols, finishing costs in the order they are added, atoms that can take a carbon, pi pattern) of a fused tail,
+        or None when one of its atoms cannot be finished; depends on the model only."""
+        info = self._TAILS.get(classes, False)
+        if info is False:
+            m = len(classes)
+            symbols = [CLASS_INFO[c][0] for c in classes]
+            W, costs, new_cap, info = self.MODEL.W, [], 0, None
+            for q, c in enumerate(classes):
+                before = symbols[q - 1] if q else "c"
+                after = symbols[q + 1] if q + 1 < m else "c"
+                nbrs = [(BOND_AROMATIC, before), (BOND_AROMATIC, after)]
+                if CLASS_INFO[c][3]:
+                    nbrs.append((2, CLASS_INFO[c][3]))
+                    cost = W.get((CLASS_INFO[c][3], 0, ((2, symbols[q]),)), INF)
+                    if cost == INF:
+                        break
+                    costs.append(cost)
+                key = (symbols[q], 0, tuple(sorted(nbrs)))
+                cost = W.get(key, INF)
+                if cost == INF:
+                    break
+                costs.append(cost)
+                new_cap += CLASS_INFO[c][2] and self.MODEL.can_take_carbon(key)
+            else:
+                info = (symbols, costs, new_cap, tuple(CLASS_INFO[c][1] for c in classes))
+            self._TAILS[classes] = info
+        return info
+
+    def _aromatic_context(self, f, g):
+        """(pi atoms, edges, hashable key) of the aromatic system through the bond (f, g), for the kekulization test."""
         component, stack = {f, g}, [f, g]
         while stack:
             u = stack.pop()
@@ -369,17 +483,8 @@ class GraphState:
                     stack.append(v)
         pi = {i for i in component if self.pi[i]}
         pi -= {i for i in (f, g) if self.el[i] in ("n", "nh")}      # a fusion nitrogen keeps its lone pair: no double bond
-        edges = [(u, v) for u in component for v, b in self.nbrs[u] if b == BOND_AROMATIC and u < v]
-        base = len(self.el)
-        previous = f
-        for q, c in enumerate(classes):
-            atom = base + q
-            if CLASS_INFO[c][1]:
-                pi.add(atom)
-            edges.append((previous, atom))
-            previous = atom
-        edges.append((previous, g))
-        return kekulizable(pi, edges)
+        edges = tuple(sorted((u, v) for u in component for v, b in self.nbrs[u] if b == BOND_AROMATIC and u < v))
+        return pi, edges, (tuple(sorted(pi)), edges, f, g)
 
     def _aromatic_components(self):
         comp, label = {}, 0
@@ -398,8 +503,11 @@ class GraphState:
 
     def _paths_from(self, f):
         """Shortest-path tree from f, as far as the largest ring needs: {atom: (distance, parent, bond)}."""
+        tree = self._trees.get(f)
+        if tree is not None:
+            return tree
         limit = self.CAPS["max_ring_size"] - 1
-        tree = {f: (0, None, 0)}
+        tree = self._trees[f] = {f: (0, None, 0)}
         queue = deque([f])
         while queue:
             u = queue.popleft()
@@ -499,8 +607,8 @@ class GraphState:
             self.stopped = True
         else:
             raise ValueError(f"unknown move {move!r}")
-        self.lb = sum(self._cost(i) for i in range(len(self.el)))
         self._reset_memos()
+        self.lb = sum(self._cost(i) for i in range(len(self.el)))
 
     def _add_atom(self, symbol, charge, pi=False, sub=True):
         self.el.append(symbol)
@@ -555,13 +663,16 @@ class GraphState:
 
     def mol_weight(self) -> float:
         """Weight with every free valence filled by hydrogen (None while some atom cannot be filled)."""
-        total = 0.0
-        for i in range(len(self.el)):
-            nh = self.MODEL.hfill.get(self._key(i))
-            if nh is None:
-                return None
-            total += mass_of(self.el[i]) + nh * H_MASS
-        return total
+        if self._mw is False:
+            total = 0.0
+            for i in range(len(self.el)):
+                nh = self.MODEL.hfill.get(self._key(i))
+                if nh is None:
+                    total = None
+                    break
+                total += mass_of(self.el[i]) + nh * H_MASS
+            self._mw = total
+        return self._mw
 
     def rigid_bond_and_ring_counts(self) -> tuple:
         """(double + triple bonds, rings) for the Lipinskiness score; an aromatic ring counts its Kekule double bonds."""

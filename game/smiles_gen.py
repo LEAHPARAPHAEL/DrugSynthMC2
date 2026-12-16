@@ -570,6 +570,16 @@ class State:
             self._legal_cache, self._prior_cache = self._compute_legal_moves()
         return list(self._legal_cache)
 
+    def policy_codes(self, moves) -> list:
+        """(global, coarse, full, shape) table keys of every move, for GNRPA's adaptive policy (search/policy.py): the move type
+        alone, with the last token, with the n-gram context (the last NGRAM_LEN tokens, ring digits as 'X'), with the
+        length of the molecule so far (tokens, buckets of 10)."""
+        last = self.tokens[-1] if self.tokens else ''
+        last = 'X' if last in NUMBER_SET else last
+        context = ''.join(['X' if t in NUMBER_SET else t for t in self.tokens[-self.NGRAM_LEN:]])
+        size = min(len(self.tokens) // 10, 6)
+        return [((m.move_type,), (m.move_type, last), (m.move_type, context), (m.move_type, size)) for m in moves]
+
     def move_log_priors(self) -> list:
         """heuristic() of every legal move, in the order of legal_moves(). Computed
         together with the legal moves (the pruning step already needs them), so a

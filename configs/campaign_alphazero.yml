@@ -1,0 +1,84 @@
+# Pure AlphaZero-style PUCT campaign (2026-12-14): no rollouts, the network's value heads value the unfinished molecules.
+#  - Self-play (`puct.play: episode`): a molecule is built move by move. At every position with a choice the search runs `simulations`
+#    simulations (the tree under the move played last is kept), the root gets fresh Dirichlet noise (`root_noise` 0.25, alpha 0.3) and
+#    the move is DRAWN from the visit counts with probability visits ** (1 / T): T = 1 for the first 20 moves, 0.3 after
+#    (`temperature`, `temperature_moves`, `temperature_late`). The final molecule is the search's result.
+#  - `rollout: none`: a new leaf is valued by the value head of the network only (finished molecules by the leaf evaluator, i.e. the
+#    surrogate x SA x QED product). Round 1 has no network yet: unfinished leaves are valued 0.5 and the prior + the finished leaves
+#    decide; its episodes train the first network.
+#  - Training (after every labelling stage): policy target = the visit counts of the position, value target = the OUTCOME, the reward
+#    of the molecule the episode ended with (`net.value_target: outcome`), one head for the product + one per component.
+#  - Same oracles, reward and surrogate as campaign_gnrpa_consensus / campaign_puct. Compare by `gain vs prior`, the oracle means of the
+#    top slices, QED / SA / size of the top molecules; the baselines are round 1 (no network) and the consensus GNRPA run.
+#   timeout 7200 python -m main.run_campaign --config configs/campaign_alphazero.yml
+# Outputs: data/buffers|models|nets/her2/campaign_alphazero, campaign/her2/campaign_alphazero.
+protein: her2
+seed: 1
+
+generator: graph
+graph:
+  max_mol_weight: 600.0
+
+algorithm: puct
+heuristic_weight: 1.0
+harvest: 10
+timeout: 300
+
+puct:
+  scorer: product
+  play: episode
+  simulations: 100           # PER MOVE (an episode of ~10-30 moves costs a few seconds)
+  batch: 8
+  c_puct: 1.5
+  virtual_loss: 1
+  backup_max_weight: 0.0     # AlphaZero: Q = the mean of the values below a node
+  root_noise: 0.25
+  root_noise_alpha: 0.3
+  temperature: 1.0
+  temperature_moves: 20
+  temperature_late: 0.3
+  rollout: none
+  record_nodes: 64
+
+net:
+  use: true
+  heads: per_target
+  value_target: outcome
+  epochs: 30
+  min_samples: 500
+  predict_device: cpu
+
+product:
+  components:
+    - {scorer: surrogate, worst: 0.0, best: 0.8}       # binding_consensus (already 0..1)
+    - {scorer: sa_score, worst: 6.0, best: 3.5}        # gate: 1 up to SA 3.5
+    - {scorer: qed, worst: 0.2, best: 0.6}             # gate: 1 from QED 0.6
+  floor: 0.05
+
+surrogate:
+  kind: attentivefp
+  target: binding_consensus
+  baseline: none
+  ensemble_size: 3
+  predict_device: cuda
+  uncertainty_penalty: 0.5
+  holdout_fraction: 0.1
+
+oracle:
+  use: [unidock_genscore_cnn, sa_score, qed]
+  batch_size: 128
+  consensus:
+    combine: min
+    components:
+      - {column: genscore_mean, worst: 10.0, best: 80.0}
+      - {column: unidock_cnn_affinity, worst: 5.0, best: 9.0}
+
+audit:
+  oracle: null
+
+campaign:
+  rounds: 6
+  molecules_per_round: 200
+  generation_workers: 8
+  label_per_round: {top: 60, uncertain: 20, random: 20}
+  bootstrap_molecules: 400

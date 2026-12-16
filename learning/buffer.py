@@ -83,6 +83,10 @@ class Buffer:
     def rows(self):
         return list(self._rows.values())
 
+    def row(self, smiles):
+        """The row of a molecule (canonical or not), or None."""
+        return self._rows.get(canonical(smiles))
+
     def table(self, column):
         """(smiles list, values array, rounds array) of the molecules that have `column`."""
         rows = [r for r in self._rows.values() if column in r["values"]]

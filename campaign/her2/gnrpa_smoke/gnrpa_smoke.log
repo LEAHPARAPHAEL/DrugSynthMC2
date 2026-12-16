@@ -1,0 +1,38 @@
+2026-12-11 13:12:29,749 INFO [PID 96559] Run name:   gnrpa_smoke
+Protein:    her2
+Algorithm:  gnrpa
+Level:      2
+Molecules:  1000
+Run:        1
+Generator:  graph (reference data/drugs/standardized.csv, min count 3, weight 150-600 Da, prior on)
+Heuristic weight: 1.0   Timeout: 300   Vina search depth: 16
+Scorer:     product   Iterations/level: 6   Playout budget: 20000   Batch: 4   Harvest: 10
+Policy:     alpha 1, table rates 0.2/0.3/0.5 (global/coarse/full), clip 3.0, decay 0, epsilon 0.05, adapt always
+Persistent policy: on (fit target genscore_mean, KL budget 0.15)
+Product scorer: surrogate[10->0, 50->1] x sa_score x lipinski^0.5   floor 0.05
+Surrogate: rf on genscore_mean (higher = better), Morgan r2 2048 bits, 300 trees, penalty 0.5 x std, model data/models/her2/gnrpa_smoke version newest
+Persistent score cache: off   Workers: 12 (CPU count)
+2026-12-11 13:12:29,786 INFO [PID 96559] Campaign in campaign/her2/gnrpa_smoke: rounds 0..3, target genscore_mean, oracles ['unidock_genscore', 'sa_score']
+2026-12-11 13:14:39,470 INFO [PID 96559] unidock_genscore: labelled 127 of 128 molecules (127 docked)
+2026-12-11 13:16:25,954 INFO [PID 96559] unidock_genscore: labelled 120 of 122 molecules (120 docked)
+2026-12-11 13:16:26,036 INFO [PID 96559] unidock_genscore: 247 labelled, 3 failed, 0 already in the buffer
+2026-12-11 13:16:26,447 INFO [PID 96559] sa_score: 250 labelled, 0 failed, 0 already in the buffer
+2026-12-11 13:16:26,676 INFO [PID 96559] NumExpr defaulting to 12 threads.
+2026-12-11 13:16:27,499 INFO [PID 96559] Surrogate v1: 226 molecules, fit 0.9 s, holdout {'spearman': 0.8155844155844156, 'rmse': 4.219633285449648, 'top10_overlap': 1.0}
+2026-12-11 13:16:39,524 INFO [PID 96559] Round 0 done: {'round': 0, 'kind': 'bootstrap', 'model_used': None, 'policy_used': None, 'candidates': 250, 'seconds_generate': 9.6, 'selected': 250, 'labelled': 247, 'seconds_label': 227.1, 'label_failures': 3, 'oracle_top': None, 'oracle_random': None, 'oracle_best': 57.24818855829987, 'version_trained': 1, 'holdout_rho': 0.8155844155844156, 'n_train': 226, 'seconds_train': 1.1, 'policy_version': 1, 'policy_gain': 33.79483561945108, 'policy_kl': 0.14999015048433115, 'policy_molecules': 247, 'policy_entries': 8266, 'seconds_policy': 12.0, 'buffer_size': 250}
+2026-12-11 13:17:46,398 INFO [PID 96559] unidock_genscore: labelled 50 of 50 molecules (50 docked)
+2026-12-11 13:17:46,428 INFO [PID 96559] unidock_genscore: 50 labelled, 0 failed, 0 already in the buffer
+2026-12-11 13:17:46,476 INFO [PID 96559] sa_score: 50 labelled, 0 failed, 0 already in the buffer
+2026-12-11 13:17:47,130 INFO [PID 96559] Surrogate v2: 271 molecules, fit 0.4 s, holdout {'spearman': 0.8796581196581197, 'rmse': 5.012350019804758, 'top10_overlap': 0.5}
+2026-12-11 13:17:53,372 INFO [PID 96559] Round 1 done: {'round': 1, 'kind': 'search', 'model_used': 1, 'policy_used': 1, 'searches': 12, 'searches_failed': 0, 'pool_restarts': 0, 'search_seconds_mean': 3.877775231997172, 'search_seconds_max': 4.84492826461792, 'searches_cut': 0, 'results': 12, 'candidates': 120, 'seconds_generate': 9.2, 'width': None, 'search_timeout': 300, 'selected': 50, 'labelled': 50, 'seconds_label': 57.7, 'label_failures': 0, 'oracle_top': 35.083267028943574, 'oracle_random': 35.05558184278982, 'oracle_best': 56.08695044236142, 'gain_all': 4.426499618060121, 'gain_top': 4.683906253080965, 'gain_result': None, 'rho_all': 0.15803121248499397, 'top10_all': 0.2, 'rho_random': 0.8181818181818182, 'top10_random': 1.0, 'version_trained': 2, 'holdout_rho': 0.8796581196581197, 'n_train': 271, 'seconds_train': 0.6, 'policy_version': 2, 'policy_gain': 32.58985038240958, 'policy_kl': 0.14999186847360488, 'policy_molecules': 297, 'policy_entries': 8482, 'seconds_policy': 6.2, 'buffer_size': 300}
+2026-12-11 13:18:44,810 INFO [PID 96559] unidock_genscore: labelled 50 of 50 molecules (50 docked)
+2026-12-11 13:18:44,838 INFO [PID 96559] unidock_genscore: 50 labelled, 0 failed, 0 already in the buffer
+2026-12-11 13:18:44,883 INFO [PID 96559] sa_score: 50 labelled, 0 failed, 0 already in the buffer
+2026-12-11 13:18:45,560 INFO [PID 96559] Surrogate v3: 317 molecules, fit 0.4 s, holdout {'spearman': 0.7997775305895439, 'rmse': 6.290072447418735, 'top10_overlap': 0.6666666666666666}
+2026-12-11 13:18:51,117 INFO [PID 96559] Round 2 done: {'round': 2, 'kind': 'search', 'model_used': 2, 'policy_used': 2, 'searches': 12, 'searches_failed': 0, 'pool_restarts': 0, 'search_seconds_mean': 3.3971222639083862, 'search_seconds_max': 4.5854761600494385, 'searches_cut': 0, 'results': 12, 'candidates': 119, 'seconds_generate': 8.8, 'width': None, 'search_timeout': 300, 'selected': 50, 'labelled': 50, 'seconds_label': 42.7, 'label_failures': 0, 'oracle_top': 33.445515274593795, 'oracle_random': 30.0441358501796, 'oracle_best': 47.5222154559315, 'gain_all': 2.7533966334693383, 'gain_top': 2.7875651309483893, 'gain_result': None, 'rho_all': 0.3113085234093637, 'top10_all': 0.2, 'rho_random': 0.5878787878787878, 'top10_random': 0.0, 'version_trained': 3, 'holdout_rho': 0.7997775305895439, 'n_train': 317, 'seconds_train': 0.6, 'policy_version': 3, 'policy_gain': 31.030988150943173, 'policy_kl': 0.14999655947951732, 'policy_molecules': 347, 'policy_entries': 8513, 'seconds_policy': 5.6, 'buffer_size': 350}
+2026-12-11 13:19:52,724 INFO [PID 96559] unidock_genscore: labelled 50 of 50 molecules (50 docked)
+2026-12-11 13:19:52,756 INFO [PID 96559] unidock_genscore: 50 labelled, 0 failed, 0 already in the buffer
+2026-12-11 13:19:52,806 INFO [PID 96559] sa_score: 50 labelled, 0 failed, 0 already in the buffer
+2026-12-11 13:19:53,531 INFO [PID 96559] Surrogate v4: 362 molecules, fit 0.5 s, holdout {'spearman': 0.831372549019608, 'rmse': 6.686125276380689, 'top10_overlap': 0.0}
+2026-12-11 13:20:00,306 INFO [PID 96559] Round 3 done: {'round': 3, 'kind': 'search', 'model_used': 3, 'policy_used': 3, 'searches': 12, 'searches_failed': 0, 'pool_restarts': 0, 'search_seconds_mean': 3.9611810644467673, 'search_seconds_max': 4.666654348373413, 'searches_cut': 0, 'results': 12, 'candidates': 120, 'seconds_generate': 9.3, 'width': None, 'search_timeout': 300, 'selected': 50, 'labelled': 50, 'seconds_label': 52.4, 'label_failures': 0, 'oracle_top': 38.66158428680958, 'oracle_random': 34.66663545211082, 'oracle_best': 75.01547117045222, 'gain_all': 5.645440031074411, 'gain_top': 7.968421276288429, 'gain_result': None, 'rho_all': 0.39505402160864345, 'top10_all': 0.2, 'rho_random': 0.7696969696969697, 'top10_random': 0.0, 'version_trained': 4, 'holdout_rho': 0.831372549019608, 'n_train': 362, 'seconds_train': 0.7, 'policy_version': 4, 'policy_gain': 24.846554909712914, 'policy_kl': 0.1499910578153004, 'policy_molecules': 397, 'policy_entries': 8658, 'seconds_policy': 6.8, 'buffer_size': 400}
+2026-12-11 13:20:01,274 INFO [PID 96559] Campaign finished: 4 rounds reported in campaign/her2/gnrpa_smoke/report.md

@@ -42,13 +42,16 @@ class SurrogateScorer(Scorer):
             raise FileNotFoundError(f"surrogate version {self.version} not found in {self.store_dir}")
         self.digest = store.digest(self.version)
         meta = store.meta(self.version)
+        if bool(meta.get("baseline")) != (sg.baseline == "size"):
+            raise ValueError(f"surrogate v{self.version} in {self.store_dir} was trained "
+                             f"{'with' if meta.get('baseline') else 'without'} the size baseline, the configuration says baseline: {sg.baseline}")
         if (meta["kind"], meta["target"]) != (sg.kind, sg.target):
             raise ValueError(f"surrogate v{self.version} in {self.store_dir} is a {meta['kind']} model of {meta['target']!r}, "
                              f"the configuration says {sg.kind} on {sg.target!r}; train a new version or fix the configuration")
 
     def cache_key_params(self):
         sg = self.settings
-        return (self.store_dir, self.version, self.digest, sg.target, sg.uncertainty_penalty)
+        return (self.store_dir, self.version, self.digest, sg.target, sg.baseline, sg.uncertainty_penalty)
 
     def predict(self, smiles):
         """(mean, std, valid) arrays for SMILES strings (what the campaign logs and acquires on)."""

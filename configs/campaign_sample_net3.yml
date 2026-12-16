@@ -1,0 +1,86 @@
+# campaign_sample_adv.yml with the persistent policy as a NETWORK instead of tables (2026-12-14): everything else is identical, so the two
+# runs are comparable. The playouts of a round run in lockstep (search/lockstep.py): in each worker 250 playouts advance one move at a time
+# and one AttentiveFP call (the architecture of the surrogate: 256 / 4 / 3) gives the policy correction of all of them. The network is
+# refitted after every labelling stage on the labelled molecules with the same objective as the tables (size-adjusted advantage of the
+# product reward, held-out stopping, scaled to KL budget 0.6): learning/policy_net.py. Baseline: campaign_sample_adv.yml.
+#   timeout 7200 python -m main.run_campaign --config configs/campaign_sample_net3.yml
+# Outputs: data/buffers|models|policies/her2/campaign_sample_net3, campaign/her2/campaign_sample_net3.
+# campaign_sample_net3.yml = campaign_sample_net2.yml (longer fit on every decision) with a SLIDING WINDOW (policy.window_rounds 3: a fit sees the
+# molecules of the newest 3 rounds, so its cost stops growing with the buffer) and a WARM START from the previous version (the checkpoint of the
+# last round; 10 epochs), 6 rounds.
+protein: her2
+seed: 1
+
+generator: graph
+graph:
+  max_mol_weight: 600.0
+
+algorithm: sample
+heuristic_weight: 1.0
+timeout: 300                 # a pool task (a chunk of playouts) that takes longer than this + 300 s counts as lost
+
+sample:
+  scorer: product
+  playouts: 20000            # about 70 ms each: 20 000 on 8 workers = a few minutes
+  chunk: 250
+  shortlist: 2000
+  pool_random: 300
+  epsilon: 0.05
+
+product:
+  components:
+    - {scorer: surrogate, worst: 0.0, best: 0.8}       # binding_consensus (already 0..1)
+    - {scorer: sa_score, worst: 6.0, best: 3.5}        # gate: 1 up to SA 3.5
+    - {scorer: qed, worst: 0.2, best: 0.6}             # gate: 1 from QED 0.6
+  floor: 0.05
+
+surrogate:
+  kind: attentivefp
+  target: binding_consensus
+  baseline: none
+  ensemble_size: 3
+  predict_device: cuda
+  uncertainty_penalty: 0.5
+  holdout_fraction: 0.1
+
+policy:
+  use: true
+  target: product
+  model: network             # the AttentiveFP policy network of the `net` section (campaign_sample_adv.yml: the tables)
+  nodes: 0                   # every decision of a molecule is used by the fit (net: 8)
+  window_rounds: 3           # fit on the molecules of the newest 3 rounds only: a constant cost per round (net2: the whole buffer)
+  fit: advantage
+  tau: 1.0
+  kl_budget: 0.6
+  min_molecules: 300
+
+net:                         # the policy network: the surrogate's AttentiveFP (256 / 4 / 3) with a policy head over the legal moves
+  hidden_channels: 256
+  num_layers: 4
+  num_timesteps: 3
+  epochs: 10                 # net2: 30; the fit continues from the previous checkpoint
+  patience: 3
+  batch_size: 128
+  warm_start: true           # continues from the newest stored version (net2: from scratch every round)
+  device: auto
+  predict_device: cuda       # in the 8 sampling workers: one call per move step for 250 playouts
+  logit_clip: 3.0
+
+oracle:
+  use: [unidock_genscore_cnn, sa_score, qed]
+  batch_size: 128
+  prep_workers: 12             # labelling runs alone (generation is finished): all cores for ligand preparation (the default 4 cost 11-87 s per round)
+  consensus:
+    combine: min
+    components:
+      - {column: genscore_mean, worst: 10.0, best: 80.0}
+      - {column: unidock_cnn_affinity, worst: 5.0, best: 9.0}
+
+audit:
+  oracle: null
+
+campaign:
+  rounds: 6                  # a first look (resumable: raise it to continue)
+  generation_workers: 8
+  label_per_round: {top: 400, uncertain: 100, random: 100}
+  bootstrap_molecules: 500

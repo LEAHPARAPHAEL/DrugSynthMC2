@@ -237,7 +237,7 @@ def collect(config, cfg, output_dir):
         origin = json.load(open(path))
         logger.info("Candidates of an earlier start: %d molecules (%s)", len(origin), path)
     else:
-        origin = {s: {"slice": "playout"} for s in random_playouts(config, cfg.playouts)}
+        origin = {s: {"slice": "playout"} for s in random_playouts(config, cfg.playouts)[0]}
         groups, stats = run_search_groups(config, 1, cfg.searches, cfg.search_workers) if cfg.searches else ([], {})
         for i, group in enumerate(groups):
             for s in group:
