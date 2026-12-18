@@ -2,6 +2,8 @@
 
 Ideas that are not done, with the evidence that exists today. One entry per lead: why, what is known, the cheapest test. Add the date when an entry changes. (`ROADMAP.md` is the owner's list of finished work; the change log in `CLAUDE.md` records code changes.)
 
+**Status 2026-12-16:** leads 1-3 are implemented (persistent GNRPA policy with tables or network, PUCT, AlphaZero modes; results in `EXPERIMENTS.md` 3.3-3.6): they work mechanically and gain +0.05..+0.13 on the oracle label, but nothing shows better binders. Lead 6 is the live one: the oracle-validity question (`docs/HANDOVER.md` section 4, `EXPERIMENTS.md` 3.22). Leads 4, 5, 7, 8 are open.
+
 ## 1. Learned move policy for the playouts (NMCS)  - proposed 2026-12-10, owner likes it
 
 - **Why:** the only learned guidance of the searches is a value of finished molecules (the surrogate). The move prior of the playouts is still the n-gram table from a drug library (`heuristic_weight`), and `pruning_move_tr` 0.001 removes moves by the same table.
@@ -52,3 +54,7 @@ Evidence (`campaign_sample_net4`, `net5`; root change log 2026-12-15): the netwo
 - **Policy ensemble:** the policy network is ONE `PolicyValueNet` (only the surrogate is an ensemble). Members trained on different bags would damp the fit's noise and give an uncertainty: shrink the correction towards the prior where the members disagree, or cap the per-decision KL step. Cost: a fit takes 70-190 s, so about 3x (or the same in parallel), and each lockstep step needs one forward pass per member. Do it if the fit is still jumpy after the anchored baseline.
 - **Fit the policy on the surrogate-scored playouts:** each round samples about 20 000 playouts, all scored by the surrogate, and only the 700 labelled molecules reach the policy fit. An on-policy fit on the round's own playouts (a KL step from the previous version, labels only train the surrogate) has plenty of data, no stale samples and no window; it needs the move sequences of all playouts (replay cost) and can exploit the surrogate (uncertainty penalty and the unbiased random slice are the only guards).
 - **Trust-region update:** fit the policy as a step away from the previous version on the newest round plus a small replay sample; the soft fit tried the importance-weighted form and failed (24-36 effective molecules), so clip the weights.
+
+## 9. Cyscore as one more non-neural panel member  - 2026-12-17, low priority
+
+- **Why:** a classical four-term empirical function (Cao & Li 2014), no CNN, tiny fitted model. **Known:** on kinase controls the classical functions agree across proteins, but with the non-kinase PARP1 as control Vina and Vinardo fall to chance (`EXPERIMENTS.md` 3.27, correcting 3.26), so a classical function is a plausible protein-aware panel member; Vinardo in the consensus changed nothing (3.27). **Blocker:** the Linux binary is behind a download form that answered 403 from the dev machine; get it by hand from clab.labshare.cn/software/cyscore.html (free for non-commercial use) or ask the authors. **Cheapest test:** `Cyscore protein.pdb ligand.mol2` (all hydrogens) on the first Uni-Dock poses of the 80 benchmark molecules on HER2 / CDK6 / EGFR, as in `evaluation/docking_audit/classical_scores.py`.

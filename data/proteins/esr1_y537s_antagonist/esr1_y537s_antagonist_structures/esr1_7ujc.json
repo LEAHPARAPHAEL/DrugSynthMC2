@@ -1,0 +1,43 @@
+{
+ "protein": "esr1_y537s_antagonist",
+ "pdb": "7UJC",
+ "chain": "A",
+ "ligand_for_box": "RAL",
+ "note": "Y537S, raloxifene (a SERM bound to the mutant), 1.78 A",
+ "title": "RALOXIFENE IN COMPLEX WITH ESTROGEN RECEPTOR ALPHA LIGAND BINDING",
+ "residues": [
+  306,
+  549
+ ],
+ "n_residues": 229,
+ "gaps_after_residue": [
+  [
+   331,
+   337
+  ],
+  [
+   461,
+   465
+  ],
+  [
+   528,
+   536
+  ]
+ ],
+ "box": {
+  "center": [
+   -1.812,
+   -30.186,
+   22.824
+  ],
+  "size": [
+   17.0,
+   21.0,
+   23.5
+  ],
+  "exhaustiveness": 32
+ },
+ "obabel": "Open Babel 3.1.1 -- Mar 31 2024 -- 06:39:03",
+ "prepared": "2026-12-07",
+ "receptor_file": "esr1_7ujc.pdbqt"
+}

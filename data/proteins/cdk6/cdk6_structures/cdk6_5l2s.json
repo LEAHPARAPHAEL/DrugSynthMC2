@@ -1,0 +1,43 @@
+{
+ "protein": "cdk6",
+ "pdb": "5L2S",
+ "chain": "A",
+ "ligand_for_box": "6ZV",
+ "note": "CDK6 + abemaciclib, 2.27 A: an unrelated kinase, ATP site",
+ "title": "THE X-RAY CO-CRYSTAL STRUCTURE OF HUMAN CDK6 AND ABEMACICLIB.",
+ "residues": [
+  11,
+  301
+ ],
+ "n_residues": 263,
+ "gaps_after_residue": [
+  [
+   47,
+   55
+  ],
+  [
+   84,
+   93
+  ],
+  [
+   167,
+   181
+  ]
+ ],
+ "box": {
+  "center": [
+   22.452,
+   38.566,
+   -8.687
+  ],
+  "size": [
+   17.5,
+   21.5,
+   22.0
+  ],
+  "exhaustiveness": 32
+ },
+ "obabel": "Open Babel 3.1.1 -- Mar 31 2024 -- 06:39:03",
+ "prepared": "2026-12-17",
+ "receptor_file": "cdk6_5l2s.pdbqt"
+}

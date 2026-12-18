@@ -1,0 +1,26 @@
+#!/usr/bin/env python3
+"""Fake CPU Vina: reads the ligand PDBQT, prints a Vina-style affinity table."""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fake_common import affinity_for, die, log_call, mode  # noqa: E402
+
+log_call("vina")
+m = mode("FAKE_VINA_MODE")
+if m == "fail":
+    die(1, "vina failed")
+if m == "crash":
+    die(-11)
+if m == "garbage":
+    print("AutoDock Vina finished without a table")
+    sys.exit(0)
+ligand = sys.argv[sys.argv.index("--ligand") + 1]
+smiles = open(ligand).readline().split("SMILES ", 1)[1].strip()
+best = affinity_for(smiles)
+print("Scoring function : vina")
+print("mode |   affinity | dist from best mode")
+print("     | (kcal/mol) | rmsd l.b.| rmsd u.b.")
+print("-----+------------+----------+----------")
+print(f"   1    {best:9.3f}      0.000      0.000")
+print(f"   2    {best + 1.5:9.3f}      1.200      2.300")

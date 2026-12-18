@@ -1,0 +1,30 @@
+{
+ "protein": "esr1_antagonist",
+ "pdb": "3ERT",
+ "chain": "A",
+ "ligand_for_box": "OHT",
+ "note": "wild type, 4-hydroxytamoxifen (antagonist state: helix 12 displaced), 1.9 A",
+ "title": "HUMAN ESTROGEN RECEPTOR ALPHA LIGAND-BINDING DOMAIN IN COMPLEX WITH 4-",
+ "residues": [
+  306,
+  551
+ ],
+ "n_residues": 246,
+ "gaps_after_residue": [],
+ "box": {
+  "center": [
+   30.282,
+   -1.913,
+   24.206
+  ],
+  "size": [
+   20.5,
+   17.0,
+   21.0
+  ],
+  "exhaustiveness": 32
+ },
+ "obabel": "Open Babel 3.1.1 -- Mar 31 2024 -- 06:39:03",
+ "prepared": "2026-12-07",
+ "receptor_file": "esr1_3ert.pdbqt"
+}

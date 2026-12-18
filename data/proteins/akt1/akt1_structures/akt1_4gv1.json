@@ -1,0 +1,39 @@
+{
+ "protein": "akt1",
+ "pdb": "4GV1",
+ "chain": "A",
+ "ligand_for_box": "0XZ",
+ "note": "AKT1 + capivasertib, 1.49 A: another unrelated kinase, ATP site",
+ "title": "PKB ALPHA IN COMPLEX WITH AZD5363",
+ "residues": [
+  143,
+  477
+ ],
+ "n_residues": 329,
+ "gaps_after_residue": [
+  [
+   307,
+   309
+  ],
+  [
+   451,
+   457
+  ]
+ ],
+ "box": {
+  "center": [
+   -20.286,
+   3.748,
+   11.736
+  ],
+  "size": [
+   19.0,
+   18.5,
+   20.0
+  ],
+  "exhaustiveness": 32
+ },
+ "obabel": "Open Babel 3.1.1 -- Mar 31 2024 -- 06:39:03",
+ "prepared": "2026-12-17",
+ "receptor_file": "akt1_4gv1.pdbqt"
+}

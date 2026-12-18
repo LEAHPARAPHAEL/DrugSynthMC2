@@ -1,0 +1,5 @@
+run,smiles,round,binding_consensus,unidock_affinity,sa_score,qed,reward,labelled
+campaign_sample_gnrpa_vq,CN(c1ccccc1)c1ccc(-n2nc(C(=O)c3cnc[nH]3)c(Nc3ccccc3)cc2=O)cc1,2,0.7093172969590558,-11.308,2.704637592201092,0.3405843135771925,,False
+campaign_sample_gnrpa_vq,FC(F)(F)c1ccc2nccc(-c3nc(-c4ccccn4)ccc3Nc3cncnn3)c2c1,10,0.7033805858046367,-11.419,2.8977073915519664,0.4011692501158919,,False
+campaign_sample_gnrpa_vq,Cn1nccc1-c1nc(Nc2cnccc2Cc2cccc(O)c2)cc(Oc2ccccc2)n1,2,0.691655833715414,-11.481,2.740530323192246,0.3557347859652068,,False
+campaign_sample_gnrpa_vq,CN(c1cc(F)c(C(=O)Nc2ccccc2)c(-n2c(N)nnc2N)n1)c1ccccc1F,13,0.6877317262825517,-10.215,2.8683632808574746,0.4384518411901583,,False

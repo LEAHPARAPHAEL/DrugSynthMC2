@@ -1,0 +1,405 @@
+{
+ "scores": {
+  "Uni-Dock fast: Vina-type affinity, top pose": {
+   "n": 80,
+   "auroc": [
+    0.684375,
+    0.5658532151991231,
+    0.7967171717171717
+   ],
+   "auroc_size_removed": [
+    0.721875,
+    0.604996483375959,
+    0.8263098625319693
+   ],
+   "corr_size": -0.4033845607912959
+  },
+  "Uni-Dock fast + GenScore GT_0.0_1, top pose": {
+   "n": 80,
+   "auroc": [
+    0.78375,
+    0.6828555441431222,
+    0.8793190074067084
+   ],
+   "auroc_size_removed": [
+    0.751875,
+    0.646130893308066,
+    0.8571587301587301
+   ],
+   "corr_size": 0.14182183293969516
+  },
+  "Uni-Dock fast + GenScore GT_ft_0.5_1, top pose": {
+   "n": 80,
+   "auroc": [
+    0.746875,
+    0.6387145901838996,
+    0.8522732629564025
+   ],
+   "auroc_size_removed": [
+    0.72375,
+    0.613162624722504,
+    0.8318880061757349
+   ],
+   "corr_size": 0.1388695785097858
+  },
+  "Uni-Dock fast + GenScore GT_ft_1.0_1, top pose": {
+   "n": 80,
+   "auroc": [
+    0.769375,
+    0.6628215887663562,
+    0.8698527568922306
+   ],
+   "auroc_size_removed": [
+    0.74875,
+    0.6365758145363408,
+    0.8579981143934632
+   ],
+   "corr_size": 0.16821591045862494
+  },
+  "Uni-Dock fast + GenScore GatedGCN_ft_0.5_1, top pose": {
+   "n": 80,
+   "auroc": [
+    0.773125,
+    0.6687458654148335,
+    0.8674334985190248
+   ],
+   "auroc_size_removed": [
+    0.761875,
+    0.6528000336687412,
+    0.8593884361319575
+   ],
+   "corr_size": 0.12517101595712674
+  },
+  "Uni-Dock fast + GenScore mean of 4, top pose": {
+   "n": 80,
+   "auroc": [
+    0.76125,
+    0.6546426435406698,
+    0.8633457245325596
+   ],
+   "auroc_size_removed": [
+    0.75,
+    0.6434716330858962,
+    0.854206219508545
+   ],
+   "corr_size": 0.14560195927729266
+  },
+  "Uni-Dock fast + GenScore mean of 4, best pose": {
+   "n": 80,
+   "auroc": [
+    0.805,
+    0.7058331476530006,
+    0.8975615259222746
+   ],
+   "auroc_size_removed": [
+    0.784375,
+    0.6716649958228905,
+    0.8866796446839605
+   ],
+   "corr_size": 0.16161237521040034
+  },
+  "Uni-Dock balance: Vina-type affinity, top pose": {
+   "n": 80,
+   "auroc": [
+    0.7121875,
+    0.5925569262946014,
+    0.8196876619315644
+   ],
+   "auroc_size_removed": [
+    0.740625,
+    0.6266489769820972,
+    0.8480007504690431
+   ],
+   "corr_size": -0.3762319226741922
+  },
+  "Uni-Dock balance + GenScore GT_0.0_1, top pose": {
+   "n": 80,
+   "auroc": [
+    0.845,
+    0.7541590654750042,
+    0.9268514969876286
+   ],
+   "auroc_size_removed": [
+    0.820625,
+    0.7218840346645226,
+    0.9111237373737373
+   ],
+   "corr_size": 0.1503029658854085
+  },
+  "Uni-Dock balance + GenScore GT_ft_0.5_1, top pose": {
+   "n": 80,
+   "auroc": [
+    0.829375,
+    0.7335613627564848,
+    0.9150103383458646
+   ],
+   "auroc_size_removed": [
+    0.806875,
+    0.7064655766537652,
+    0.8993513642522788
+   ],
+   "corr_size": 0.14522231831977084
+  },
+  "Uni-Dock balance + GenScore GT_ft_1.0_1, top pose": {
+   "n": 80,
+   "auroc": [
+    0.845625,
+    0.754855436832181,
+    0.9283570278126965
+   ],
+   "auroc_size_removed": [
+    0.82125,
+    0.7246503157408862,
+    0.9116629076619897
+   ],
+   "corr_size": 0.18945855737158454
+  },
+  "Uni-Dock balance + GenScore GatedGCN_ft_0.5_1, top pose": {
+   "n": 80,
+   "auroc": [
+    0.866875,
+    0.781061556329849,
+    0.940952380952381
+   ],
+   "auroc_size_removed": [
+    0.851875,
+    0.7636312952600395,
+    0.9308284198113208
+   ],
+   "corr_size": 0.16087221900437768
+  },
+  "Uni-Dock balance + GenScore mean of 4, top pose": {
+   "n": 80,
+   "auroc": [
+    0.85,
+    0.7612670078716591,
+    0.9290404967496867
+   ],
+   "auroc_size_removed": [
+    0.82375,
+    0.7266316287878788,
+    0.9114074248120301
+   ],
+   "corr_size": 0.16132230832355596
+  },
+  "Uni-Dock balance + GenScore mean of 4, best pose": {
+   "n": 80,
+   "auroc": [
+    0.85625,
+    0.7649212243596212,
+    0.9358888888888889
+   ],
+   "auroc_size_removed": [
+    0.825625,
+    0.7249189754404773,
+    0.921444109443746
+   ],
+   "corr_size": 0.20249845551711987
+  },
+  "Uni-Dock detail: Vina-type affinity, top pose": {
+   "n": 80,
+   "auroc": [
+    0.6875,
+    0.5638091945766364,
+    0.7930175471230159
+   ],
+   "auroc_size_removed": [
+    0.735,
+    0.6234167980693421,
+    0.8377222617354196
+   ],
+   "corr_size": -0.4068431893753189
+  },
+  "Uni-Dock detail + GenScore GT_0.0_1, top pose": {
+   "n": 80,
+   "auroc": [
+    0.824375,
+    0.725871441298559,
+    0.9046739718614718
+   ],
+   "auroc_size_removed": [
+    0.799375,
+    0.6995553995128849,
+    0.8893837327694236
+   ],
+   "corr_size": 0.20226367119222227
+  },
+  "Uni-Dock detail + GenScore GT_ft_0.5_1, top pose": {
+   "n": 80,
+   "auroc": [
+    0.80125,
+    0.697927830130574,
+    0.8937997276346112
+   ],
+   "auroc_size_removed": [
+    0.78,
+    0.6749175377468061,
+    0.8755753797598963
+   ],
+   "corr_size": 0.21056971047335887
+  },
+  "Uni-Dock detail + GenScore GT_ft_1.0_1, top pose": {
+   "n": 80,
+   "auroc": [
+    0.82125,
+    0.7186520427569021,
+    0.9071638100698817
+   ],
+   "auroc_size_removed": [
+    0.808125,
+    0.7039313773928544,
+    0.9026219457102451
+   ],
+   "corr_size": 0.243893147323015
+  },
+  "Uni-Dock detail + GenScore GatedGCN_ft_0.5_1, top pose": {
+   "n": 80,
+   "auroc": [
+    0.85125,
+    0.7591076783459596,
+    0.9279493656015038
+   ],
+   "auroc_size_removed": [
+    0.831875,
+    0.7275010548684084,
+    0.9157508040827085
+   ],
+   "corr_size": 0.21180643780150715
+  },
+  "Uni-Dock detail + GenScore mean of 4, top pose": {
+   "n": 80,
+   "auroc": [
+    0.824375,
+    0.722175147572198,
+    0.9105691056910569
+   ],
+   "auroc_size_removed": [
+    0.80875,
+    0.7077884255504959,
+    0.9013765070316022
+   ],
+   "corr_size": 0.2179349505340199
+  },
+  "Uni-Dock detail + GenScore mean of 4, best pose": {
+   "n": 80,
+   "auroc": [
+    0.84,
+    0.7355862474383471,
+    0.9245844391646747
+   ],
+   "auroc_size_removed": [
+    0.81375,
+    0.7024579274041484,
+    0.9108169717890087
+   ],
+   "corr_size": 0.1897881900901659
+  },
+  "[GNINA] CNN affinity, top pose": {
+   "n": 80,
+   "auroc": [
+    0.825,
+    0.7329481421356421,
+    0.9111990464656375
+   ],
+   "auroc_size_removed": [
+    0.793125,
+    0.6932589566310497,
+    0.8837103658536586
+   ],
+   "corr_size": 0.2626745441107681
+  },
+  "[GNINA] Vina-type affinity, top pose": {
+   "n": 80,
+   "auroc": [
+    0.7425,
+    0.6306304400386847,
+    0.8419663363821138
+   ],
+   "auroc_size_removed": [
+    0.729375,
+    0.6105227942331867,
+    0.8337647171846341
+   ],
+   "corr_size": 0.12313144041598306
+  },
+  "[GNINA poses] + GenScore mean of 4, top pose": {
+   "n": 80,
+   "auroc": [
+    0.8625,
+    0.7828221120984279,
+    0.9380872713414634
+   ],
+   "auroc_size_removed": [
+    0.8425,
+    0.7555499999999999,
+    0.9281282242063492
+   ],
+   "corr_size": 0.09343944115119868
+  },
+  "[Boltz-2] binder probability": {
+   "n": 80,
+   "auroc": [
+    0.9575,
+    0.898120164410058,
+    0.9986982314837202
+   ],
+   "auroc_size_removed": [
+    0.951875,
+    0.8899783504434667,
+    0.9949877037810285
+   ],
+   "corr_size": 0.11866878734444172
+  },
+  "[CPU Vina of the search] -affinity": {
+   "n": 79,
+   "auroc": [
+    0.6525641025641026,
+    0.5245844414893617,
+    0.7599973393723393
+   ],
+   "auroc_size_removed": [
+    0.6762820512820513,
+    0.5480801622361724,
+    0.7836627832951363
+   ],
+   "corr_size": -0.20908423535105092
+  },
+  "[control] heavy atoms": {
+   "n": 80,
+   "auroc": [
+    0.61375,
+    0.48963032581453636,
+    0.7376961897350617
+   ],
+   "auroc_size_removed": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "corr_size": 1.0
+  }
+ },
+ "times": {
+  "fast": {
+   "ligand preparation (obabel)": 0.02,
+   "docking (one unidock call, whole batch)": 0.207,
+   "pose conversion": 0.002,
+   "GenScore, 4 models, poses of one molecule": 4.064556962025317,
+   "poses per molecule (mean)": 6.2
+  },
+  "balance": {
+   "ligand preparation (obabel)": 0.021,
+   "docking (one unidock call, whole batch)": 0.423,
+   "pose conversion": 0.002,
+   "GenScore, 4 models, poses of one molecule": 4.090367088607595,
+   "poses per molecule (mean)": 6.2875
+  },
+  "detail": {
+   "ligand preparation (obabel)": 0.02,
+   "docking (one unidock call, whole batch)": 0.51,
+   "pose conversion": 0.002,
+   "GenScore, 4 models, poses of one molecule": 4.047000000000001,
+   "poses per molecule (mean)": 6.1875
+  }
+ }
+}

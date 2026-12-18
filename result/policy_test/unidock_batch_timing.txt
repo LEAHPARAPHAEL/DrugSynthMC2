@@ -1,0 +1,6 @@
+batch    4: 1.695 s per molecule (128 molecules, 127 labelled, 32 calls, 6.8 s per call)
+batch    8: 1.240 s per molecule (128 molecules, 127 labelled, 16 calls, 9.9 s per call)
+batch   16: 0.885 s per molecule (128 molecules, 126 labelled, 8 calls, 14.2 s per call)
+batch   32: 0.533 s per molecule (128 molecules, 128 labelled, 4 calls, 17.1 s per call)
+batch   64: 0.558 s per molecule (128 molecules, 128 labelled, 2 calls, 35.7 s per call)
+batch  128: 0.644 s per molecule (128 molecules, 127 labelled, 1 calls, 82.4 s per call)

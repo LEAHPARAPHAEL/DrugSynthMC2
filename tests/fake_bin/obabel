@@ -1,0 +1,20 @@
+#!/usr/bin/env python3
+"""Fake Open Babel: `obabel in.sdf -O out.pdbqt -h --partialcharge eem`."""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fake_common import die, log_call, mode  # noqa: E402
+
+log_call("obabel")
+m = mode("FAKE_OBABEL_MODE")
+if m == "fail":
+    die(1, "obabel failed")
+src = sys.argv[1]
+out = sys.argv[sys.argv.index("-O") + 1]
+if m == "empty":
+    open(out, "w").close()
+    sys.exit(0)
+smiles = open(src).readline().split(" ", 1)[1].strip()
+with open(out, "w") as f:
+    f.write(f"REMARK SMILES {smiles}\nATOM      1  C   LIG A   1       0.000   0.000   0.000\n")

@@ -133,6 +133,7 @@ DEFAULT_RECEPTOR_FILES = {
     "ar_f876l_t877a": "ar_8fh1.pdbqt", "ar_l702h_h874y": "ar_8fh2.pdbqt", "ar_l702h_h874y_f876l_t877a": "ar_8fgy.pdbqt",
     "esr1_antagonist": "esr1_3ert.pdbqt", "esr1_y537s": "esr1_5dxe.pdbqt", "esr1_y537s_antagonist": "esr1_7ujc.pdbqt",
     "her2_yvma": "her2_8u8x.pdbqt",
+    "egfr": "egfr_1m17.pdbqt", "cdk6": "cdk6_5l2s.pdbqt", "akt1": "akt1_4gv1.pdbqt", "parp1": "parp1_7kk4.pdbqt",   # control proteins of the protein-swap test, never a campaign target
 }
 
 
@@ -417,7 +418,7 @@ class ProductConfig:
 
 
 # Binding oracles = a docking engine (unidock | gnina) with or without GenScore on its poses, plus the SA score.
-ORACLE_KINDS = ("unidock", "unidock_genscore", "gnina", "gnina_genscore", "unidock_cnn", "unidock_genscore_cnn", "sa_score", "qed")
+ORACLE_KINDS = ("unidock", "unidock_genscore", "gnina", "gnina_genscore", "unidock_cnn", "unidock_genscore_cnn", "sa_score", "qed", "boltz2")
 GENSCORE_MODELS = ("GT_0.0_1", "GT_0.5_1", "GT_ft_0.5_1", "GT_ft_1.0_1", "GatedGCN_0.5_1", "GatedGCN_ft_0.5_1", "GatedGCN_ft_1.0_1")
 UNIDOCK_MODES = ("fast", "balance", "detail")
 GNINA_CNN_SCORING = ("none", "rescore", "refinement", "metrorescore", "metrorefine", "all")
@@ -498,14 +499,16 @@ class GenscoreConfig:
             raise ValueError("oracle.genscore.score_poses must be >= 1")
 
 
-AUDIT_ORACLES = ("boltz2",)                   # kinds of the second tier (`audit.oracle`): too slow for `oracle.use`
+AUDIT_ORACLES = ("boltz2",)                   # kinds of the second tier (`audit.oracle`); `boltz2` is also a kind of `oracle.use` (the Boltz-labelled loop)
 BOLTZ2_COLUMNS = ("boltz2_prob", "boltz2_pic50")
 
 
 @dataclasses.dataclass
 class Boltz2Config:
-    """Boltz-2 co-folding + affinity head (kind `boltz2`, the audit tier: `audit.oracle`), run as `boltz predict` in its own
-    environment. About 70-90 s per molecule on the RTX 4060 after 5 minutes of start-up per call. Columns written:
+    """Boltz-2 co-folding + affinity head (kind `boltz2`: the audit tier `audit.oracle`, or the labeller of the loop in `oracle.use`,
+    2026-12-17), run as `boltz predict` in its own environment. About 70-90 s per molecule at the default settings, 25-30 s at the
+    reduced ones (`recycling_steps: 1`, `sampling_steps: 50`, `sampling_steps_affinity: 50`, `diffusion_samples_affinity: 1`:
+    Spearman 0.97 with the default labels, `EXPERIMENTS.md` 3.22), plus 2-5 minutes of start-up per call. Columns written:
     `boltz2_prob` (probability that the ligand is a binder, 0..1, higher = better) and `boltz2_pic50` (6 - log10 IC50 in
     micromolar, higher = better). The MSA of the protein is built once (the public MSA server can queue for half an hour:
     `evaluation/surrogates/CLAUDE.md`) and passed in the input; its first sequence is the query."""
@@ -513,6 +516,10 @@ class Boltz2Config:
     cache: str = "~/.boltz"                  # Boltz's download folder (checkpoints, CCD)
     msa: str = "data/proteins/{protein}/boltz2.a3m"     # the protein's alignment (a3m; {protein} / {name} are replaced)
     sequence: str = ""                       # protein sequence; "" = the first record of the MSA file
+    use_msa: bool = True                     # false = `msa: empty` in the input (the benchmark setting of 3.23: HER2 without alignment, AUROC 0.96);
+                                             # the MSA file is then only read for the sequence (not needed when `sequence` is given)
+    chunk: int = 0                           # molecules per `boltz predict` call AND per write into the buffer when it labels (0 = the whole batch):
+                                             # a stopped campaign loses at most one chunk
     recycling_steps: int = 3
     diffusion_samples: int = 1               # structure samples (the affinity head works on the first)
     sampling_steps: Optional[int] = None     # null = Boltz's default
@@ -525,8 +532,8 @@ class Boltz2Config:
     worker_python: str = ""                  # interpreter of the worker; "" = the `python` next to `binary`
 
     def __post_init__(self):
-        if min(self.recycling_steps, self.diffusion_samples) < 1 or self.timeout <= 0:
-            raise ValueError("oracle.boltz2: recycling_steps and diffusion_samples must be >= 1, timeout > 0")
+        if min(self.recycling_steps, self.diffusion_samples) < 1 or self.timeout <= 0 or self.chunk < 0:
+            raise ValueError("oracle.boltz2: recycling_steps and diffusion_samples must be >= 1, timeout > 0, chunk >= 0")
         for name in ("sampling_steps", "sampling_steps_affinity", "diffusion_samples_affinity"):
             if getattr(self, name) is not None and getattr(self, name) < 1:
                 raise ValueError(f"oracle.boltz2.{name} must be >= 1 (or null)")

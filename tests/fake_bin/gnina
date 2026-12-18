@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+"""Fake GNINA: docks every molecule of the multi-molecule SDF `--ligand` and writes `--num_modes` poses per molecule (the
+input coordinates, title = the molecule name) into `-o`, with the properties minimizedAffinity (-5 - 0.1 x heavy atoms - 0.5 x
+pose), CNNscore, CNNaffinity (5 + 0.1 x heavy atoms) and CNNaffinity_variance. FAKE_GNINA_MODE=fail exits 1; FAKE_GNINA_SKIP lists
+names that get no pose; with --score_only / --minimize one record per molecule (the CNN rescoring of a given pose); FAKE_GNINA_CRASH_OVER=N crashes (exit -11) on files of more than N molecules."""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fake_common import die, log_call, mode  # noqa: E402
+
+log_call("gnina")
+if mode("FAKE_GNINA_MODE") == "fail":
+    die(1, "gnina failed")
+args = sys.argv[1:]
+value = lambda flag: args[args.index(flag) + 1]
+skip = set(filter(None, os.environ.get("FAKE_GNINA_SKIP", "").split(",")))
+records = [r.strip("\n") for r in open(value("--ligand")).read().split("$$$$") if r.strip()]
+if len(records) > int(os.environ.get("FAKE_GNINA_CRASH_OVER", "1000000")):
+    die(-11, "segmentation fault")
+with open(value("-o"), "w") as out:
+    for record in records:
+        lines = record.split("\n")
+        body = record.split("M  END")[0] + "M  END\n"
+        name = lines[0].strip()
+        count = int(lines[3][:3])
+        heavy = sum(1 for l in lines[4:4 + count] if l[31:34].strip() != "H")
+        if name in skip:
+            continue
+        for k in range(1 if "--score_only" in args or "--minimize" in args else int(value("--num_modes"))):
+            out.write(body + f">  <minimizedAffinity>\n{-5 - 0.1 * heavy - 0.5 * k:.4f}\n\n>  <CNNscore>\n{0.9 - 0.05 * k:.4f}\n\n"
+                      f">  <CNNaffinity>\n{5 + 0.1 * heavy:.4f}\n\n>  <CNNaffinity_variance>\n0.1000\n\n$$$$\n")

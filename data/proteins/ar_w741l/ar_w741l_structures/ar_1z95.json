@@ -1,0 +1,35 @@
+{
+ "protein": "ar_w741l",
+ "pdb": "1Z95",
+ "chain": "A",
+ "ligand_for_box": "198",
+ "note": "W741L, R-bicalutamide: the antagonist-type pocket (helix 12 not sealed on the ligand), 1.8 A",
+ "title": "CRYSTAL STRUCTURE OF THE ANDROGEN RECEPTOR LIGAND-BINDING DOMAIN W741L",
+ "residues": [
+  672,
+  917
+ ],
+ "n_residues": 238,
+ "gaps_after_residue": [
+  [
+   843,
+   852
+  ]
+ ],
+ "box": {
+  "center": [
+   27.744,
+   3.191,
+   8.152
+  ],
+  "size": [
+   19.5,
+   18.5,
+   19.0
+  ],
+  "exhaustiveness": 32
+ },
+ "obabel": "Open Babel 3.1.1 -- Mar 31 2024 -- 06:39:03",
+ "prepared": "2026-12-07",
+ "receptor_file": "ar_1z95.pdbqt"
+}

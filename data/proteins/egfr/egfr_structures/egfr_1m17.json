@@ -1,0 +1,35 @@
+{
+ "protein": "egfr",
+ "pdb": "1M17",
+ "chain": "A",
+ "ligand_for_box": "AQ4",
+ "note": "EGFR kinase domain + erlotinib, 2.6 A: the closest relative of HER2 here (a positive control)",
+ "title": "EPIDERMAL GROWTH FACTOR RECEPTOR TYROSINE KINASE DOMAIN WITH 4-",
+ "residues": [
+  672,
+  995
+ ],
+ "n_residues": 312,
+ "gaps_after_residue": [
+  [
+   964,
+   977
+  ]
+ ],
+ "box": {
+  "center": [
+   21.697,
+   0.303,
+   52.093
+  ],
+  "size": [
+   26.0,
+   15.0,
+   17.5
+  ],
+  "exhaustiveness": 32
+ },
+ "obabel": "Open Babel 3.1.1 -- Mar 31 2024 -- 06:39:03",
+ "prepared": "2026-12-17",
+ "receptor_file": "egfr_1m17.pdbqt"
+}

@@ -1,0 +1,35 @@
+{
+ "protein": "ar_l702h_h874y",
+ "pdb": "8FH2",
+ "chain": "A",
+ "ligand_for_box": "DHT",
+ "note": "L702H + H874Y, DHT, 1.59 A; this entry numbers the residues +1 (L702H / H875Y)",
+ "title": "CRYSTAL STRUCTURE OF MUTANT ANDROGEN RECEPTOR LIGAND BINDING DOMAIN",
+ "residues": [
+  672,
+  918
+ ],
+ "n_residues": 245,
+ "gaps_after_residue": [
+  [
+   847,
+   850
+  ]
+ ],
+ "box": {
+  "center": [
+   0.58,
+   30.263,
+   5.285
+  ],
+  "size": [
+   16.5,
+   19.5,
+   15.0
+  ],
+  "exhaustiveness": 32
+ },
+ "obabel": "Open Babel 3.1.1 -- Mar 31 2024 -- 06:39:03",
+ "prepared": "2026-12-07",
+ "receptor_file": "ar_8fh2.pdbqt"
+}

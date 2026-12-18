@@ -1,0 +1,2867 @@
+{
+ "elapsed_seconds": 575,
+ "sets": {
+  "drugs (reference, in-sample)": {
+   "rows": 9348,
+   "removed": {},
+   "eligible": 9348,
+   "tested": 2000,
+   "variants": {
+    "as configured": {
+     "built": 0.937,
+     "n": 2000,
+     "reasons": [
+      [
+       "molecular weight below the minimum",
+       58
+      ],
+      [
+       "aromatic ring atom outside the classes of the catalogue (N with 3 bonds, charge 1)",
+       8
+      ],
+      [
+       "aromatic ring atom outside the classes of the catalogue (C with 3 bonds, charge 0)",
+       3
+      ],
+      [
+       "aromatic atom without an aromatic ring that can be built as a unit",
+       3
+      ],
+      [
+       "fused ring tail sccc: this fused ring tail (s,c,c,c=O) is in fewer than min_count molecules",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: S[H0](-c,-c,=O)",
+       2
+      ],
+      [
+       "fused ring tail ccccc: this fused ring tail (c,c,c,c,c=O) is in fewer than min_count molecules",
+       2
+      ],
+      [
+       "fused ring tail cocc: this fused ring tail (c=O,o,c,c) is in fewer than min_count molecules",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-c,-c,-c,-c)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['c', 'n', 'c', 'nH', 'c=O', 'n'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "fused ring tail nsn: this fused ring tail (n,s,n) is in fewer than min_count molecules",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['c=O', 'nH', 'c', 'c', 's'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=S,~nh,~s)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H1](-S,-nh)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-F,-F,-O,-c)",
+       1
+      ],
+      [
+       "aromatic neighbour that no ring can fuse",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H2](-Cl,-O)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: nh[H1](~c,~s)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-N,-S,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](-S,~c,~o)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N+[H0](-C,-C,-O,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-Cl,-N,=C)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=O,~o,~s)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: nh[H0](-N,~c,~n)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-O,-nh,=O)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-Cl,-c,=N)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=S,~c,~nh)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H1](-Cl,-S)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-O,-S,=S)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H2](-N,-nh)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['nH', 'c', 'c', 'c=O', 'c', 'n'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-F,-c,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-S,-S,=N)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](-O,~n,~o)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H0](-c,-c,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: O[H0](-N,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: o[H0](~n,~nh)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-F,=C)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H0](-Cl,-Cl,-S)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-C,-c,-nh)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: nh[H1](~c,~o)",
+       1
+      ],
+      [
+       "atom C: not legal here (weight bound, ring caps, kekulization or environment of the attachment)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['n', 'nH', 'c=O', 'c=O', 'nH', 'c'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['n', 'c', 'c', 'c', 'nH', 'c', 'c', 'c', 'n', 'c', 'c', 'c', 'nH', 'c', 'c', 'c'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-N,-O,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](~n,~nh,~nh)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: S[H0](-S,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-F,-F,=C)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: S[H0](-C,-N)",
+       1
+      ],
+      [
+       "ring of 28 atoms outside the ring size caps",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H0](-Cl,=C)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-C,-F,-O)",
+       1
+      ],
+      [
+       "more rings than max_rings",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['c', 'c', 'c', 'c', 'c=O', 'c', 'c'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "aromatic ring would be fused on 3 existing atoms (peri-fusion or ring closed by other means)",
+       1
+      ]
+     ]
+    },
+    "as configured, first atom carbon": {
+     "built": 0.9245,
+     "n": 2000,
+     "reasons": [
+      [
+       "molecular weight below the minimum",
+       58
+      ],
+      [
+       "no aliphatic carbon to start from (the first atom of the generator is a carbon)",
+       24
+      ],
+      [
+       "aromatic ring atom outside the classes of the catalogue (N with 3 bonds, charge 1)",
+       8
+      ],
+      [
+       "aromatic atom without an aromatic ring that can be built as a unit",
+       4
+      ],
+      [
+       "aromatic ring atom outside the classes of the catalogue (C with 3 bonds, charge 0)",
+       3
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['c=O', 'nH', 'c', 'c', 's'] (seen in < min_count molecules, or unusable)",
+       2
+      ],
+      [
+       "fused ring tail sccc: this fused ring tail (s,c,c,c=O) is in fewer than min_count molecules",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: S[H0](-c,-c,=O)",
+       2
+      ],
+      [
+       "fused ring tail ccccc: this fused ring tail (c,c,c,c,c=O) is in fewer than min_count molecules",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-c,-c,-c,-c)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['c', 'n', 'c', 'nH', 'c=O', 'n'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "fused ring tail nsn: this fused ring tail (n,s,n) is in fewer than min_count molecules",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=S,~nh,~s)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H1](-S,-nh)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-F,-F,-O,-c)",
+       1
+      ],
+      [
+       "aromatic neighbour that no ring can fuse",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H2](-Cl,-O)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: nh[H1](~c,~s)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-N,-S,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](-S,~c,~o)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N+[H0](-C,-C,-O,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-Cl,-N,=C)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=O,~o,~s)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: nh[H0](-N,~c,~n)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-O,-nh,=O)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-Cl,-c,=N)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=S,~c,~nh)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H1](-Cl,-S)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-O,-S,=S)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H2](-N,-nh)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['nH', 'c', 'c', 'c=O', 'c', 'n'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-F,-c,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-S,-S,=N)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](-O,~n,~o)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H0](-c,-c,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: O[H0](-N,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: o[H0](~n,~nh)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-F,=C)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H0](-Cl,-Cl,-S)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-C,-c,-nh)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: nh[H1](~c,~o)",
+       1
+      ],
+      [
+       "atom C: not legal here (weight bound, ring caps, kekulization or environment of the attachment)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['n', 'nH', 'c=O', 'c=O', 'nH', 'c'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['n', 'c', 'c', 'c', 'nH', 'c', 'c', 'c', 'n', 'c', 'c', 'c', 'nH', 'c', 'c', 'c'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-N,-O,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](~n,~nh,~nh)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: S[H0](-S,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-F,-F,=C)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: S[H0](-C,-N)",
+       1
+      ],
+      [
+       "ring of 28 atoms outside the ring size caps",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H0](-Cl,=C)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-C,-F,-O)",
+       1
+      ],
+      [
+       "more rings than max_rings",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['c', 'c', 'c', 'c', 'c=O', 'c', 'c'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "aromatic ring would be fused on 3 existing atoms (peri-fusion or ring closed by other means)",
+       1
+      ]
+     ]
+    },
+    "permissive (weight 100-1500, no ring caps)": {
+     "built": 0.961,
+     "n": 2000,
+     "reasons": [
+      [
+       "molecular weight below the minimum",
+       9
+      ],
+      [
+       "aromatic ring atom outside the classes of the catalogue (N with 3 bonds, charge 1)",
+       8
+      ],
+      [
+       "aromatic atom without an aromatic ring that can be built as a unit",
+       4
+      ],
+      [
+       "aromatic ring atom outside the classes of the catalogue (C with 3 bonds, charge 0)",
+       3
+      ],
+      [
+       "fused ring tail sccc: this fused ring tail (s,c,c,c=O) is in fewer than min_count molecules",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: S[H0](-c,-c,=O)",
+       2
+      ],
+      [
+       "fused ring tail ccccc: this fused ring tail (c,c,c,c,c=O) is in fewer than min_count molecules",
+       2
+      ],
+      [
+       "fused ring tail cocc: this fused ring tail (c=O,o,c,c) is in fewer than min_count molecules",
+       1
+      ],
+      [
+       "first atom O: a molecule cannot start from O here (its bare environment cannot be finished within the weight bounds)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-c,-c,-c,-c)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['c', 'n', 'c', 'nH', 'c=O', 'n'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "fused ring tail nsn: this fused ring tail (n,s,n) is in fewer than min_count molecules",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['c=O', 'nH', 'c', 'c', 's'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=S,~nh,~s)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H1](-S,-nh)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-F,-F,-O,-c)",
+       1
+      ],
+      [
+       "aromatic neighbour that no ring can fuse",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H2](-Cl,-O)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: nh[H1](~c,~s)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-N,-S,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](-S,~c,~o)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N+[H0](-C,-C,-O,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-Cl,-N,=C)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=O,~o,~s)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: nh[H0](-N,~c,~n)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-O,-nh,=O)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-Cl,-c,=N)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=S,~c,~nh)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H1](-Cl,-S)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-O,-S,=S)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H2](-N,-nh)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['nH', 'c', 'c', 'c=O', 'c', 'n'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-F,-c,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-S,-S,=N)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H0](-C,-C,-Cl)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](-O,~n,~o)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H0](-c,-c,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: O[H0](-N,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: o[H0](~n,~nh)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-F,=C)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H0](-Cl,-Cl,-S)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-C,-c,-nh)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: nh[H1](~c,~o)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['n', 'nH', 'c=O', 'c=O', 'nH', 'c'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['n', 'c', 'c', 'c', 'nH', 'c', 'c', 'c', 'n', 'c', 'c', 'c', 'nH', 'c', 'c', 'c'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-N,-O,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](~n,~nh,~nh)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: S[H0](-S,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-F,-F,=C)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: S[H0](-C,-N)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H0](-Cl,=C)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-C,-F,-O)",
+       1
+      ],
+      [
+       "no non-aromatic atom to start from (every atom is aromatic: the generator starts from an atom, not a ring)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['c', 'c', 'c', 'c', 'c=O', 'c', 'c'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "aromatic ring would be fused on 3 existing atoms (peri-fusion or ring closed by other means)",
+       1
+      ]
+     ]
+    }
+   },
+   "weight_over_800": 0.0
+  },
+  "AR ligands (ChEMBL)": {
+   "rows": 2594,
+   "removed": {
+    "element:Br": 122,
+    "element:I": 16,
+    "element:P": 1,
+    "element:Si": 5,
+    "charged": 36
+   },
+   "eligible": 2414,
+   "tested": 2000,
+   "variants": {
+    "as configured": {
+     "built": 0.9865,
+     "n": 2000,
+     "reasons": [
+      [
+       "atom environment not in the whitelist: c[H0](=N,~c,~o)",
+       8
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](-Cl,~c,~o)",
+       2
+      ],
+      [
+       "no non-aromatic atom to start from (every atom is aromatic: the generator starts from an atom, not a ring)",
+       2
+      ],
+      [
+       "molecular weight above the maximum",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-F,-F,=C)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-F,=C)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-S,-S,-c)",
+       1
+      ],
+      [
+       "fused ring tail conc: this fused ring tail (c=O,o,n,c) is in fewer than min_count molecules",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-N,-N,-N)",
+       1
+      ],
+      [
+       "fused ring tail cnoc: this fused ring tail (c,n,o,c=O) is in fewer than min_count molecules",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-N,-O,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H2](-Cl,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H2](-O,-S)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-Cl,#C)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-Cl,=C)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-Cl,-F,-F)",
+       1
+      ],
+      [
+       "fused ring tail nsn: this fused ring tail (n,s,n) is in fewer than min_count molecules",
+       1
+      ]
+     ]
+    },
+    "as configured, first atom carbon": {
+     "built": 0.976,
+     "n": 2000,
+     "reasons": [
+      [
+       "no aliphatic carbon to start from (the first atom of the generator is a carbon)",
+       20
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=N,~c,~o)",
+       8
+      ],
+      [
+       "aromatic atom without an aromatic ring that can be built as a unit",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](-Cl,~c,~o)",
+       2
+      ],
+      [
+       "molecular weight above the maximum",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-F,-F,=C)",
+       1
+      ],
+      [
+       "fused ring tail ccoc: this fused ring tail (c,c,o,c=O) is in fewer than min_count molecules",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-F,=C)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-S,-S,-c)",
+       1
+      ],
+      [
+       "fused ring tail conc: this fused ring tail (c=O,o,n,c) is in fewer than min_count molecules",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-N,-N,-N)",
+       1
+      ],
+      [
+       "fused ring tail cnoc: this fused ring tail (c,n,o,c=O) is in fewer than min_count molecules",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-N,-O,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H2](-Cl,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H2](-O,-S)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-Cl,#C)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-Cl,=C)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-Cl,-F,-F)",
+       1
+      ],
+      [
+       "fused ring tail nsn: this fused ring tail (n,s,n) is in fewer than min_count molecules",
+       1
+      ]
+     ]
+    },
+    "permissive (weight 100-1500, no ring caps)": {
+     "built": 0.9875,
+     "n": 2000,
+     "reasons": [
+      [
+       "atom environment not in the whitelist: c[H0](=N,~c,~o)",
+       8
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](-Cl,~c,~o)",
+       2
+      ],
+      [
+       "no non-aromatic atom to start from (every atom is aromatic: the generator starts from an atom, not a ring)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-F,-F,=C)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-F,=C)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-S,-S,-c)",
+       1
+      ],
+      [
+       "fused ring tail conc: this fused ring tail (c=O,o,n,c) is in fewer than min_count molecules",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-N,-N,-N)",
+       1
+      ],
+      [
+       "fused ring tail cnoc: this fused ring tail (c,n,o,c=O) is in fewer than min_count molecules",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-N,-O,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H2](-Cl,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H2](-O,-S)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-Cl,#C)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-Cl,=C)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-Cl,-F,-F)",
+       1
+      ],
+      [
+       "fused ring tail nsn: this fused ring tail (n,s,n) is in fewer than min_count molecules",
+       1
+      ]
+     ]
+    }
+   },
+   "weight_over_800": 0.001
+  },
+  "HER2 ligands (ChEMBL)": {
+   "rows": 2231,
+   "removed": {
+    "element:Br": 264,
+    "element:I": 19,
+    "element:P": 11
+   },
+   "eligible": 1937,
+   "tested": 1937,
+   "variants": {
+    "as configured": {
+     "built": 0.9741868869385648,
+     "n": 1937,
+     "reasons": [
+      [
+       "fused ring tail nnn: this fused ring tail (n,n,n) is in fewer than min_count molecules",
+       12
+      ],
+      [
+       "molecular weight above the maximum",
+       6
+      ],
+      [
+       "atom environment not in the whitelist: nh[H0](-N,~c,~n)",
+       5
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-C,-N,-nh)",
+       4
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](-F,~n,~n)",
+       3
+      ],
+      [
+       "aromatic ring atom outside the classes of the catalogue (C with 3 bonds, charge 0)",
+       3
+      ],
+      [
+       "aromatic atom without an aromatic ring that can be built as a unit",
+       3
+      ],
+      [
+       "aromatic atom shared by three rings or not a plain carbon / bridgehead nitrogen (peri-fused system)",
+       2
+      ],
+      [
+       "no non-aromatic atom to start from (every atom is aromatic: the generator starts from an atom, not a ring)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: C[H2](-F,-O)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-Cl,=C)",
+       1
+      ],
+      [
+       "molecular weight below the minimum",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-S,-S,=N)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: O[H0](-N,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-C,-F,-N)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-c,-c,-c,-nh)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['nH', 'c=O', 'c', 'c', 'c=O'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "aromatic ring atom outside the classes of the catalogue (N with 3 bonds, charge 1)",
+       1
+      ],
+      [
+       "fused ring tail cocc: this fused ring tail (c=O,o,c,c) is in fewer than min_count molecules",
+       1
+      ]
+     ]
+    },
+    "as configured, first atom carbon": {
+     "built": 0.966959215281363,
+     "n": 1937,
+     "reasons": [
+      [
+       "no aliphatic carbon to start from (the first atom of the generator is a carbon)",
+       18
+      ],
+      [
+       "fused ring tail nnn: this fused ring tail (n,n,n) is in fewer than min_count molecules",
+       12
+      ],
+      [
+       "molecular weight above the maximum",
+       6
+      ],
+      [
+       "atom environment not in the whitelist: nh[H0](-N,~c,~n)",
+       5
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-C,-N,-nh)",
+       4
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](-F,~n,~n)",
+       3
+      ],
+      [
+       "aromatic ring atom outside the classes of the catalogue (C with 3 bonds, charge 0)",
+       3
+      ],
+      [
+       "aromatic atom without an aromatic ring that can be built as a unit",
+       2
+      ],
+      [
+       "aromatic atom shared by three rings or not a plain carbon / bridgehead nitrogen (peri-fused system)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: C[H2](-F,-O)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-Cl,=C)",
+       1
+      ],
+      [
+       "molecular weight below the minimum",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-S,-S,=N)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: O[H0](-N,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-C,-F,-N)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-c,-c,-c,-nh)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['nH', 'c=O', 'c', 'c', 'c=O'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "aromatic ring atom outside the classes of the catalogue (N with 3 bonds, charge 1)",
+       1
+      ]
+     ]
+    },
+    "permissive (weight 100-1500, no ring caps)": {
+     "built": 0.9778007227671657,
+     "n": 1937,
+     "reasons": [
+      [
+       "fused ring tail nnn: this fused ring tail (n,n,n) is in fewer than min_count molecules",
+       12
+      ],
+      [
+       "atom environment not in the whitelist: nh[H0](-N,~c,~n)",
+       5
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-C,-N,-nh)",
+       4
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](-F,~n,~n)",
+       3
+      ],
+      [
+       "aromatic ring atom outside the classes of the catalogue (C with 3 bonds, charge 0)",
+       3
+      ],
+      [
+       "aromatic atom without an aromatic ring that can be built as a unit",
+       3
+      ],
+      [
+       "aromatic atom shared by three rings or not a plain carbon / bridgehead nitrogen (peri-fused system)",
+       2
+      ],
+      [
+       "no non-aromatic atom to start from (every atom is aromatic: the generator starts from an atom, not a ring)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: C[H2](-F,-O)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-Cl,=C)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-S,-S,=N)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: O[H0](-N,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-C,-F,-N)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-c,-c,-c,-nh)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['nH', 'c=O', 'c', 'c', 'c=O'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "aromatic ring atom outside the classes of the catalogue (N with 3 bonds, charge 1)",
+       1
+      ],
+      [
+       "fused ring tail cocc: this fused ring tail (c=O,o,c,c) is in fewer than min_count molecules",
+       1
+      ]
+     ]
+    }
+   },
+   "weight_over_800": 0.003097573567372225
+  },
+  "DUD-E AR actives": {
+   "rows": 269,
+   "removed": {
+    "element:Br": 7,
+    "element:I": 8
+   },
+   "eligible": 254,
+   "tested": 254,
+   "variants": {
+    "as configured": {
+     "built": 0.9763779527559056,
+     "n": 254,
+     "reasons": [
+      [
+       "fused ring tail nsn: this fused ring tail (n,s,n) is in fewer than min_count molecules",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-F,=C)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-N,-N,-N)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-Cl,#C)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-O,-S,=N)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](-S,~c,~o)",
+       1
+      ]
+     ]
+    },
+    "as configured, first atom carbon": {
+     "built": 0.9724409448818898,
+     "n": 254,
+     "reasons": [
+      [
+       "fused ring tail nsn: this fused ring tail (n,s,n) is in fewer than min_count molecules",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-F,=C)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-N,-N,-N)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-Cl,#C)",
+       1
+      ],
+      [
+       "no aliphatic carbon to start from (the first atom of the generator is a carbon)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-O,-S,=N)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](-S,~c,~o)",
+       1
+      ]
+     ]
+    },
+    "permissive (weight 100-1500, no ring caps)": {
+     "built": 0.9763779527559056,
+     "n": 254,
+     "reasons": [
+      [
+       "fused ring tail nsn: this fused ring tail (n,s,n) is in fewer than min_count molecules",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-F,=C)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-N,-N,-N)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-Cl,#C)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-O,-S,=N)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](-S,~c,~o)",
+       1
+      ]
+     ]
+    }
+   },
+   "weight_over_800": 0.0
+  },
+  "DUD-E AR decoys (ZINC)": {
+   "rows": 14350,
+   "removed": {
+    "element:I": 625,
+    "element:Br": 3504,
+    "charged": 138,
+    "element:H": 58,
+    "duplicate": 294,
+    "element:P": 34
+   },
+   "eligible": 9697,
+   "tested": 2000,
+   "variants": {
+    "as configured": {
+     "built": 0.909,
+     "n": 2000,
+     "reasons": [
+      [
+       "atom environment not in the whitelist: C[H2](-Cl,-c)",
+       19
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-C,-Cl,-c)",
+       10
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-N,-O,=C)",
+       9
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-C,=c)",
+       8
+      ],
+      [
+       "aromatic ring atom outside the classes of the catalogue (C with 3 bonds, charge 0)",
+       7
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=C,~c,~c)",
+       7
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=S,~nh,~s)",
+       6
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-O,-c,=N)",
+       6
+      ],
+      [
+       "atom environment not in the whitelist: N[H2](-nh)",
+       6
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](-nh,~n,~s)",
+       6
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](~n,~nh,~nh)",
+       6
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-S,-S,-c)",
+       5
+      ],
+      [
+       "fused ring tail nsn: this fused ring tail (n,s,n) is in fewer than min_count molecules",
+       4
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-N,-N,-S)",
+       4
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-C,=c)",
+       3
+      ],
+      [
+       "aromatic atom shared by three rings or not a plain carbon / bridgehead nitrogen (peri-fused system)",
+       3
+      ],
+      [
+       "atom environment not in the whitelist: N[H0](-S,=c)",
+       3
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](=N,=O)",
+       3
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-S,-S,=N)",
+       3
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-C,-Cl,-Cl)",
+       3
+      ],
+      [
+       "atom environment not in the whitelist: N[H1](-C,-nh)",
+       3
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-Cl,-c,-c)",
+       3
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-C,-Cl,-N)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=S,~n,~nh)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: n[H0](~n,~s)",
+       2
+      ],
+      [
+       "aromatic ring atom outside the classes of the catalogue (N with 3 bonds, charge 1)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: C[H2](-N,-nh)",
+       2
+      ],
+      [
+       "no non-aromatic atom to start from (every atom is aromatic: the generator starts from an atom, not a ring)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: S[H0](-C,-N)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-Cl,-Cl,-Cl,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H0](-S,=S)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['c=S', 'nH', 'c', 'n', 'nH'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-Cl,=C)",
+       1
+      ],
+      [
+       "fused ring tail ncn: this fused ring tail (nH,c=S,nH) is in fewer than min_count molecules",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-O,-O,=N)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-S,-S,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-N,-S,-S,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-N,-c,-nh)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-Cl,=O)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H1](-N,-S)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-C,-Cl,-S)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-N,-S,-S)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-N,-N,-S,-S)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=S,~s,~s)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=C,~c,~s)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=S,~c,~nh)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=O,~o,~s)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-F,-F,-N)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: s[H0](~c,~s)",
+       1
+      ],
+      [
+       "fused ring tail con: this fused ring tail (c,o,n) is in fewer than min_count molecules",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=N,~c,~o)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['c=O', 'c', 'n', 'nH', 'c=S', 'nH'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['c=O', 'nH', 'c', 'c', 's'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H0](-C,-C,-F)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H1](-O,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H0](-c,-c,-c)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['c=O', 'c', 'c', 'c', 'c', 'nH'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-S,-nh,=S)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-S,-c,=C)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H0](-C,-C,-Cl)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](-O,~c,~o)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-N,=c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=S,~c,~s)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-c,=c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=O,~c,~s)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-N,-N,-c)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['nH', 'c', 'c', 's', 'c=O'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "fused ring tail ccc: not legal here (aromatic system not kekulizable, weight bound, ring caps or environments of the fusion atoms)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: nh[H0](-O,~c,~n)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-N,-O,-c)",
+       1
+      ]
+     ]
+    },
+    "as configured, first atom carbon": {
+     "built": 0.899,
+     "n": 2000,
+     "reasons": [
+      [
+       "no aliphatic carbon to start from (the first atom of the generator is a carbon)",
+       22
+      ],
+      [
+       "atom environment not in the whitelist: C[H2](-Cl,-c)",
+       19
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-C,-Cl,-c)",
+       10
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-N,-O,=C)",
+       9
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-C,=c)",
+       8
+      ],
+      [
+       "aromatic ring atom outside the classes of the catalogue (C with 3 bonds, charge 0)",
+       7
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=C,~c,~c)",
+       7
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=S,~nh,~s)",
+       6
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-O,-c,=N)",
+       6
+      ],
+      [
+       "atom environment not in the whitelist: N[H2](-nh)",
+       6
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](-nh,~n,~s)",
+       6
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](~n,~nh,~nh)",
+       6
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-S,-S,-c)",
+       5
+      ],
+      [
+       "aromatic atom shared by three rings or not a plain carbon / bridgehead nitrogen (peri-fused system)",
+       4
+      ],
+      [
+       "fused ring tail nsn: this fused ring tail (n,s,n) is in fewer than min_count molecules",
+       4
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-N,-N,-S)",
+       4
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-C,=c)",
+       3
+      ],
+      [
+       "atom environment not in the whitelist: N[H0](-S,=c)",
+       3
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](=N,=O)",
+       3
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-S,-S,=N)",
+       3
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-C,-Cl,-Cl)",
+       3
+      ],
+      [
+       "atom environment not in the whitelist: N[H1](-C,-nh)",
+       3
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-Cl,-c,-c)",
+       3
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-C,-Cl,-N)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=S,~n,~nh)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: n[H0](~n,~s)",
+       2
+      ],
+      [
+       "aromatic ring atom outside the classes of the catalogue (N with 3 bonds, charge 1)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: C[H2](-N,-nh)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: S[H0](-C,-N)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-Cl,-Cl,-Cl,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H0](-S,=S)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['c=S', 'nH', 'c', 'n', 'nH'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-Cl,=C)",
+       1
+      ],
+      [
+       "fused ring tail ncn: this fused ring tail (nH,c=S,nH) is in fewer than min_count molecules",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-O,-O,=N)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-S,-S,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-N,-S,-S,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-N,-c,-nh)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-Cl,=O)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H1](-N,-S)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-C,-Cl,-S)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-N,-S,-S)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-N,-N,-S,-S)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=S,~s,~s)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=C,~c,~s)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=S,~c,~nh)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=O,~o,~s)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-F,-F,-N)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: s[H0](~c,~s)",
+       1
+      ],
+      [
+       "fused ring tail con: this fused ring tail (c,o,n) is in fewer than min_count molecules",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=N,~c,~o)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['c=O', 'c', 'n', 'nH', 'c=S', 'nH'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['c=O', 'nH', 'c', 'c', 's'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H0](-C,-C,-F)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H1](-O,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H0](-c,-c,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-S,-nh,=S)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-S,-c,=C)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H0](-C,-C,-Cl)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](-O,~c,~o)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-N,=c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=S,~c,~s)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-c,=c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=O,~c,~s)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-N,-N,-c)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['nH', 'c', 'c', 's', 'c=O'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "fused ring tail ccc: not legal here (aromatic system not kekulizable, weight bound, ring caps or environments of the fusion atoms)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: nh[H0](-O,~c,~n)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-N,-O,-c)",
+       1
+      ]
+     ]
+    },
+    "permissive (weight 100-1500, no ring caps)": {
+     "built": 0.909,
+     "n": 2000,
+     "reasons": [
+      [
+       "atom environment not in the whitelist: C[H2](-Cl,-c)",
+       19
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-C,-Cl,-c)",
+       10
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-N,-O,=C)",
+       9
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-C,=c)",
+       8
+      ],
+      [
+       "aromatic ring atom outside the classes of the catalogue (C with 3 bonds, charge 0)",
+       7
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=C,~c,~c)",
+       7
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=S,~nh,~s)",
+       6
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-O,-c,=N)",
+       6
+      ],
+      [
+       "atom environment not in the whitelist: N[H2](-nh)",
+       6
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](-nh,~n,~s)",
+       6
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](~n,~nh,~nh)",
+       6
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-S,-S,-c)",
+       5
+      ],
+      [
+       "fused ring tail nsn: this fused ring tail (n,s,n) is in fewer than min_count molecules",
+       4
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-N,-N,-S)",
+       4
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-C,=c)",
+       3
+      ],
+      [
+       "aromatic atom shared by three rings or not a plain carbon / bridgehead nitrogen (peri-fused system)",
+       3
+      ],
+      [
+       "atom environment not in the whitelist: N[H0](-S,=c)",
+       3
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](=N,=O)",
+       3
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-S,-S,=N)",
+       3
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-C,-Cl,-Cl)",
+       3
+      ],
+      [
+       "atom environment not in the whitelist: N[H1](-C,-nh)",
+       3
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-Cl,-c,-c)",
+       3
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-C,-Cl,-N)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=S,~n,~nh)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: n[H0](~n,~s)",
+       2
+      ],
+      [
+       "aromatic ring atom outside the classes of the catalogue (N with 3 bonds, charge 1)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: C[H2](-N,-nh)",
+       2
+      ],
+      [
+       "no non-aromatic atom to start from (every atom is aromatic: the generator starts from an atom, not a ring)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: S[H0](-C,-N)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-Cl,-Cl,-Cl,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H0](-S,=S)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['c=S', 'nH', 'c', 'n', 'nH'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-Cl,=C)",
+       1
+      ],
+      [
+       "fused ring tail ncn: this fused ring tail (nH,c=S,nH) is in fewer than min_count molecules",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-O,-O,=N)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-S,-S,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-N,-S,-S,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-N,-c,-nh)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-Cl,=O)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H1](-N,-S)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-C,-Cl,-S)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-N,-S,-S)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-N,-N,-S,-S)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=S,~s,~s)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=C,~c,~s)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=S,~c,~nh)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=O,~o,~s)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-F,-F,-N)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: s[H0](~c,~s)",
+       1
+      ],
+      [
+       "fused ring tail con: this fused ring tail (c,o,n) is in fewer than min_count molecules",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=N,~c,~o)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['c=O', 'c', 'n', 'nH', 'c=S', 'nH'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['c=O', 'nH', 'c', 'c', 's'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H0](-C,-C,-F)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H1](-O,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H0](-c,-c,-c)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['c=O', 'c', 'c', 'c', 'c', 'nH'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-S,-nh,=S)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-S,-c,=C)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H0](-C,-C,-Cl)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](-O,~c,~o)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-N,=c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=S,~c,~s)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-c,=c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=O,~c,~s)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-N,-N,-c)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['nH', 'c', 'c', 's', 'c=O'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "fused ring tail ccc: not legal here (aromatic system not kekulizable, weight bound, ring caps or environments of the fusion atoms)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: nh[H0](-O,~c,~n)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-N,-O,-c)",
+       1
+      ]
+     ]
+    }
+   },
+   "weight_over_800": 0.0
+  },
+  "DUD-E kinase decoys (ZINC)": {
+   "rows": 160850,
+   "removed": {
+    "duplicate": 25782,
+    "element:Br": 13757,
+    "element:I": 824,
+    "element:H": 392,
+    "element:P": 504,
+    "charged": 198,
+    "unparsable": 1
+   },
+   "eligible": 119392,
+   "tested": 2000,
+   "variants": {
+    "as configured": {
+     "built": 0.835,
+     "n": 2000,
+     "reasons": [
+      [
+       "atom environment not in the whitelist: C[H0](-C,-C,=c)",
+       71
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-N,-O,=C)",
+       40
+      ],
+      [
+       "aromatic ring atom outside the classes of the catalogue (C with 3 bonds, charge 0)",
+       34
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=C,~c,~c)",
+       32
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-N,-N,-S)",
+       21
+      ],
+      [
+       "atom environment not in the whitelist: N[H2](-nh)",
+       20
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](-S,~c,~o)",
+       7
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-O,-c,=N)",
+       7
+      ],
+      [
+       "atom environment not in the whitelist: N[H1](-C,-nh)",
+       6
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](~n,~nh,~nh)",
+       6
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](-O,~c,~o)",
+       6
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-C,=c)",
+       5
+      ],
+      [
+       "fused ring tail nsn: this fused ring tail (n,s,n) is in fewer than min_count molecules",
+       5
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-N,-c,-nh)",
+       5
+      ],
+      [
+       "atom environment not in the whitelist: N[H1](-N,-N)",
+       4
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=N,~c,~o)",
+       4
+      ],
+      [
+       "atom environment not in the whitelist: N[H0](-S,=c)",
+       4
+      ],
+      [
+       "atom environment not in the whitelist: C[H2](-N,-nh)",
+       4
+      ],
+      [
+       "atom environment not in the whitelist: N[H1](-N,-S)",
+       3
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-c,=c)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](-nh,~n,~nh)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: S[H0](-C,-N)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=C,~c,~s)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=S,~n,~nh)",
+       2
+      ],
+      [
+       "molecular weight below the minimum",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-N,-nh,=C)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-N,-O,-S)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: n[H0](~n,~s)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-c,=c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: nh[H0](-C,~c,~o)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: s[H0](~c,~s)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](-nh,~n,~s)",
+       1
+      ],
+      [
+       "fused ring tail noc: this fused ring tail (n,o,c) is in fewer than min_count molecules",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['nH', 'c=S', 'nH', 'n', 'c'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H0](-N,-S,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-C,-Cl,-c)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['c', 'c', 's', 'c=O', 'nH'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](-nh,~c,~nh)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['n', 'c', 'nH', 'c=S', 'nH'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=S,~c,~s)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-N,-O,-c)",
+       1
+      ],
+      [
+       "aromatic atom without an aromatic ring that can be built as a unit",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: nh[H0](-F,~c,~c)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['c=S', 'nH', 'c', 'n', 'nH'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-S,-c,=C)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['nH', 'c', 'c', 's', 'c=O'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-S,#N)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H0](-N,-c,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-S,-S,-c)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['c=O', 'nH', 'c', 'c', 's'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-N,-S,-S)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H1](-C,-Cl)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-O,=c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-N,=c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: S[H0](-c,-c,=O)",
+       1
+      ],
+      [
+       "fused ring tail ncoc: this fused ring tail (n,c,o,c=O) is in fewer than min_count molecules",
+       1
+      ]
+     ]
+    },
+    "as configured, first atom carbon": {
+     "built": 0.8335,
+     "n": 2000,
+     "reasons": [
+      [
+       "atom environment not in the whitelist: C[H0](-C,-C,=c)",
+       71
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-N,-O,=C)",
+       40
+      ],
+      [
+       "aromatic ring atom outside the classes of the catalogue (C with 3 bonds, charge 0)",
+       34
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=C,~c,~c)",
+       32
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-N,-N,-S)",
+       21
+      ],
+      [
+       "atom environment not in the whitelist: N[H2](-nh)",
+       20
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](-S,~c,~o)",
+       7
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-O,-c,=N)",
+       7
+      ],
+      [
+       "atom environment not in the whitelist: N[H1](-C,-nh)",
+       6
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](~n,~nh,~nh)",
+       6
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](-O,~c,~o)",
+       6
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-C,=c)",
+       5
+      ],
+      [
+       "fused ring tail nsn: this fused ring tail (n,s,n) is in fewer than min_count molecules",
+       5
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-N,-c,-nh)",
+       5
+      ],
+      [
+       "atom environment not in the whitelist: N[H1](-N,-N)",
+       4
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=N,~c,~o)",
+       4
+      ],
+      [
+       "atom environment not in the whitelist: N[H0](-S,=c)",
+       4
+      ],
+      [
+       "atom environment not in the whitelist: C[H2](-N,-nh)",
+       4
+      ],
+      [
+       "no aliphatic carbon to start from (the first atom of the generator is a carbon)",
+       3
+      ],
+      [
+       "atom environment not in the whitelist: N[H1](-N,-S)",
+       3
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-c,=c)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](-nh,~n,~nh)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: S[H0](-C,-N)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=C,~c,~s)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=S,~n,~nh)",
+       2
+      ],
+      [
+       "molecular weight below the minimum",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-N,-nh,=C)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-N,-O,-S)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: n[H0](~n,~s)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-c,=c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: nh[H0](-C,~c,~o)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: s[H0](~c,~s)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](-nh,~n,~s)",
+       1
+      ],
+      [
+       "fused ring tail noc: this fused ring tail (n,o,c) is in fewer than min_count molecules",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['nH', 'c=S', 'nH', 'n', 'c'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H0](-N,-S,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-C,-Cl,-c)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['c', 'c', 's', 'c=O', 'nH'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](-nh,~c,~nh)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['n', 'c', 'nH', 'c=S', 'nH'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=S,~c,~s)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-N,-O,-c)",
+       1
+      ],
+      [
+       "aromatic atom without an aromatic ring that can be built as a unit",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: nh[H0](-F,~c,~c)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['c=S', 'nH', 'c', 'n', 'nH'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-S,-c,=C)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['nH', 'c', 'c', 's', 'c=O'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-S,#N)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H0](-N,-c,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-S,-S,-c)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['c=O', 'nH', 'c', 'c', 's'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-N,-S,-S)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H1](-C,-Cl)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-O,=c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-N,=c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: S[H0](-c,-c,=O)",
+       1
+      ],
+      [
+       "fused ring tail ncoc: this fused ring tail (n,c,o,c=O) is in fewer than min_count molecules",
+       1
+      ]
+     ]
+    },
+    "permissive (weight 100-1500, no ring caps)": {
+     "built": 0.835,
+     "n": 2000,
+     "reasons": [
+      [
+       "atom environment not in the whitelist: C[H0](-C,-C,=c)",
+       71
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-N,-O,=C)",
+       40
+      ],
+      [
+       "aromatic ring atom outside the classes of the catalogue (C with 3 bonds, charge 0)",
+       34
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=C,~c,~c)",
+       32
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-N,-N,-S)",
+       21
+      ],
+      [
+       "atom environment not in the whitelist: N[H2](-nh)",
+       20
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](-S,~c,~o)",
+       7
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-O,-c,=N)",
+       7
+      ],
+      [
+       "atom environment not in the whitelist: N[H1](-C,-nh)",
+       6
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](~n,~nh,~nh)",
+       6
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](-O,~c,~o)",
+       6
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-C,=c)",
+       5
+      ],
+      [
+       "fused ring tail nsn: this fused ring tail (n,s,n) is in fewer than min_count molecules",
+       5
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-N,-c,-nh)",
+       5
+      ],
+      [
+       "atom environment not in the whitelist: N[H1](-N,-N)",
+       4
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=N,~c,~o)",
+       4
+      ],
+      [
+       "atom environment not in the whitelist: N[H0](-S,=c)",
+       4
+      ],
+      [
+       "atom environment not in the whitelist: C[H2](-N,-nh)",
+       4
+      ],
+      [
+       "atom environment not in the whitelist: N[H1](-N,-S)",
+       3
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-c,=c)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](-nh,~n,~nh)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: S[H0](-C,-N)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=C,~c,~s)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=S,~n,~nh)",
+       2
+      ],
+      [
+       "molecular weight below the minimum",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-N,-nh,=C)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-N,-O,-S)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: n[H0](~n,~s)",
+       2
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-c,=c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: nh[H0](-C,~c,~o)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: s[H0](~c,~s)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](-nh,~n,~s)",
+       1
+      ],
+      [
+       "fused ring tail noc: this fused ring tail (n,o,c) is in fewer than min_count molecules",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['nH', 'c=S', 'nH', 'n', 'c'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H0](-N,-S,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-C,-Cl,-c)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['c', 'c', 's', 'c=O', 'nH'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](-nh,~c,~nh)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['n', 'c', 'nH', 'c=S', 'nH'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: c[H0](=S,~c,~s)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-N,-O,-c)",
+       1
+      ],
+      [
+       "aromatic atom without an aromatic ring that can be built as a unit",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: nh[H0](-F,~c,~c)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['c=S', 'nH', 'c', 'n', 'nH'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-S,-c,=C)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['nH', 'c', 'c', 's', 'c=O'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-S,#N)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H0](-N,-c,-c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-S,-S,-c)",
+       1
+      ],
+      [
+       "no aromatic unit of the catalogue for the ring ['c=O', 'nH', 'c', 'c', 's'] (seen in < min_count molecules, or unusable)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H1](-N,-S,-S)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: N[H1](-C,-Cl)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-O,=c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: C[H0](-C,-N,=c)",
+       1
+      ],
+      [
+       "atom environment not in the whitelist: S[H0](-c,-c,=O)",
+       1
+      ],
+      [
+       "fused ring tail ncoc: this fused ring tail (n,c,o,c=O) is in fewer than min_count molecules",
+       1
+      ]
+     ]
+    }
+   },
+   "weight_over_800": 0.0
+  }
+ }
+}

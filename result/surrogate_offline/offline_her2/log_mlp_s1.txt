@@ -1,0 +1,11 @@
+mlp: 5224 train, 344 validation, 1391 to predict, targets ['genscore_mean', 'unidock_affinity'], device cuda
+parameters: 6,820,354
+epoch   0 train 0.2639 validation 0.3747 best 0.3747 (1 s)
+epoch   1 train 0.1718 validation 0.3279 best 0.3279 (1 s)
+epoch   2 train 0.1455 validation 0.3255 best 0.3255 (2 s)
+epoch   3 train 0.1265 validation 0.3040 best 0.3040 (2 s)
+epoch   5 train 0.0989 validation 0.3264 best 0.3040 (3 s)
+epoch  10 train 0.0637 validation 0.3252 best 0.3040 (5 s)
+epoch  15 train 0.0427 validation 0.3281 best 0.3040 (6 s)
+epoch  20 train 0.0336 validation 0.3371 best 0.3040 (8 s)
+wrote result/surrogate_offline/offline_her2/pred_mlp_s1.csv (1391 molecules, best validation 0.3040, 9 s)

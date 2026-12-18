@@ -75,6 +75,11 @@ TARGETS = {
     "esr1_y537s_antagonist": Target("7UJC", "A", "RAL", "esr1_7ujc", "previous", "Y537S, raloxifene (a SERM bound to the mutant), 1.78 A"),
     # --- HER2 (breast cancer)
     "her2_yvma": Target("8U8X", "A", "W9N", "her2_8u8x", "previous", "kinase domain, the exon-20 YVMA insertion (the common HER2 insertion mutant), 1.69 A"),
+    # --- control proteins of the protein-swap test of the docking scorers (2026-12-17, `evaluation/docking_audit/protein_swap.py`): never a target of a campaign
+    "egfr": Target("1M17", "A", "AQ4", "egfr_1m17", "previous", "EGFR kinase domain + erlotinib, 2.6 A: the closest relative of HER2 here (a positive control)"),
+    "cdk6": Target("5L2S", "A", "6ZV", "cdk6_5l2s", "previous", "CDK6 + abemaciclib, 2.27 A: an unrelated kinase, ATP site"),
+    "akt1": Target("4GV1", "A", "0XZ", "akt1_4gv1", "previous", "AKT1 + capivasertib, 1.49 A: another unrelated kinase, ATP site"),
+    "parp1": Target("7KK4", "A", "09L", "parp1_7kk4", "previous", "PARP1 catalytic domain + olaparib, 1.96 A: a non-kinase enzyme"),
 }
 BASE_PROTEINS = ("ar", "esr1", "her2")    # prepared when no --protein is given (the defaults of the search)
 

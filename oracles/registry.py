@@ -34,9 +34,9 @@ _FACTORIES = {"unidock": _binding("unidock", False), "unidock_genscore": _bindin
               "gnina": _binding("gnina", False), "gnina_genscore": _binding("gnina", True),
               "unidock_cnn": _binding("unidock", False, True), "unidock_genscore_cnn": _binding("unidock", True, True),
               "sa_score": _sa_score,
-              "qed": _qed}
+              "qed": _qed, "boltz2": _boltz2}
 assert set(_FACTORIES) == set(ORACLE_KINDS)
-_AUDIT_FACTORIES = {"boltz2": _boltz2}          # too slow for `oracle.use`: only the campaign's audit tier asks for them
+_AUDIT_FACTORIES = {"boltz2": _boltz2}          # the kinds the campaign's audit tier may use (also in `oracle.use` for boltz2)
 assert set(_AUDIT_FACTORIES) == set(AUDIT_ORACLES)
 
 

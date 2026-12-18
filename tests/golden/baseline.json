@@ -1,0 +1,1728 @@
+{
+ "playouts_empty_table": {
+  "empty_w0": [
+   {
+    "atoms": [
+     1,
+     0,
+     1
+    ],
+    "lip": 1.166666667,
+    "smiles": "C=S(=O)",
+    "tokens": 3
+   },
+   {
+    "atoms": [
+     2,
+     1,
+     0
+    ],
+    "lip": 1.2,
+    "smiles": "CC#N",
+    "tokens": 4
+   },
+   {
+    "atoms": [
+     2,
+     1,
+     0
+    ],
+    "lip": 1.2,
+    "smiles": "C1#C(SNS1)",
+    "tokens": 10
+   },
+   {
+    "atoms": [
+     1,
+     0,
+     0
+    ],
+    "lip": 0.166666667,
+    "smiles": "CF",
+    "tokens": 2
+   },
+   {
+    "atoms": [
+     1,
+     0,
+     0
+    ],
+    "lip": 0.166666667,
+    "smiles": "CF",
+    "tokens": 2
+   },
+   {
+    "atoms": [
+     1,
+     0,
+     0
+    ],
+    "lip": 0.166666667,
+    "smiles": "CCl",
+    "tokens": 2
+   },
+   {
+    "atoms": [
+     1,
+     0,
+     1
+    ],
+    "lip": 1.166666667,
+    "smiles": "C=S(=O)",
+    "tokens": 3
+   },
+   {
+    "atoms": [
+     2,
+     1,
+     0
+    ],
+    "lip": 0.333333333,
+    "smiles": "CNCCl",
+    "tokens": 4
+   },
+   {
+    "atoms": [
+     2,
+     0,
+     1
+    ],
+    "lip": 0.3,
+    "smiles": "COC(F)(F)(F)",
+    "tokens": 3
+   },
+   {
+    "atoms": [
+     5,
+     0,
+     2
+    ],
+    "lip": 0.919607843,
+    "smiles": "CS(=O)(=O)CC#CSC(F)(F)(F)",
+    "tokens": 8
+   },
+   {
+    "atoms": [
+     3,
+     0,
+     2
+    ],
+    "lip": 0.5,
+    "smiles": "CS(=O)CS(=O)(C(F)(F)(F))",
+    "tokens": 7
+   },
+   {
+    "atoms": [
+     1,
+     1,
+     1
+    ],
+    "lip": 1.09047619,
+    "smiles": "CSN=O",
+    "tokens": 5
+   },
+   {
+    "atoms": [
+     3,
+     2,
+     6
+    ],
+    "lip": 1.006060606,
+    "smiles": "CS(=O)(=O)NS(=O)(=O)(CNC=S(=O)(=O))",
+    "tokens": 11
+   },
+   {
+    "atoms": [
+     1,
+     0,
+     0
+    ],
+    "lip": 0.166666667,
+    "smiles": "CF",
+    "tokens": 2
+   },
+   {
+    "atoms": [
+     3,
+     0,
+     0
+    ],
+    "lip": 0.366666667,
+    "smiles": "CCC(F)(F)(F)",
+    "tokens": 3
+   },
+   {
+    "atoms": [
+     3,
+     1,
+     0
+    ],
+    "lip": 1.2,
+    "smiles": "C1(=C=C=NS1)F",
+    "tokens": 13
+   },
+   {
+    "atoms": [
+     3,
+     1,
+     0
+    ],
+    "lip": 0.5,
+    "smiles": "CNSCSCCl",
+    "tokens": 7
+   },
+   {
+    "atoms": [
+     2,
+     0,
+     2
+    ],
+    "lip": 0.366666667,
+    "smiles": "CS(=O)(=O)C(F)(F)(F)",
+    "tokens": 3
+   },
+   {
+    "atoms": [
+     4,
+     2,
+     5
+    ],
+    "lip": 0.833333333,
+    "smiles": "CONNCS(=O)(=O)CS(=O)(=O)CF",
+    "tokens": 10
+   },
+   {
+    "atoms": [
+     1,
+     0,
+     0
+    ],
+    "lip": 0.166666667,
+    "smiles": "CCl",
+    "tokens": 2
+   },
+   {
+    "atoms": [
+     1,
+     1,
+     0
+    ],
+    "lip": 1.1,
+    "smiles": "C#N",
+    "tokens": 3
+   },
+   {
+    "atoms": [
+     3,
+     1,
+     4
+    ],
+    "lip": 0.6,
+    "smiles": "CONS(=O)(=O)COC(F)(F)(F)",
+    "tokens": 7
+   },
+   {
+    "atoms": [
+     10,
+     3,
+     6
+    ],
+    "lip": 1.3,
+    "smiles": "C1(C2(CSC#CS(N2S(=O)(=O)C(F)(F)(F)))SCN1S(=O)C3S(=O)(NSC3=O))S(=O)(C(F)(F)(F))",
+    "tokens": 40
+   },
+   {
+    "atoms": [
+     2,
+     4,
+     0
+    ],
+    "lip": 0.912121212,
+    "smiles": "C1#C(NNN1(S(N)))",
+    "tokens": 16
+   },
+   {
+    "atoms": [
+     2,
+     0,
+     0
+    ],
+    "lip": 0.266666667,
+    "smiles": "CC(F)(F)(F)",
+    "tokens": 2
+   },
+   {
+    "atoms": [
+     2,
+     3,
+     0
+    ],
+    "lip": 1.266666667,
+    "smiles": "CN=NC#N",
+    "tokens": 7
+   },
+   {
+    "atoms": [
+     2,
+     0,
+     0
+    ],
+    "lip": 0.266666667,
+    "smiles": "CC(F)(F)(F)",
+    "tokens": 2
+   },
+   {
+    "atoms": [
+     1,
+     0,
+     0
+    ],
+    "lip": 0.166666667,
+    "smiles": "CCl",
+    "tokens": 2
+   },
+   {
+    "atoms": [
+     7,
+     1,
+     1
+    ],
+    "lip": 0.933333333,
+    "smiles": "CCCS(=O)(CSCCNC(F)(F)(F))",
+    "tokens": 12
+   },
+   {
+    "atoms": [
+     2,
+     0,
+     2
+    ],
+    "lip": 0.966666667,
+    "smiles": "CS(=O)C=O",
+    "tokens": 5
+   },
+   {
+    "atoms": [
+     3,
+     0,
+     2
+    ],
+    "lip": 0.466666667,
+    "smiles": "CS(=O)C(Cl)OCCl",
+    "tokens": 9
+   },
+   {
+    "atoms": [
+     2,
+     0,
+     1
+    ],
+    "lip": 0.3,
+    "smiles": "C(O(C(F)(F)(F)))F",
+    "tokens": 8
+   },
+   {
+    "atoms": [
+     5,
+     1,
+     2
+    ],
+    "lip": 0.933333333,
+    "smiles": "CCOC#CS(=O)(NC(F)(F)(F))",
+    "tokens": 11
+   },
+   {
+    "atoms": [
+     2,
+     1,
+     1
+    ],
+    "lip": 0.4,
+    "smiles": "CS(=O)NC(F)(F)(F)",
+    "tokens": 4
+   },
+   {
+    "atoms": [
+     2,
+     1,
+     2
+    ],
+    "lip": 0.433333333,
+    "smiles": "CS(=O)(=O)NC(F)(F)(F)",
+    "tokens": 4
+   },
+   {
+    "atoms": [
+     2,
+     0,
+     1
+    ],
+    "lip": 0.333333333,
+    "smiles": "CS(=O)C(F)(F)(F)",
+    "tokens": 3
+   },
+   {
+    "atoms": [
+     2,
+     2,
+     0
+    ],
+    "lip": 0.933333333,
+    "smiles": "CN=NC(F)(F)(F)",
+    "tokens": 5
+   },
+   {
+    "atoms": [
+     1,
+     0,
+     0
+    ],
+    "lip": 0.166666667,
+    "smiles": "CCl",
+    "tokens": 2
+   },
+   {
+    "atoms": [
+     1,
+     0,
+     0
+    ],
+    "lip": 0.166666667,
+    "smiles": "CCl",
+    "tokens": 2
+   },
+   {
+    "atoms": [
+     5,
+     1,
+     5
+    ],
+    "lip": 0.833333333,
+    "smiles": "COCOCS(=O)NOCOC(F)(F)(F)",
+    "tokens": 11
+   }
+  ],
+  "empty_w1": [
+   {
+    "atoms": [
+     2,
+     0,
+     0
+    ],
+    "lip": 0.266666667,
+    "smiles": "CC(F)(F)(F)",
+    "tokens": 2
+   },
+   {
+    "atoms": [
+     3,
+     1,
+     0
+    ],
+    "lip": 0.966666667,
+    "smiles": "C#CNC(F)(F)(F)",
+    "tokens": 5
+   },
+   {
+    "atoms": [
+     11,
+     3,
+     2
+    ],
+    "lip": 1.580645161,
+    "smiles": "C1(=CS(C2N(CC#C(C2C1C(F)(F)(F)))(S(=O)C#N)))NO(CF)",
+    "tokens": 37
+   },
+   {
+    "atoms": [
+     3,
+     2,
+     1
+    ],
+    "lip": 0.6,
+    "smiles": "CS(=O)N(C(F)(F)(F))NS(C(F)(F)(F))",
+    "tokens": 11
+   },
+   {
+    "atoms": [
+     3,
+     0,
+     2
+    ],
+    "lip": 0.912121212,
+    "smiles": "CCOC=O",
+    "tokens": 6
+   },
+   {
+    "atoms": [
+     2,
+     0,
+     0
+    ],
+    "lip": 0.266666667,
+    "smiles": "CC(F)(F)(F)",
+    "tokens": 2
+   },
+   {
+    "atoms": [
+     1,
+     0,
+     1
+    ],
+    "lip": 1.133333333,
+    "smiles": "C=O",
+    "tokens": 3
+   },
+   {
+    "atoms": [
+     4,
+     0,
+     0
+    ],
+    "lip": 0.533333333,
+    "smiles": "CC(SCS)C(F)(F)(F)",
+    "tokens": 8
+   },
+   {
+    "atoms": [
+     4,
+     2,
+     0
+    ],
+    "lip": 1.4,
+    "smiles": "C1=C(NN=C1Cl)C(F)(F)(F)",
+    "tokens": 13
+   },
+   {
+    "atoms": [
+     2,
+     1,
+     0
+    ],
+    "lip": 0.333333333,
+    "smiles": "CNC(F)(F)(F)",
+    "tokens": 3
+   },
+   {
+    "atoms": [
+     2,
+     0,
+     0
+    ],
+    "lip": 0.3,
+    "smiles": "CS(C(F)(F)(F))",
+    "tokens": 5
+   },
+   {
+    "atoms": [
+     3,
+     1,
+     2
+    ],
+    "lip": 0.566666667,
+    "smiles": "CS(=O)CS(=O)NC(F)(F)(F)",
+    "tokens": 6
+   },
+   {
+    "atoms": [
+     1,
+     0,
+     0
+    ],
+    "lip": 0.166666667,
+    "smiles": "CCl",
+    "tokens": 2
+   },
+   {
+    "atoms": [
+     1,
+     0,
+     0
+    ],
+    "lip": 0.166666667,
+    "smiles": "CCl",
+    "tokens": 2
+   },
+   {
+    "atoms": [
+     2,
+     0,
+     0
+    ],
+    "lip": 0.266666667,
+    "smiles": "CC(F)(F)(F)",
+    "tokens": 2
+   },
+   {
+    "atoms": [
+     1,
+     0,
+     1
+    ],
+    "lip": 0.2,
+    "smiles": "C(O)Cl",
+    "tokens": 5
+   },
+   {
+    "atoms": [
+     2,
+     0,
+     2
+    ],
+    "lip": 0.366666667,
+    "smiles": "CS(=O)(=O)CCl",
+    "tokens": 4
+   },
+   {
+    "atoms": [
+     2,
+     2,
+     2
+    ],
+    "lip": 0.894871795,
+    "smiles": "C=NS(=O)(=O)(NCF)",
+    "tokens": 9
+   },
+   {
+    "atoms": [
+     1,
+     0,
+     0
+    ],
+    "lip": 0.166666667,
+    "smiles": "CCl",
+    "tokens": 2
+   },
+   {
+    "atoms": [
+     1,
+     0,
+     0
+    ],
+    "lip": 1.133333333,
+    "smiles": "C=S",
+    "tokens": 3
+   },
+   {
+    "atoms": [
+     1,
+     0,
+     0
+    ],
+    "lip": 0.166666667,
+    "smiles": "CCl",
+    "tokens": 2
+   },
+   {
+    "atoms": [
+     1,
+     0,
+     0
+    ],
+    "lip": 0.166666667,
+    "smiles": "CCl",
+    "tokens": 2
+   },
+   {
+    "atoms": [
+     5,
+     3,
+     1
+    ],
+    "lip": 0.985714286,
+    "smiles": "CC1(NCN=N1)CS(=O)C(F)(F)(F)",
+    "tokens": 14
+   },
+   {
+    "atoms": [
+     3,
+     0,
+     0
+    ],
+    "lip": 0.366666667,
+    "smiles": "C1(S(CS(C1)))F",
+    "tokens": 14
+   },
+   {
+    "atoms": [
+     1,
+     2,
+     0
+    ],
+    "lip": 1.09047619,
+    "smiles": "C=1S(NSN1)",
+    "tokens": 10
+   },
+   {
+    "atoms": [
+     3,
+     1,
+     0
+    ],
+    "lip": 1.016666667,
+    "smiles": "C1C(#CNS1)",
+    "tokens": 10
+   },
+   {
+    "atoms": [
+     1,
+     2,
+     3
+    ],
+    "lip": 0.912121212,
+    "smiles": "CONS(=O)(N=O)",
+    "tokens": 9
+   },
+   {
+    "atoms": [
+     2,
+     0,
+     0
+    ],
+    "lip": 0.266666667,
+    "smiles": "CC(F)(F)(F)",
+    "tokens": 2
+   },
+   {
+    "atoms": [
+     4,
+     0,
+     2
+    ],
+    "lip": 0.533333333,
+    "smiles": "CCOCOC(F)(F)(F)",
+    "tokens": 6
+   },
+   {
+    "atoms": [
+     3,
+     5,
+     3
+    ],
+    "lip": 0.766666667,
+    "smiles": "CNOC1N(NNN1S(=O))O(C(F)(F)(F))",
+    "tokens": 17
+   },
+   {
+    "atoms": [
+     1,
+     0,
+     0
+    ],
+    "lip": 0.166666667,
+    "smiles": "CF",
+    "tokens": 2
+   },
+   {
+    "atoms": [
+     2,
+     0,
+     0
+    ],
+    "lip": 0.266666667,
+    "smiles": "CCCl",
+    "tokens": 3
+   },
+   {
+    "atoms": [
+     2,
+     0,
+     1
+    ],
+    "lip": 0.3,
+    "smiles": "COC(F)(F)(F)",
+    "tokens": 3
+   },
+   {
+    "atoms": [
+     1,
+     0,
+     0
+    ],
+    "lip": 0.166666667,
+    "smiles": "CCl",
+    "tokens": 2
+   },
+   {
+    "atoms": [
+     2,
+     0,
+     1
+    ],
+    "lip": 0.333333333,
+    "smiles": "CS(=O)C(F)(F)(F)",
+    "tokens": 3
+   },
+   {
+    "atoms": [
+     2,
+     0,
+     0
+    ],
+    "lip": 0.266666667,
+    "smiles": "CC(F)(F)(F)",
+    "tokens": 2
+   },
+   {
+    "atoms": [
+     3,
+     1,
+     0
+    ],
+    "lip": 1.2,
+    "smiles": "C1#C(SC=N1)",
+    "tokens": 11
+   },
+   {
+    "atoms": [
+     2,
+     0,
+     0
+    ],
+    "lip": 1.09047619,
+    "smiles": "CC=S",
+    "tokens": 4
+   },
+   {
+    "atoms": [
+     3,
+     3,
+     1
+    ],
+    "lip": 0.7,
+    "smiles": "CS(N(NS(=O)C(F)(F)(F))NS(C(F)(F)(F)))",
+    "tokens": 15
+   },
+   {
+    "atoms": [
+     2,
+     0,
+     0
+    ],
+    "lip": 0.3,
+    "smiles": "CSCCl",
+    "tokens": 4
+   }
+  ]
+ },
+ "playouts_table": {
+  "table_w0": [
+   {
+    "atoms": [
+     1,
+     0,
+     2
+    ],
+    "lip": 1.2,
+    "smiles": "C=S(=O)(=O)",
+    "tokens": 3
+   },
+   {
+    "atoms": [
+     2,
+     1,
+     0
+    ],
+    "lip": 1.2,
+    "smiles": "CC#N",
+    "tokens": 4
+   },
+   {
+    "atoms": [
+     4,
+     1,
+     0
+    ],
+    "lip": 0.912121212,
+    "smiles": "C1#C(SNC1C(F)(F)(F))",
+    "tokens": 11
+   },
+   {
+    "atoms": [
+     1,
+     0,
+     0
+    ],
+    "lip": 0.166666667,
+    "smiles": "CF",
+    "tokens": 2
+   },
+   {
+    "atoms": [
+     1,
+     0,
+     0
+    ],
+    "lip": 0.166666667,
+    "smiles": "CF",
+    "tokens": 2
+   },
+   {
+    "atoms": [
+     1,
+     0,
+     0
+    ],
+    "lip": 0.166666667,
+    "smiles": "CCl",
+    "tokens": 2
+   },
+   {
+    "atoms": [
+     1,
+     0,
+     1
+    ],
+    "lip": 1.166666667,
+    "smiles": "C=S(=O)",
+    "tokens": 3
+   },
+   {
+    "atoms": [
+     4,
+     4,
+     5
+    ],
+    "lip": 0.966666667,
+    "smiles": "CNCO(NS(=O)(=O)NS(=O)(=O)CNC(F)(F)(F))",
+    "tokens": 13
+   },
+   {
+    "atoms": [
+     2,
+     0,
+     1
+    ],
+    "lip": 0.3,
+    "smiles": "COC(F)(F)(F)",
+    "tokens": 3
+   },
+   {
+    "atoms": [
+     4,
+     2,
+     2
+    ],
+    "lip": 0.8,
+    "smiles": "CS(=O)(=O)CCSNSN(C(F)(F)(F))(S)",
+    "tokens": 14
+   },
+   {
+    "atoms": [
+     2,
+     2,
+     1
+    ],
+    "lip": 0.5,
+    "smiles": "CS(=O)NNSC(F)(F)(F)",
+    "tokens": 6
+   },
+   {
+    "atoms": [
+     2,
+     1,
+     0
+    ],
+    "lip": 0.366666667,
+    "smiles": "CSNC(F)(F)(F)",
+    "tokens": 4
+   },
+   {
+    "atoms": [
+     5,
+     2,
+     4
+    ],
+    "lip": 1.05,
+    "smiles": "CS(=O)(=O)NNCS(C#CS(=O)(=O)C(F)(F)(F))",
+    "tokens": 13
+   },
+   {
+    "atoms": [
+     1,
+     0,
+     0
+    ],
+    "lip": 0.166666667,
+    "smiles": "CF",
+    "tokens": 2
+   },
+   {
+    "atoms": [
+     2,
+     0,
+     2
+    ],
+    "lip": 0.966666667,
+    "smiles": "CC=S(=O)(=O)",
+    "tokens": 4
+   },
+   {
+    "atoms": [
+     3,
+     2,
+     0
+    ],
+    "lip": 1.333333333,
+    "smiles": "C1C(N=C=NS1)F",
+    "tokens": 13
+   },
+   {
+    "atoms": [
+     4,
+     4,
+     6
+    ],
+    "lip": 1.0,
+    "smiles": "CNNNS(=O)(=O)NS(=O)(=O)CS(=O)(=O)(CS(C(F)(F)(F)))",
+    "tokens": 16
+   },
+   {
+    "atoms": [
+     2,
+     0,
+     2
+    ],
+    "lip": 0.366666667,
+    "smiles": "CS(=O)(=O)C(F)(F)(F)",
+    "tokens": 3
+   },
+   {
+    "atoms": [
+     2,
+     2,
+     2
+    ],
+    "lip": 0.5,
+    "smiles": "CONONSC(F)(F)(F)",
+    "tokens": 7
+   },
+   {
+    "atoms": [
+     1,
+     0,
+     0
+    ],
+    "lip": 0.166666667,
+    "smiles": "CCl",
+    "tokens": 2
+   },
+   {
+    "atoms": [
+     1,
+     1,
+     0
+    ],
+    "lip": 1.1,
+    "smiles": "C#N",
+    "tokens": 3
+   },
+   {
+    "atoms": [
+     2,
+     1,
+     1
+    ],
+    "lip": 0.366666667,
+    "smiles": "CONC(F)(F)(F)",
+    "tokens": 4
+   },
+   {
+    "atoms": [
+     5,
+     1,
+     3
+    ],
+    "lip": 0.933333333,
+    "smiles": "C1C(#C(N(S(=O)(=O)1)CS(=O)C(F)(F)(F)))",
+    "tokens": 17
+   },
+   {
+    "atoms": [
+     3,
+     2,
+     0
+    ],
+    "lip": 1.266666667,
+    "smiles": "C1#C(N(S)(N=C1))",
+    "tokens": 16
+   },
+   {
+    "atoms": [
+     2,
+     0,
+     0
+    ],
+    "lip": 0.266666667,
+    "smiles": "CC(F)(F)(F)",
+    "tokens": 2
+   },
+   {
+    "atoms": [
+     2,
+     2,
+     1
+    ],
+    "lip": 0.912121212,
+    "smiles": "CN=NOC(F)(F)(F)",
+    "tokens": 6
+   },
+   {
+    "atoms": [
+     2,
+     0,
+     0
+    ],
+    "lip": 0.266666667,
+    "smiles": "CC(F)(F)(F)",
+    "tokens": 2
+   },
+   {
+    "atoms": [
+     1,
+     0,
+     0
+    ],
+    "lip": 0.166666667,
+    "smiles": "CCl",
+    "tokens": 2
+   },
+   {
+    "atoms": [
+     9,
+     9,
+     6
+    ],
+    "lip": 0.311111111,
+    "smiles": "CCNS(=O)(=O)(NO(NS(=O)(=O)NNCS(C1C(N=NNC1S(=O)NCC(F)(F)(F))(S)C(F)(F)(F))))",
+    "tokens": 37
+   },
+   {
+    "atoms": [
+     5,
+     5,
+     8
+    ],
+    "lip": 1.053846154,
+    "smiles": "CS(=O)NSCS(=O)(=O)(N=CNS(=O)(=O)CS(=O)(=O)(NONSC(F)(F)(F)))",
+    "tokens": 22
+   },
+   {
+    "atoms": [
+     6,
+     1,
+     1
+    ],
+    "lip": 0.949122807,
+    "smiles": "CS(=O)(CCC1C(#CSN1))",
+    "tokens": 16
+   },
+   {
+    "atoms": [
+     1,
+     1,
+     2
+    ],
+    "lip": 0.333333333,
+    "smiles": "C(O)S(=O)(N)",
+    "tokens": 8
+   },
+   {
+    "atoms": [
+     3,
+     2,
+     2
+    ],
+    "lip": 0.633333333,
+    "smiles": "CCNSNS(=O)(=O)C(F)(F)(F)",
+    "tokens": 7
+   },
+   {
+    "atoms": [
+     3,
+     1,
+     3
+    ],
+    "lip": 0.633333333,
+    "smiles": "CS(=O)NSCS(=O)(=O)C(F)(F)(F)",
+    "tokens": 7
+   },
+   {
+    "atoms": [
+     3,
+     1,
+     2
+    ],
+    "lip": 1.4,
+    "smiles": "CS(=O)(=O)N=C=CCl",
+    "tokens": 8
+   },
+   {
+    "atoms": [
+     2,
+     0,
+     1
+    ],
+    "lip": 0.333333333,
+    "smiles": "CS(=O)C(F)(F)(F)",
+    "tokens": 3
+   },
+   {
+    "atoms": [
+     2,
+     4,
+     1
+    ],
+    "lip": 1.356410256,
+    "smiles": "CN=NN=NOC(F)(F)(F)",
+    "tokens": 9
+   },
+   {
+    "atoms": [
+     1,
+     0,
+     0
+    ],
+    "lip": 0.166666667,
+    "smiles": "CCl",
+    "tokens": 2
+   },
+   {
+    "atoms": [
+     1,
+     0,
+     0
+    ],
+    "lip": 0.166666667,
+    "smiles": "CCl",
+    "tokens": 2
+   },
+   {
+    "atoms": [
+     2,
+     1,
+     2
+    ],
+    "lip": 0.933333333,
+    "smiles": "COCN=O",
+    "tokens": 6
+   }
+  ],
+  "table_w1": [
+   {
+    "atoms": [
+     1,
+     0,
+     0
+    ],
+    "lip": 0.166666667,
+    "smiles": "CCl",
+    "tokens": 2
+   },
+   {
+    "atoms": [
+     2,
+     1,
+     0
+    ],
+    "lip": 0.966666667,
+    "smiles": "C=NSC(F)(F)(F)",
+    "tokens": 5
+   },
+   {
+    "atoms": [
+     7,
+     3,
+     1
+    ],
+    "lip": 1.549275362,
+    "smiles": "C1C(SC#CS1)(N=NON=CC(F)(F)(F))SC(F)(F)(F)",
+    "tokens": 23
+   },
+   {
+    "atoms": [
+     6,
+     6,
+     3
+    ],
+    "lip": 1.445454545,
+    "smiles": "CS(=O)(=O)CCSNSN(=NCS(N=NN=COC(F)(F)(F)))",
+    "tokens": 24
+   },
+   {
+    "atoms": [
+     4,
+     4,
+     2
+    ],
+    "lip": 0.866666667,
+    "smiles": "CCNS(=O)(=O)NNCSNC(F)(F)(F)",
+    "tokens": 10
+   },
+   {
+    "atoms": [
+     1,
+     0,
+     0
+    ],
+    "lip": 0.166666667,
+    "smiles": "CCl",
+    "tokens": 2
+   },
+   {
+    "atoms": [
+     3,
+     1,
+     1
+    ],
+    "lip": 0.894871795,
+    "smiles": "C=NS(=O)CC(F)(F)(F)",
+    "tokens": 6
+   },
+   {
+    "atoms": [
+     2,
+     0,
+     0
+    ],
+    "lip": 0.266666667,
+    "smiles": "CCF",
+    "tokens": 3
+   },
+   {
+    "atoms": [
+     7,
+     3,
+     2
+    ],
+    "lip": 1.55,
+    "smiles": "C1=C(C(N(N=C=N1))COC(F)(F)(F))S(=O)C(F)(F)(F)",
+    "tokens": 23
+   },
+   {
+    "atoms": [
+     2,
+     1,
+     0
+    ],
+    "lip": 0.333333333,
+    "smiles": "CNC(F)(F)(F)",
+    "tokens": 3
+   },
+   {
+    "atoms": [
+     2,
+     0,
+     0
+    ],
+    "lip": 0.3,
+    "smiles": "CS(C(F)(F)(F))",
+    "tokens": 5
+   },
+   {
+    "atoms": [
+     3,
+     0,
+     2
+    ],
+    "lip": 0.933333333,
+    "smiles": "CS(=O)(=O)C#CCl",
+    "tokens": 6
+   },
+   {
+    "atoms": [
+     2,
+     2,
+     3
+    ],
+    "lip": 0.6,
+    "smiles": "CS(=O)(NSNS(=O)(=O)(C(F)(F)(F)))",
+    "tokens": 11
+   },
+   {
+    "atoms": [
+     3,
+     3,
+     2
+    ],
+    "lip": 0.7,
+    "smiles": "CS(=O)NNSCNOC(F)(F)(F)",
+    "tokens": 9
+   },
+   {
+    "atoms": [
+     2,
+     0,
+     1
+    ],
+    "lip": 0.333333333,
+    "smiles": "CS(=O)C(F)(F)(F)",
+    "tokens": 3
+   },
+   {
+    "atoms": [
+     2,
+     0,
+     2
+    ],
+    "lip": 0.366666667,
+    "smiles": "C(O)S(=O)C(F)(F)(F)",
+    "tokens": 6
+   },
+   {
+    "atoms": [
+     9,
+     4,
+     3
+    ],
+    "lip": 1.315789474,
+    "smiles": "CSC1C(N(S(=O)(=O)C(F)(F)(F))CS1)N=C=NC(C(F)(F)(F))NS(=O)C(F)(F)(F)",
+    "tokens": 27
+   },
+   {
+    "atoms": [
+     3,
+     1,
+     1
+    ],
+    "lip": 0.894871795,
+    "smiles": "C=NS(=O)CC(F)(F)(F)",
+    "tokens": 6
+   },
+   {
+    "atoms": [
+     1,
+     1,
+     1
+    ],
+    "lip": 0.3,
+    "smiles": "CS(=O)(N)",
+    "tokens": 5
+   },
+   {
+    "atoms": [
+     2,
+     0,
+     0
+    ],
+    "lip": 0.266666667,
+    "smiles": "CC(F)(F)(F)",
+    "tokens": 2
+   },
+   {
+    "atoms": [
+     2,
+     0,
+     1
+    ],
+    "lip": 0.333333333,
+    "smiles": "CS(=O)C(F)(F)(F)",
+    "tokens": 3
+   },
+   {
+    "atoms": [
+     3,
+     3,
+     4
+    ],
+    "lip": 0.866666667,
+    "smiles": "CS(=O)NSN(S)S(=O)(=O)NS(=O)CC(F)(F)(F)",
+    "tokens": 13
+   },
+   {
+    "atoms": [
+     5,
+     4,
+     1
+    ],
+    "lip": 1.288405797,
+    "smiles": "CC1C(S(N=CN1SNSN=O))C(F)(F)(F)",
+    "tokens": 21
+   },
+   {
+    "atoms": [
+     6,
+     5,
+     3
+    ],
+    "lip": 1.193548387,
+    "smiles": "C1C(N(N(N=C(O1)S(=O)(=O)CS(CCl))))NNC(F)(F)(F)",
+    "tokens": 28
+   },
+   {
+    "atoms": [
+     1,
+     0,
+     1
+    ],
+    "lip": 1.166666667,
+    "smiles": "C=S(=O)",
+    "tokens": 3
+   },
+   {
+    "atoms": [
+     2,
+     0,
+     0
+    ],
+    "lip": 1.133333333,
+    "smiles": "C#CCl",
+    "tokens": 4
+   },
+   {
+    "atoms": [
+     2,
+     1,
+     1
+    ],
+    "lip": 0.366666667,
+    "smiles": "CONC(F)(F)(F)",
+    "tokens": 4
+   },
+   {
+    "atoms": [
+     1,
+     1,
+     1
+    ],
+    "lip": 0.3,
+    "smiles": "CS(=O)(N)",
+    "tokens": 5
+   },
+   {
+    "atoms": [
+     3,
+     1,
+     2
+    ],
+    "lip": 0.533333333,
+    "smiles": "CCNS(=O)(=O)(C(F)(F)(F))",
+    "tokens": 7
+   },
+   {
+    "atoms": [
+     3,
+     4,
+     2
+    ],
+    "lip": 0.733333333,
+    "smiles": "CN(OCS(=O)(N))NNC(F)(F)(F)",
+    "tokens": 13
+   },
+   {
+    "atoms": [
+     1,
+     0,
+     0
+    ],
+    "lip": 0.166666667,
+    "smiles": "CF",
+    "tokens": 2
+   },
+   {
+    "atoms": [
+     2,
+     0,
+     0
+    ],
+    "lip": 0.266666667,
+    "smiles": "CCCl",
+    "tokens": 3
+   },
+   {
+    "atoms": [
+     2,
+     0,
+     1
+    ],
+    "lip": 0.3,
+    "smiles": "COC(F)(F)(F)",
+    "tokens": 3
+   },
+   {
+    "atoms": [
+     5,
+     2,
+     2
+    ],
+    "lip": 1.283333333,
+    "smiles": "CS(=O)(=O)C1C(#C(C(N=N1)))",
+    "tokens": 18
+   },
+   {
+    "atoms": [
+     2,
+     0,
+     2
+    ],
+    "lip": 0.366666667,
+    "smiles": "CS(=O)(=O)C(F)(F)(F)",
+    "tokens": 3
+   },
+   {
+    "atoms": [
+     1,
+     0,
+     0
+    ],
+    "lip": 0.166666667,
+    "smiles": "CCl",
+    "tokens": 2
+   },
+   {
+    "atoms": [
+     6,
+     3,
+     0
+    ],
+    "lip": 1.264912281,
+    "smiles": "C1#C(SC2=N(CSNSN2(C1C(F)(F)(F))))",
+    "tokens": 24
+   },
+   {
+    "atoms": [
+     2,
+     0,
+     2
+    ],
+    "lip": 0.966666667,
+    "smiles": "CC=S(=O)(=O)",
+    "tokens": 4
+   },
+   {
+    "atoms": [
+     1,
+     1,
+     0
+    ],
+    "lip": 0.266666667,
+    "smiles": "CS(N)",
+    "tokens": 5
+   },
+   {
+    "atoms": [
+     3,
+     2,
+     1
+    ],
+    "lip": 0.533333333,
+    "smiles": "CNCO(NC(F)(F)(F))",
+    "tokens": 8
+   }
+  ],
+  "table_w1_targets": [
+   0.016666667,
+   0.816666667,
+   1.470703934,
+   0.495454545,
+   -0.083333333,
+   0.016666667,
+   0.761538462,
+   0.116666667,
+   1.385714286,
+   0.183333333,
+   0.15,
+   0.316666667,
+   -1.35,
+   -0.416666667,
+   -0.116666667,
+   -0.583333333,
+   1.088011696,
+   0.761538462,
+   -1.15,
+   0.116666667,
+   -0.116666667,
+   -0.916666667,
+   0.838405797,
+   0.410215054,
+   0.216666667,
+   0.983333333,
+   -0.083333333,
+   -1.15,
+   0.066666667,
+   -0.716666667,
+   0.016666667,
+   0.116666667,
+   -0.15,
+   1.033333333,
+   -0.583333333,
+   0.016666667,
+   1.114912281,
+   0.016666667,
+   -0.383333333,
+   0.083333333
+  ]
+ },
+ "searches": {
+  "lazy_l1": {
+   "atoms": [
+    1,
+    1,
+    0
+   ],
+   "lip": 1.1,
+   "smiles": "C#N",
+   "tokens": 3
+  },
+  "lazy_l2": {
+   "atoms": [
+    4,
+    4,
+    5
+   ],
+   "lip": 0.9,
+   "smiles": "CS(=O)(=O)C1S(N(ON1O(C(F)(F)(F)))NONC(F)(F)(F))",
+   "tokens": 21
+  },
+  "lazy_l2_sampled": {
+   "atoms": [
+    4,
+    2,
+    3
+   ],
+   "lip": 0.766666667,
+   "smiles": "CNS(=O)CCS(=O)(=O)(NC(F)(F)(F))",
+   "tokens": 10
+  },
+  "nrpa_l1": {
+   "atoms": [
+    2,
+    0,
+    1
+   ],
+   "lip": 0.3,
+   "smiles": "COC(F)(F)(F)",
+   "tokens": 3
+  },
+  "revnmcs_l1": {
+   "atoms": [
+    12,
+    3,
+    3
+   ],
+   "lip": 2.0,
+   "smiles": "C1=N(C=C=C1CS(=O)(=O)C2=C(=C(S(=O)C(F)(F)(F))(C3=N(SCN3(C2)))))",
+   "tokens": 42
+  },
+  "revnmcs_l2": {
+   "atoms": [
+    7,
+    3,
+    4
+   ],
+   "lip": 1.8,
+   "smiles": "C=CS(=O)(=O)(C#CN(C(F)(F)(F))S(=O)(=O)C1S(N=C=N1))",
+   "tokens": 25
+  },
+  "revnmcs_l2_targets": {
+   "atoms": [
+    14,
+    5,
+    3
+   ],
+   "lip": 1.478571429,
+   "smiles": "CC1(CC=C(F)N1S(=O)(N(C(F)(F)(F))S(=O)))CCS(=O)CC2=N(C3N(=N(SC3=CS(C2F))))",
+   "tokens": 52
+  }
+ }
+}

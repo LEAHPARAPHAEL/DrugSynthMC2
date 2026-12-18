@@ -1,0 +1,19 @@
+# her2_rf_label.yml: the oracle side of the her2_rf experiment (EXPERIMENTS.md 3.20): the same oracles and consensus label as
+# campaign_sample_gnrpa_vq (Uni-Dock + GenScore + GNINA CNN, SA, QED), buffer separate from the forest's. Used by evaluation/her2_rf_label.py.
+protein: her2
+name: her2_rf_label
+seed: 1
+generator: graph
+graph:
+  max_mol_weight: 600.0
+
+oracle:
+  use: [unidock_genscore_cnn, sa_score, qed]
+  batch_size: 128
+  prep_workers: 12
+  consensus:
+    combine: min
+    components:
+      - {column: genscore_mean, worst: 10.0, best: 80.0}
+      - {column: unidock_cnn_affinity, worst: 5.0, best: 9.0}
+      - {column: unidock_affinity, worst: -7.07, best: -11.53}

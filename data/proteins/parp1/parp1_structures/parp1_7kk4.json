@@ -1,0 +1,39 @@
+{
+ "protein": "parp1",
+ "pdb": "7KK4",
+ "chain": "A",
+ "ligand_for_box": "09L",
+ "note": "PARP1 catalytic domain + olaparib, 1.96 A: a non-kinase enzyme",
+ "title": "STRUCTURE OF THE CATALYTIC DOMAIN OF PARP1 IN COMPLEX WITH OLAPARIB",
+ "residues": [
+  662,
+  1010
+ ],
+ "n_residues": 340,
+ "gaps_after_residue": [
+  [
+   744,
+   749
+  ],
+  [
+   780,
+   786
+  ]
+ ],
+ "box": {
+  "center": [
+   -9.457,
+   5.359,
+   26.279
+  ],
+  "size": [
+   16.5,
+   24.5,
+   15.0
+  ],
+  "exhaustiveness": 32
+ },
+ "obabel": "Open Babel 3.1.1 -- Mar 31 2024 -- 06:39:03",
+ "prepared": "2026-12-17",
+ "receptor_file": "parp1_7kk4.pdbqt"
+}

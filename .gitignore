@@ -1,12 +1,32 @@
-CLAUDE.md
-*CLAUDE.md
 *.egg-info/
 build/
 __pycache__/
 *.pyc
 score_cache/
-# local development only (never committed)
-tests/
 .venv/
-data/
-result/
+
+# data/: the small inputs that cannot be rebuilt from the repo are tracked (raw drug lists, n-gram tables, receptors, ChEMBL ligand sets);
+# models, policies, nets, labelled buffers (travel in the bundle, docs/make_bundle.sh), downloads (aizynth, targets) and caches (graph) are not
+data/*
+!data/drugs/
+!data/ngrams/
+!data/proteins/
+!data/rf/
+data/rf/models/
+
+# result/: summaries (csv, md, json, txt, yaml, png) are tracked so that a new session can read what was measured;
+# Boltz arrays and poses, docking work files, logs and the two 20 MB BALM tables are not (rerun the script, or take the bundle)
+result/**/work/
+result/**/boltz/
+result/**/*.npz
+result/**/*.cif
+result/**/*.sdf
+result/**/*.pdbqt
+result/**/*.pkl
+result/**/*.log
+result/**/*.a3m
+result/top_check_sample_runs/log.txt
+result/surrogates/*/balm_bindingdb.csv
+
+# campaign/: per-round search files are not tracked (rounds.jsonl, report.md, state.json and the log of each run are)
+campaign/*/*/round_*/

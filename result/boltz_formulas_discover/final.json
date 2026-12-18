@@ -1,0 +1,43 @@
+{
+ "terms": [
+  {
+   "feature": "unidock_affinity",
+   "sign": -1,
+   "lo": 8.651,
+   "hi": 10.4466,
+   "weight": 0.5
+  },
+  {
+   "feature": "genscore_mean",
+   "sign": 1,
+   "lo": 38.28206473033538,
+   "hi": 50.16973454317625,
+   "weight": 0.5
+  },
+  {
+   "feature": "sa",
+   "sign": -1,
+   "lo": -3.042023775177947,
+   "hi": -2.1207129181916953,
+   "weight": 0.5
+  },
+  {
+   "feature": "n_s",
+   "sign": -1,
+   "lo": -3.0,
+   "hi": -0.0,
+   "weight": 1.0
+  }
+ ],
+ "trace": [
+  0.388,
+  0.453,
+  0.508,
+  0.527
+ ],
+ "formula": "[unidock_affinity falls from -8.65 (0) to -10.4 (1)]^0.5 x [genscore_mean rises from 38.3 (0) to 50.2 (1)]^0.5 x [sa falls from 3.04 (0) to 2.12 (1)]^0.5 x [n_s falls from 3 (0) to 0 (1)]",
+ "in_sample_rho_generated": 0.4812343351489197,
+ "in_sample_auroc_benchmark": 0.8162499999999999,
+ "in_sample_partial": 0.5119010451467019,
+ "floor": 0.05
+}

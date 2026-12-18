@@ -1,0 +1,28 @@
+# tests/
+
+pytest suite, 568 tests (all green 2026-12-16), about 1-2 minutes on a free machine (8 minutes when niced next to a GPU job). **The folder is tracked in git since 2026-12-17** (`.gitignore` no longer hides it). Run from the repo root:
+
+```bash
+CUDA_VISIBLE_DEVICES= PYTHONPATH=. OMP_NUM_THREADS=1 .venv/bin/python -m pytest -p no:cacheprovider tests -q \
+    --deselect tests/test_surrogate_offline.py::test_collect_then_evaluate_a_learnable_target
+```
+
+(`CUDA_VISIBLE_DEVICES=` hides the GPU: the torch tests would otherwise take GPU memory from a running Boltz-2 / docking job and crash it with "CUDA out of memory"; `pip install pytest` into `.venv`; `pip install -e .[test]` also works.) The deselected test fails on the unmodified code (known). No docking, no real AiZynthFinder, no GPU, no real Uni-Dock / GNINA / GenScore / Boltz: every external tool is a fake. Torch tests are skipped without torch / torch_geometric / transformers (and the cached ChemBERTa weights). `test_graph_integration` / `test_puct` / `test_policy_*` use the first 700 molecules of `data/drugs/standardized.csv` (skipped when missing). Do not run `python -m compileall`. The long per-file inventory of earlier versions is in `docs/archive/2026-12-16_before_cleanup/tests/CLAUDE.md`.
+
+## Infrastructure
+
+- `conftest.py`: temp working directory with an empty `data/ngrams/ngram_db_app_inv.json` and a symlink to `configs/`; stubs `aizynthfinder` when absent (`stubs/`, also on `PYTHONPATH` for spawn workers); no `.pyc`; autouse fixtures wipe `result/` and `checkpoint/`, pretend one CPU (`settings.config.cpu_count` -> 1; tests that want a pool set `workers`), pin `available_memory_gb`, reset the active configuration and the `State` game settings. Tests needing other backend settings call `settings.config.activate(Config(...))`.
+- `helpers.py`: seeded `playout()`, synthetic n-gram tables, deterministic `fake_score()` (crc32 of the SMILES), fake scorers injected through `scoring.registry` (`monkeypatch.setitem(registry._FACTORIES, ...)`), `die_once` (a pool worker that dies).
+- `fake_bin/`: fake `scrub.py`, `obabel`, `vina`, `vina_gpu`, `unidock`, `gnina`, `boltz`, GenScore and Boltz worker scripts (behaviour per `FAKE_*` environment variables; calls logged to `FAKE_BIN_LOG`); real RDKit and the real `obabel` are used where installed.
+- `golden/baseline.json` pins seeded playouts and searches of the TOKEN game and the NMCS / NRPA engines (SMILES, token count, Lipinskiness, C/N/O counts). It was regenerated only for documented changes (2026-12-03 lazy NMCS RNG draw; 2026-12-04 generator fix and exact ring size; 2026-12-05 shortcut atoms obey the bond table). Never regenerate it for a change that is not a documented rule change; Lipinskiness is rounded to 9 decimals and depends on the RDKit major version.
+
+## What is covered (file -> area)
+
+- **Token game:** `test_game_rules.py` (soundness against an independent reference parser: every state within 7 tokens, seeded walks, other ring limits / budgets, bond table), `test_state.py`, `test_golden.py`, `test_regressions.py` (one test per bug of the 2026-12-02/03 rounds).
+- **Graph generator:** `test_graphgame.py` (model counts, hand-built states, random walks vs RDKit, ring caps, memoized move generation, state cache, shared signatures, fusion order under three hash seeds), `test_graph_integration.py` (config, fit-once-then-cache, pool workers, NMCS / NRPA / GNRPA on graph states, shape keys), `test_recall_graph.py`.
+- **Searches:** `test_nmcs.py` (per-level scorers, scorer-call economy, pruning, `width`, `width_sampling: prior`, harvest, BATCH scorers in chunks, checkpoint round trip, fingerprint), `test_pool_variants.py` (persistent cache, `pool_estimates`, `parallel_level`, `nrpa_batch`), `test_gnrpa.py` (adaptation gradient, sampling, engine, harvest, pool, checkpoint), `test_puct.py`, `test_single_net.py` (one-network AlphaZero mode; torch), `test_sample.py` (batch sampling, soft fit), `test_policy_net.py` (network policy, lockstep playouts; torch).
+- **Scoring and config:** `test_scoring.py`, `test_new_scorers.py` (sa_score, qed, product, surrogate in pool workers), `test_askcos.py` (fake HTTP server), `test_docking.py` (fake executables), `test_wiring.py`, `test_config.py` (level resolution, errors, `default.yml == Config()`, every preset loads, run name, fingerprint).
+- **Learning and campaign:** `test_learning.py` (features, rf / attentivefp / chemberta, store, buffer, trainer, warm start, bags, window), `test_baseline.py`, `test_policy_fit.py` (replays, advantages, KL budget, anchored baseline, a two-round loop), `test_campaign.py` (slices, labelling, the driver with a fake oracle and real searches in spawn workers, resume, extension, pool watchdog, no-surrogate mode), `test_audit.py` (Boltz-2 oracle against the fake binary, weights, worker), `test_oracles.py` (SA / QED, ligand preparation, GenScore protocol and client, `BindingOracle` against fake Uni-Dock / GNINA, crash halving, large-ligand batch caps, config validation), `test_surrogate_offline.py`.
+- **Data preparation and evaluation scripts:** `test_standardize.py`, `test_prepare_receptors.py`, `test_evaluation.py`, `test_quality.py`, `test_docking_audit.py`, `test_her2_enrichment.py`, `test_rescoring.py`, `test_surrogate_benchmark.py`.
+
+Notes: pytest finds the code through `pythonpath = ["."]` in `pyproject.toml`; `conftest.py` also puts the repo root on `sys.path` / `PYTHONPATH` because the tests chdir into a scratch folder. Do not leave a campaign running while editing code its spawn workers import (they re-import every round).

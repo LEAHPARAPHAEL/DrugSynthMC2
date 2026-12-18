@@ -1,0 +1,9 @@
+center_x = 24.32
+center_y = -1.883
+center_z = 6.696
+
+size_x = 16.5
+size_y = 15
+size_z = 19
+
+exhaustiveness = 32

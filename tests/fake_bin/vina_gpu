@@ -1,0 +1,25 @@
+#!/usr/bin/env python3
+"""Fake Vina-GPU 2.1: same table, followed by a "Writing ligand" line."""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fake_common import affinity_for, die, log_call, mode  # noqa: E402
+
+log_call("vina_gpu")
+m = mode("FAKE_VINA_GPU_MODE")
+if m == "fail":
+    die(1, "vina-gpu failed")
+if m == "crash":
+    die(-11)
+if m == "garbage":
+    print("Vina-GPU finished without a table")
+    sys.exit(0)
+ligand = sys.argv[sys.argv.index("--ligand") + 1]
+smiles = open(ligand).readline().split("SMILES ", 1)[1].strip()
+best = affinity_for(smiles)
+print("mode |   affinity | dist from best mode")
+print("     | (kcal/mol) | rmsd l.b.| rmsd u.b.")
+print("-----+------------+----------+----------")
+print(f"   1    {best:9.3f}      0.000      0.000")
+print(f"Writing ligand to {ligand}")

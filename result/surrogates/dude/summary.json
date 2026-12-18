@@ -1,0 +1,68 @@
+{
+ "BALM pKd": {
+  "n": 80,
+  "actives": 40,
+  "auroc": [
+   0.50125,
+   0.36779448621553884,
+   0.6344549004494575
+  ],
+  "top10pct_actives": 5,
+  "top10pct_size": 8
+ },
+ "Vina (-affinity)": {
+  "n": 79,
+  "actives": 40,
+  "auroc": [
+   0.5756410256410256,
+   0.4421923920110698,
+   0.7022558519531843
+  ],
+  "top10pct_actives": 6,
+  "top10pct_size": 7
+ },
+ "BALM pKd (same molecules as Vina)": {
+  "n": 79,
+  "actives": 40,
+  "auroc": [
+   0.5121794871794871,
+   0.3840238294314381,
+   0.6410392535392535
+  ],
+  "top10pct_actives": 5,
+  "top10pct_size": 7
+ },
+ "heavy atoms (control)": {
+  "n": 80,
+  "actives": 40,
+  "auroc": [
+   0.63375,
+   0.505876105277701,
+   0.7489546991210277
+  ],
+  "top10pct_actives": 6,
+  "top10pct_size": 8
+ },
+ "molecular weight (control)": {
+  "n": 80,
+  "actives": 40,
+  "auroc": [
+   0.51875,
+   0.38815400094696967,
+   0.6464205675682658
+  ],
+  "top10pct_actives": 7,
+  "top10pct_size": 8
+ },
+ "logP (control)": {
+  "n": 80,
+  "actives": 40,
+  "auroc": [
+   0.434375,
+   0.3045196425283635,
+   0.5689233860513353
+  ],
+  "top10pct_actives": 7,
+  "top10pct_size": 8
+ }
+}

@@ -1,0 +1,41 @@
+# her2_rf.yml: GNRPA on the graph generator with a RANDOM FOREST FITTED ON THE HER2 LIGANDS (ChEMBL, pChEMBL) in place of the docking surrogate.
+# No oracle is involved: the reward is  forest(predicted pChEMBL) x strict SA gate x QED^0.5  (the gates of campaign_sample_gnrpa_vq).
+# CPU only. First fit the forest, then run the searches (see evaluation/her2_rf.py, which does both and writes the analysis):
+#   python -m learning.trainer --config configs/her2_rf.yml
+#   python -m evaluation.her2_rf --config configs/her2_rf.yml
+protein: her2
+name: her2_rf
+seed: 1
+
+generator: graph
+graph:
+  max_mol_weight: 600.0
+
+algorithm: gnrpa
+level: 2
+heuristic_weight: 1.0
+harvest: 10
+timeout: 300
+
+gnrpa:
+  scorer: product
+  iterations: 10             # 10 ** 2 = 100 playouts per search
+  batch: 5
+
+product:
+  components:
+    - {scorer: surrogate, worst: 4.0, best: 7.0}        # predicted pChEMBL 4 -> 0, 7 -> 1 (prior playouts sit at 4.5-6.5; the first try with 5.5 / 8.5 left most rewards at the floor)
+    - {scorer: sa_score, worst: 4.5, best: 2.0}
+    - {scorer: qed, worst: 0.2, best: 0.4, weight: 0.5}
+  floor: 0.05
+
+surrogate:
+  kind: rf
+  target: pchembl
+  uncertainty_penalty: 0.25                             # reward = mean - 0.25 x spread of the trees
+  holdout_fraction: 0.1
+  training_files:
+    - {path: result/docking_audit/her2_enrichment/chembl_her2.csv, smiles_column: smiles, value_column: pchembl}
+
+campaign:
+  generation_workers: 8

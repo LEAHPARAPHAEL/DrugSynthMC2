@@ -259,6 +259,11 @@ vina:
     esr1_y537s: esr1_5dxe.pdbqt
     esr1_y537s_antagonist: esr1_7ujc.pdbqt
     her2_yvma: her2_8u8x.pdbqt
+    # control proteins of the protein-swap test of the docking scorers (evaluation/docking_audit/protein_swap.py)
+    egfr: egfr_1m17.pdbqt
+    cdk6: cdk6_5l2s.pdbqt
+    akt1: akt1_4gv1.pdbqt
+    parp1: parp1_7kk4.pdbqt
 
 aizynthfinder:
   config_path: configs/aizynth_config.yml
@@ -395,11 +400,13 @@ oracle:
   consensus:                    # derived label `binding_consensus` (0..1, higher = better) made when a molecule is labelled
     components: []              # e.g. [{column: genscore_mean, worst: 10, best: 80}, {column: unidock_cnn_affinity, worst: 5, best: 9}]
     combine: min                # min = the oracle that likes the molecule least decides (they must agree) | mean
-  boltz2:                       # the audit tier (`audit.oracle`), not for `use`: about 70-90 s per molecule + 5 min start-up per call
+  boltz2:                       # `audit.oracle` or a kind of `use` (the Boltz-labelled loop): 70-90 s per molecule (25-30 s reduced) + 2-5 min start-up per call
     binary: ~/.cache/dsmc-benchmark/env-boltz/bin/boltz
     cache: ~/.boltz             # Boltz's download folder (checkpoints, CCD)
     msa: data/proteins/{protein}/boltz2.a3m       # the protein's alignment (a3m); its first record is the query sequence
     sequence: ""                # protein sequence; "" = the first record of the MSA file
+    use_msa: true               # false = no alignment (`msa: empty`; the MSA file is then only read for the sequence)
+    chunk: 0                    # molecules per `boltz predict` call and per buffer write when labelling (0 = the whole batch)
     recycling_steps: 3
     diffusion_samples: 1
     sampling_steps: null        # null = Boltz's default

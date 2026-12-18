@@ -1,0 +1,5 @@
+smiles,boltz2_prob,boltz2_pic50
+CN(c1ccccc1)c1ccc(-n2nc(C(=O)c3cnc[nH]3)c(Nc3ccccc3)cc2=O)cc1,0.08976052701473236,6.342788398265839
+FC(F)(F)c1ccc2nccc(-c3nc(-c4ccccn4)ccc3Nc3cncnn3)c2c1,0.08291088044643402,5.049837589263916
+Cn1nccc1-c1nc(Nc2cnccc2Cc2cccc(O)c2)cc(Oc2ccccc2)n1,0.24389037489891052,5.431494355201721
+CN(c1cc(F)c(C(=O)Nc2ccccc2)c(-n2c(N)nnc2N)n1)c1ccccc1F,0.34963512420654297,6.837284445762634

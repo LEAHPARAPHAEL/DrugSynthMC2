@@ -56,9 +56,10 @@ class Boltz2Oracle(Oracle):
         self.msa = os.path.abspath(config.run_path(s.msa))
         if not os.path.isfile(self.binary):
             raise OracleError(f"Boltz-2 binary not found: {self.binary} (oracle.boltz2.binary)")
-        if not os.path.isfile(self.msa):
+        if (s.use_msa or not s.sequence) and not os.path.isfile(self.msa):
             raise OracleError(f"Boltz-2 MSA file not found: {self.msa} (oracle.boltz2.msa; see evaluation/surrogates/CLAUDE.md)")
         self.sequence = s.sequence or read_query(self.msa)
+        self.chunk = s.chunk                                   # `campaign.label` writes the buffer after every chunk
         self.client = None
         if s.persistent:
             python = os.path.expanduser(s.worker_python) or os.path.join(os.path.dirname(self.binary), "python")
@@ -70,7 +71,7 @@ class Boltz2Oracle(Oracle):
         for i, smi in enumerate(smiles):
             with open(os.path.join(directory, "inputs", f"m{i}.yaml"), "w") as f:
                 f.write("version: 1\nsequences:\n  - protein:\n      id: A\n      sequence: " + self.sequence + "\n"
-                        f"      msa: {self.msa}\n  - ligand:\n      id: B\n      smiles: '{smi}'\n"
+                        f"      msa: {self.msa if self.settings.use_msa else 'empty'}\n  - ligand:\n      id: B\n      smiles: '{smi}'\n"
                         "properties:\n  - affinity:\n      binder: B\n")
 
     def _arguments(self, directory):

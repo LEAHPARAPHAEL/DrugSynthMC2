@@ -1,0 +1,15 @@
+/home/raph/dsmc/result/docking_audit/her2_pose_test/unidock_detail/pdbqt_in/m0.pdbqt
+/home/raph/dsmc/result/docking_audit/her2_pose_test/unidock_detail/pdbqt_in/m1.pdbqt
+/home/raph/dsmc/result/docking_audit/her2_pose_test/unidock_detail/pdbqt_in/m2.pdbqt
+/home/raph/dsmc/result/docking_audit/her2_pose_test/unidock_detail/pdbqt_in/m3.pdbqt
+/home/raph/dsmc/result/docking_audit/her2_pose_test/unidock_detail/pdbqt_in/m4.pdbqt
+/home/raph/dsmc/result/docking_audit/her2_pose_test/unidock_detail/pdbqt_in/m5.pdbqt
+/home/raph/dsmc/result/docking_audit/her2_pose_test/unidock_detail/pdbqt_in/m6.pdbqt
+/home/raph/dsmc/result/docking_audit/her2_pose_test/unidock_detail/pdbqt_in/m7.pdbqt
+/home/raph/dsmc/result/docking_audit/her2_pose_test/unidock_detail/pdbqt_in/m8.pdbqt
+/home/raph/dsmc/result/docking_audit/her2_pose_test/unidock_detail/pdbqt_in/m9.pdbqt
+/home/raph/dsmc/result/docking_audit/her2_pose_test/unidock_detail/pdbqt_in/m10.pdbqt
+/home/raph/dsmc/result/docking_audit/her2_pose_test/unidock_detail/pdbqt_in/m11.pdbqt
+/home/raph/dsmc/result/docking_audit/her2_pose_test/unidock_detail/pdbqt_in/m12.pdbqt
+/home/raph/dsmc/result/docking_audit/her2_pose_test/unidock_detail/pdbqt_in/m13.pdbqt
+/home/raph/dsmc/result/docking_audit/her2_pose_test/unidock_detail/pdbqt_in/m14.pdbqt

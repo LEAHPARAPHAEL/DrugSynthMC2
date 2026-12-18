@@ -1,0 +1,15 @@
+chemberta: 5224 train, 344 validation, 1391 to predict, targets ['genscore_mean', 'unidock_affinity'], device cuda
+Some weights of RobertaModel were not initialized from the model checkpoint at DeepChem/ChemBERTa-77M-MTR and are newly initialized: ['roberta.pooler.dense.bias', 'roberta.pooler.dense.weight']
+You should probably TRAIN this model on a down-stream task to be able to use it for predictions and inference.
+parameters: 3,428,210
+epoch   0 train 0.2758 validation 0.3756 best 0.3756 (4 s)
+epoch   1 train 0.2013 validation 0.3394 best 0.3394 (6 s)
+epoch   2 train 0.1882 validation 0.3264 best 0.3264 (9 s)
+epoch   3 train 0.1788 validation 0.3095 best 0.3095 (11 s)
+epoch   5 train 0.1692 validation 0.3093 best 0.3093 (17 s)
+epoch   6 train 0.1643 validation 0.2914 best 0.2914 (19 s)
+epoch   7 train 0.1619 validation 0.2853 best 0.2853 (22 s)
+epoch   8 train 0.1583 validation 0.2811 best 0.2811 (24 s)
+epoch   9 train 0.1546 validation 0.2807 best 0.2807 (27 s)
+epoch  10 train 0.1512 validation 0.2943 best 0.2807 (29 s)
+wrote result/surrogate_offline/offline_her2/pred_chemberta_s1.csv (1391 molecules, best validation 0.2807, 40 s)

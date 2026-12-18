@@ -1,0 +1,203 @@
+{
+ "name": "chemberta",
+ "targets": {
+  "genscore_mean": {
+   "direction": "higher",
+   "size_baseline": {
+    "held-out searches": {
+     "n": 869,
+     "spearman": 0.6949005523958867,
+     "size_removed_spearman": 0.11273208910949152,
+     "top_overlap": 0.23255813953488372,
+     "rmse": 6.315797426452934
+    },
+    "held-out playouts": {
+     "n": 522,
+     "spearman": 0.5468064631451033,
+     "size_removed_spearman": -0.019807172024650883,
+     "top_overlap": 0.15384615384615385,
+     "rmse": 6.070957609981339
+    }
+   },
+   "seeds": [
+    {
+     "file": "result/surrogate_offline/offline_her2/pred_chemberta_s0.csv",
+     "tests": {
+      "held-out searches": {
+       "n": 869,
+       "spearman": 0.7039421929866561,
+       "size_removed_spearman": 0.334064959610256,
+       "top_overlap": 0.18604651162790697,
+       "rmse": 5.704301303462255
+      },
+      "held-out playouts": {
+       "n": 522,
+       "spearman": 0.5626997040119048,
+       "size_removed_spearman": 0.38942987823203745,
+       "top_overlap": 0.23076923076923078,
+       "rmse": 5.817567263806948
+      }
+     },
+     "pass": false,
+     "checks": {
+      "spearman": true,
+      "size_removed_spearman": true,
+      "top_overlap": false,
+      "beat_size_by": false
+     }
+    },
+    {
+     "file": "result/surrogate_offline/offline_her2/pred_chemberta_s1.csv",
+     "tests": {
+      "held-out searches": {
+       "n": 869,
+       "spearman": 0.6916955859619153,
+       "size_removed_spearman": 0.29323815145576476,
+       "top_overlap": 0.19767441860465115,
+       "rmse": 5.637405786063584
+      },
+      "held-out playouts": {
+       "n": 522,
+       "spearman": 0.572507760792079,
+       "size_removed_spearman": 0.38109075270622733,
+       "top_overlap": 0.25,
+       "rmse": 5.686797101412097
+      }
+     },
+     "pass": false,
+     "checks": {
+      "spearman": true,
+      "size_removed_spearman": false,
+      "top_overlap": false,
+      "beat_size_by": false
+     }
+    },
+    {
+     "file": "result/surrogate_offline/offline_her2/pred_chemberta_s2.csv",
+     "tests": {
+      "held-out searches": {
+       "n": 869,
+       "spearman": 0.6860899819231717,
+       "size_removed_spearman": 0.27765012751823814,
+       "top_overlap": 0.19767441860465115,
+       "rmse": 5.753924798425001
+      },
+      "held-out playouts": {
+       "n": 522,
+       "spearman": 0.5699566789382327,
+       "size_removed_spearman": 0.3798672790311172,
+       "top_overlap": 0.19230769230769232,
+       "rmse": 5.692100283245191
+      }
+     },
+     "pass": false,
+     "checks": {
+      "spearman": true,
+      "size_removed_spearman": false,
+      "top_overlap": false,
+      "beat_size_by": false
+     }
+    }
+   ]
+  },
+  "unidock_affinity": {
+   "direction": "lower",
+   "size_baseline": {
+    "held-out searches": {
+     "n": 869,
+     "spearman": 0.5266431190966893,
+     "size_removed_spearman": 0.19569159107016787,
+     "top_overlap": 0.11627906976744186,
+     "rmse": 19.148848174550025
+    },
+    "held-out playouts": {
+     "n": 522,
+     "spearman": 0.09868651681938256,
+     "size_removed_spearman": -0.011076092144666155,
+     "top_overlap": 0.0,
+     "rmse": 25.445956413484144
+    }
+   },
+   "seeds": [
+    {
+     "file": "result/surrogate_offline/offline_her2/pred_chemberta_s0.csv",
+     "tests": {
+      "held-out searches": {
+       "n": 869,
+       "spearman": 0.6763829797389301,
+       "size_removed_spearman": 0.5348692474995775,
+       "top_overlap": 0.3953488372093023,
+       "rmse": 0.8778989835917478
+      },
+      "held-out playouts": {
+       "n": 522,
+       "spearman": 0.641945059501858,
+       "size_removed_spearman": 0.6429175769754446,
+       "top_overlap": 0.38461538461538464,
+       "rmse": 1.3385315219696368
+      }
+     },
+     "pass": false,
+     "checks": {
+      "spearman": true,
+      "size_removed_spearman": true,
+      "top_overlap": false,
+      "beat_size_by": true
+     }
+    },
+    {
+     "file": "result/surrogate_offline/offline_her2/pred_chemberta_s1.csv",
+     "tests": {
+      "held-out searches": {
+       "n": 869,
+       "spearman": 0.6833258051463519,
+       "size_removed_spearman": 0.5400265303278345,
+       "top_overlap": 0.4186046511627907,
+       "rmse": 0.8610143664200074
+      },
+      "held-out playouts": {
+       "n": 522,
+       "spearman": 0.6448906838393152,
+       "size_removed_spearman": 0.6453956817349693,
+       "top_overlap": 0.40384615384615385,
+       "rmse": 1.3367078416840206
+      }
+     },
+     "pass": true,
+     "checks": {
+      "spearman": true,
+      "size_removed_spearman": true,
+      "top_overlap": true,
+      "beat_size_by": true
+     }
+    },
+    {
+     "file": "result/surrogate_offline/offline_her2/pred_chemberta_s2.csv",
+     "tests": {
+      "held-out searches": {
+       "n": 869,
+       "spearman": 0.6671145132223659,
+       "size_removed_spearman": 0.5314043689775693,
+       "top_overlap": 0.36046511627906974,
+       "rmse": 0.8761522757888783
+      },
+      "held-out playouts": {
+       "n": 522,
+       "spearman": 0.6606839784511053,
+       "size_removed_spearman": 0.6650975172177547,
+       "top_overlap": 0.4230769230769231,
+       "rmse": 1.303641047854295
+      }
+     },
+     "pass": false,
+     "checks": {
+      "spearman": true,
+      "size_removed_spearman": true,
+      "top_overlap": false,
+      "beat_size_by": true
+     }
+    }
+   ]
+  }
+ }
+}

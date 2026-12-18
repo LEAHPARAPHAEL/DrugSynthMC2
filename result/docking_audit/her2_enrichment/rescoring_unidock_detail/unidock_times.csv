@@ -1,0 +1,4 @@
+step,seconds_total,seconds_per_molecule,molecules
+ligand preparation (obabel),1.6,0.020,80
+"docking (one unidock call, whole batch)",40.8,0.510,80
+pose conversion,0.2,0.002,80

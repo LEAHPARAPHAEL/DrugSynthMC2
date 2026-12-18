@@ -1,0 +1,966 @@
+{
+ "spearman": {
+  "GNINA CNN affinity | GNINA Vina-type affinity": [
+   0.29911481951750407,
+   0.14593598189758286,
+   0.4464326708296366
+  ],
+  "GNINA CNN affinity | GenScore (mean of 4 models)": [
+   0.7625757300925087,
+   0.6765837828879785,
+   0.8219014819162819
+  ],
+  "GNINA CNN affinity | PIGNet2 ensemble": [
+   0.008594231815708326,
+   -0.14966570766232593,
+   0.18416895601315694
+  ],
+  "GNINA CNN affinity | Uni-Dock Vina-type affinity": [
+   0.3232562336807367,
+   0.17085752940631027,
+   0.4588617490982446
+  ],
+  "GNINA CNN affinity | Uni-Dock + GenScore (mean of 4 models)": [
+   0.6050027208416471,
+   0.47269053016205975,
+   0.7082374872683856
+  ],
+  "GNINA CNN affinity | Vina (search pipeline)": [
+   0.43067541953025784,
+   0.24896844591278713,
+   0.593030113756616
+  ],
+  "GNINA CNN affinity | BALM pKd (zero-shot)": [
+   0.4296757025901482,
+   0.2785992057341908,
+   0.5613706747289273
+  ],
+  "GNINA CNN affinity | Boltz-2 binder probability": [
+   0.03865546218487395,
+   -0.20806589481961424,
+   0.279334485557798
+  ],
+  "GNINA CNN affinity | heavy atoms": [
+   0.8526280266488689,
+   0.7818698316933389,
+   0.9038449704500017
+  ],
+  "GNINA Vina-type affinity | GNINA CNN affinity": [
+   0.29911481951750407,
+   0.14593598189758286,
+   0.4464326708296366
+  ],
+  "GNINA Vina-type affinity | GenScore (mean of 4 models)": [
+   0.3372138581534555,
+   0.17091759472334508,
+   0.4979987490816958
+  ],
+  "GNINA Vina-type affinity | PIGNet2 ensemble": [
+   0.7099655360058045,
+   0.6051357859542051,
+   0.796848344838595
+  ],
+  "GNINA Vina-type affinity | Uni-Dock Vina-type affinity": [
+   0.7038279555852301,
+   0.5766866974570015,
+   0.8034789327299794
+  ],
+  "GNINA Vina-type affinity | Uni-Dock + GenScore (mean of 4 models)": [
+   0.3936803918011972,
+   0.22789819722235344,
+   0.5342985996744533
+  ],
+  "GNINA Vina-type affinity | Vina (search pipeline)": [
+   0.7502620601831174,
+   0.6437632765299769,
+   0.8342646127669477
+  ],
+  "GNINA Vina-type affinity | BALM pKd (zero-shot)": [
+   0.1706658540412946,
+   0.01355397394960137,
+   0.3243223173886041
+  ],
+  "GNINA Vina-type affinity | Boltz-2 binder probability": [
+   0.24129651860744294,
+   -0.043126953148858144,
+   0.5021369889116244
+  ],
+  "GNINA Vina-type affinity | heavy atoms": [
+   0.10071026161805778,
+   -0.08487785453106214,
+   0.2885108066436499
+  ],
+  "GenScore (mean of 4 models) | GNINA CNN affinity": [
+   0.7625757300925087,
+   0.6765837828879785,
+   0.8219014819162819
+  ],
+  "GenScore (mean of 4 models) | GNINA Vina-type affinity": [
+   0.3372138581534555,
+   0.17091759472334508,
+   0.4979987490816958
+  ],
+  "GenScore (mean of 4 models) | PIGNet2 ensemble": [
+   0.015849809541084708,
+   -0.15846809475242343,
+   0.1949726344357241
+  ],
+  "GenScore (mean of 4 models) | Uni-Dock Vina-type affinity": [
+   0.3322295775709489,
+   0.16757036079798812,
+   0.482066308596667
+  ],
+  "GenScore (mean of 4 models) | Uni-Dock + GenScore (mean of 4 models)": [
+   0.500848902593869,
+   0.3531182027089212,
+   0.6385750197426987
+  ],
+  "GenScore (mean of 4 models) | Vina (search pipeline)": [
+   0.4370081540161709,
+   0.2549805647552463,
+   0.6120557776779407
+  ],
+  "GenScore (mean of 4 models) | BALM pKd (zero-shot)": [
+   0.3700692636218315,
+   0.21361011714474834,
+   0.5109432011282609
+  ],
+  "GenScore (mean of 4 models) | Boltz-2 binder probability": [
+   0.09512605042016806,
+   -0.14556555469937885,
+   0.33920184719194796
+  ],
+  "GenScore (mean of 4 models) | heavy atoms": [
+   0.6976012815924902,
+   0.5886157313372249,
+   0.7801294947532456
+  ],
+  "PIGNet2 ensemble | GNINA CNN affinity": [
+   0.008594231815708326,
+   -0.14966570766232593,
+   0.18416895601315694
+  ],
+  "PIGNet2 ensemble | GNINA Vina-type affinity": [
+   0.7099655360058045,
+   0.6051357859542051,
+   0.796848344838595
+  ],
+  "PIGNet2 ensemble | GenScore (mean of 4 models)": [
+   0.015849809541084708,
+   -0.15846809475242343,
+   0.1949726344357241
+  ],
+  "PIGNet2 ensemble | Uni-Dock Vina-type affinity": [
+   0.42506296486772865,
+   0.2705538375255169,
+   0.5683128804770261
+  ],
+  "PIGNet2 ensemble | Uni-Dock + GenScore (mean of 4 models)": [
+   0.16471612552149464,
+   -0.01691404359231383,
+   0.3338091743123686
+  ],
+  "PIGNet2 ensemble | Vina (search pipeline)": [
+   0.4499766542280455,
+   0.2690924267565639,
+   0.6044073108508847
+  ],
+  "PIGNet2 ensemble | BALM pKd (zero-shot)": [
+   -0.028138969834012876,
+   -0.18984882228059732,
+   0.13135584959511984
+  ],
+  "PIGNet2 ensemble | Boltz-2 binder probability": [
+   0.13382953181272508,
+   -0.1761030450869757,
+   0.41224492010965114
+  ],
+  "PIGNet2 ensemble | heavy atoms": [
+   -0.12144333830919415,
+   -0.30222112557302355,
+   0.05676782990419575
+  ],
+  "Uni-Dock Vina-type affinity | GNINA CNN affinity": [
+   0.3232562336807367,
+   0.17085752940631027,
+   0.4588617490982446
+  ],
+  "Uni-Dock Vina-type affinity | GNINA Vina-type affinity": [
+   0.7038279555852301,
+   0.5766866974570015,
+   0.8034789327299794
+  ],
+  "Uni-Dock Vina-type affinity | GenScore (mean of 4 models)": [
+   0.3322295775709489,
+   0.16757036079798812,
+   0.482066308596667
+  ],
+  "Uni-Dock Vina-type affinity | PIGNet2 ensemble": [
+   0.4250629648677286,
+   0.2705538375255169,
+   0.5683128804770261
+  ],
+  "Uni-Dock Vina-type affinity | Uni-Dock + GenScore (mean of 4 models)": [
+   0.5619232377321717,
+   0.4220408757268647,
+   0.6799238777737349
+  ],
+  "Uni-Dock Vina-type affinity | Vina (search pipeline)": [
+   0.9408716194905348,
+   0.901592415702233,
+   0.965502943427752
+  ],
+  "Uni-Dock Vina-type affinity | BALM pKd (zero-shot)": [
+   0.21240016760414948,
+   0.042181277988975266,
+   0.35474804154270423
+  ],
+  "Uni-Dock Vina-type affinity | Boltz-2 binder probability": [
+   0.2672268907563025,
+   0.014189723979453579,
+   0.4991772913158528
+  ],
+  "Uni-Dock Vina-type affinity | heavy atoms": [
+   0.18858217017116108,
+   0.005795559995771722,
+   0.3573215765964337
+  ],
+  "Uni-Dock + GenScore (mean of 4 models) | GNINA CNN affinity": [
+   0.6050027208416471,
+   0.47269053016205975,
+   0.7082374872683856
+  ],
+  "Uni-Dock + GenScore (mean of 4 models) | GNINA Vina-type affinity": [
+   0.3936803918011972,
+   0.22789819722235344,
+   0.5342985996744533
+  ],
+  "Uni-Dock + GenScore (mean of 4 models) | GenScore (mean of 4 models)": [
+   0.500848902593869,
+   0.3531182027089212,
+   0.6385750197426987
+  ],
+  "Uni-Dock + GenScore (mean of 4 models) | PIGNet2 ensemble": [
+   0.16471612552149464,
+   -0.01691404359231383,
+   0.3338091743123686
+  ],
+  "Uni-Dock + GenScore (mean of 4 models) | Uni-Dock Vina-type affinity": [
+   0.5619232377321717,
+   0.4220408757268647,
+   0.6799238777737349
+  ],
+  "Uni-Dock + GenScore (mean of 4 models) | Vina (search pipeline)": [
+   0.5862293946515182,
+   0.4303044889399695,
+   0.7132268550422682
+  ],
+  "Uni-Dock + GenScore (mean of 4 models) | BALM pKd (zero-shot)": [
+   0.3609635053180383,
+   0.20524435065795127,
+   0.4923021030740699
+  ],
+  "Uni-Dock + GenScore (mean of 4 models) | Boltz-2 binder probability": [
+   0.06881152460984392,
+   -0.19205527323110694,
+   0.32749727727492983
+  ],
+  "Uni-Dock + GenScore (mean of 4 models) | heavy atoms": [
+   0.6103479945871901,
+   0.47055892205835415,
+   0.7277316257535621
+  ],
+  "Vina (search pipeline) | GNINA CNN affinity": [
+   0.4306754195302578,
+   0.2489684459127871,
+   0.5930301137566159
+  ],
+  "Vina (search pipeline) | GNINA Vina-type affinity": [
+   0.7502620601831173,
+   0.6437632765299768,
+   0.8342646127669477
+  ],
+  "Vina (search pipeline) | GenScore (mean of 4 models)": [
+   0.4370081540161709,
+   0.2549805647552463,
+   0.6120557776779407
+  ],
+  "Vina (search pipeline) | PIGNet2 ensemble": [
+   0.44997665422804545,
+   0.2690924267565639,
+   0.6044073108508847
+  ],
+  "Vina (search pipeline) | Uni-Dock Vina-type affinity": [
+   0.9408716194905348,
+   0.9015924157022329,
+   0.965502943427752
+  ],
+  "Vina (search pipeline) | Uni-Dock + GenScore (mean of 4 models)": [
+   0.5862293946515182,
+   0.4303044889399695,
+   0.7132268550422682
+  ],
+  "Vina (search pipeline) | BALM pKd (zero-shot)": [
+   0.23632107706073724,
+   0.03402749783234046,
+   0.4261960727851555
+  ],
+  "Vina (search pipeline) | Boltz-2 binder probability": [
+   0.33998013698428037,
+   0.007890593882122002,
+   0.5983989077526546
+  ],
+  "Vina (search pipeline) | heavy atoms": [
+   0.30447902492393536,
+   0.07819045354742056,
+   0.5187531543062757
+  ],
+  "BALM pKd (zero-shot) | GNINA CNN affinity": [
+   0.4296757025901482,
+   0.2785992057341908,
+   0.5613706747289272
+  ],
+  "BALM pKd (zero-shot) | GNINA Vina-type affinity": [
+   0.1706658540412946,
+   0.013553973949601372,
+   0.3243223173886041
+  ],
+  "BALM pKd (zero-shot) | GenScore (mean of 4 models)": [
+   0.3700692636218315,
+   0.21361011714474834,
+   0.5109432011282609
+  ],
+  "BALM pKd (zero-shot) | PIGNet2 ensemble": [
+   -0.028138969834012872,
+   -0.18984882228059735,
+   0.13135584959511984
+  ],
+  "BALM pKd (zero-shot) | Uni-Dock Vina-type affinity": [
+   0.21240016760414948,
+   0.042181277988975266,
+   0.35474804154270423
+  ],
+  "BALM pKd (zero-shot) | Uni-Dock + GenScore (mean of 4 models)": [
+   0.3609635053180383,
+   0.20524435065795127,
+   0.49230210307406996
+  ],
+  "BALM pKd (zero-shot) | Vina (search pipeline)": [
+   0.23632107706073724,
+   0.03402749783234046,
+   0.4261960727851555
+  ],
+  "BALM pKd (zero-shot) | Boltz-2 binder probability": [
+   -0.15793517406962787,
+   -0.42582183220382874,
+   0.1220139885476815
+  ],
+  "BALM pKd (zero-shot) | heavy atoms": [
+   0.48158930204832384,
+   0.3289301613319102,
+   0.606301671771578
+  ],
+  "Boltz-2 binder probability | GNINA CNN affinity": [
+   0.03865546218487395,
+   -0.20806589481961424,
+   0.279334485557798
+  ],
+  "Boltz-2 binder probability | GNINA Vina-type affinity": [
+   0.24129651860744294,
+   -0.043126953148858144,
+   0.5021369889116244
+  ],
+  "Boltz-2 binder probability | GenScore (mean of 4 models)": [
+   0.09512605042016806,
+   -0.14556555469937885,
+   0.33920184719194796
+  ],
+  "Boltz-2 binder probability | PIGNet2 ensemble": [
+   0.13382953181272508,
+   -0.1761030450869757,
+   0.41224492010965114
+  ],
+  "Boltz-2 binder probability | Uni-Dock Vina-type affinity": [
+   0.2672268907563025,
+   0.014189723979453579,
+   0.4991772913158528
+  ],
+  "Boltz-2 binder probability | Uni-Dock + GenScore (mean of 4 models)": [
+   0.06881152460984392,
+   -0.19205527323110694,
+   0.32749727727492983
+  ],
+  "Boltz-2 binder probability | Vina (search pipeline)": [
+   0.3399801369842804,
+   0.007890593882122002,
+   0.5983989077526546
+  ],
+  "Boltz-2 binder probability | BALM pKd (zero-shot)": [
+   -0.15793517406962787,
+   -0.42582183220382874,
+   0.1220139885476815
+  ],
+  "Boltz-2 binder probability | heavy atoms": [
+   -0.11786535111167319,
+   -0.3571467171154242,
+   0.1273596692407106
+  ],
+  "heavy atoms | GNINA CNN affinity": [
+   0.8526280266488689,
+   0.781869831693339,
+   0.9038449704500016
+  ],
+  "heavy atoms | GNINA Vina-type affinity": [
+   0.10071026161805778,
+   -0.08487785453106216,
+   0.2885108066436499
+  ],
+  "heavy atoms | GenScore (mean of 4 models)": [
+   0.6976012815924902,
+   0.5886157313372249,
+   0.7801294947532456
+  ],
+  "heavy atoms | PIGNet2 ensemble": [
+   -0.12144333830919415,
+   -0.30222112557302355,
+   0.05676782990419576
+  ],
+  "heavy atoms | Uni-Dock Vina-type affinity": [
+   0.18858217017116105,
+   0.005795559995771722,
+   0.3573215765964337
+  ],
+  "heavy atoms | Uni-Dock + GenScore (mean of 4 models)": [
+   0.6103479945871901,
+   0.47055892205835415,
+   0.7277316257535621
+  ],
+  "heavy atoms | Vina (search pipeline)": [
+   0.3044790249239353,
+   0.07819045354742056,
+   0.5187531543062757
+  ],
+  "heavy atoms | BALM pKd (zero-shot)": [
+   0.48158930204832384,
+   0.32893016133191016,
+   0.606301671771578
+  ],
+  "heavy atoms | Boltz-2 binder probability": [
+   -0.1178653511116732,
+   -0.3571467171154242,
+   0.12735966924071063
+  ]
+ },
+ "spearman_size_removed": {
+  "GNINA CNN affinity | GNINA Vina-type affinity": [
+   0.38167241066569924,
+   0.23107239367678992,
+   0.5293626470470059
+  ],
+  "GNINA CNN affinity | GenScore (mean of 4 models)": [
+   0.4134917467803374,
+   0.2487139712582482,
+   0.5508208456668842
+  ],
+  "GNINA CNN affinity | PIGNet2 ensemble": [
+   0.19555958643206967,
+   0.02724256980174277,
+   0.363391000937669
+  ],
+  "GNINA CNN affinity | Uni-Dock Vina-type affinity": [
+   0.290448031924542,
+   0.1280383499096249,
+   0.4451073919156779
+  ],
+  "GNINA CNN affinity | Uni-Dock + GenScore (mean of 4 models)": [
+   0.21039361509160165,
+   0.039698075076343105,
+   0.36859314496701634
+  ],
+  "GNINA CNN affinity | Vina (search pipeline)": [
+   0.3657761286332715,
+   0.18884446651347805,
+   0.5247383489512266
+  ],
+  "GNINA CNN affinity | BALM pKd (zero-shot)": [
+   0.05041175403591512,
+   -0.11148445870284325,
+   0.20107664049892063
+  ],
+  "GNINA CNN affinity | Boltz-2 binder probability": [
+   0.2763505402160864,
+   -0.07922302760966975,
+   0.5459003349162105
+  ],
+  "GNINA Vina-type affinity | GNINA CNN affinity": [
+   0.38167241066569924,
+   0.23107239367678992,
+   0.5293626470470059
+  ],
+  "GNINA Vina-type affinity | GenScore (mean of 4 models)": [
+   0.3734554688917105,
+   0.2282754368811731,
+   0.5279724871118261
+  ],
+  "GNINA Vina-type affinity | PIGNet2 ensemble": [
+   0.7324106656992564,
+   0.6244613419248789,
+   0.8089891200714124
+  ],
+  "GNINA Vina-type affinity | Uni-Dock Vina-type affinity": [
+   0.6941991656085617,
+   0.5707079872416934,
+   0.7964421494953321
+  ],
+  "GNINA Vina-type affinity | Uni-Dock + GenScore (mean of 4 models)": [
+   0.38789044077634677,
+   0.23096318504117908,
+   0.5280921074530123
+  ],
+  "GNINA Vina-type affinity | Vina (search pipeline)": [
+   0.7521088435374149,
+   0.6223306959654135,
+   0.8328227496018671
+  ],
+  "GNINA Vina-type affinity | BALM pKd (zero-shot)": [
+   0.15107201160892436,
+   -0.007910343013475544,
+   0.3063260080581773
+  ],
+  "GNINA Vina-type affinity | Boltz-2 binder probability": [
+   0.27385354141656665,
+   -0.014508397200207699,
+   0.5297587118325868
+  ],
+  "GenScore (mean of 4 models) | GNINA CNN affinity": [
+   0.4134917467803374,
+   0.2487139712582482,
+   0.5508208456668842
+  ],
+  "GenScore (mean of 4 models) | GNINA Vina-type affinity": [
+   0.3734554688917105,
+   0.2282754368811731,
+   0.5279724871118261
+  ],
+  "GenScore (mean of 4 models) | PIGNet2 ensemble": [
+   0.15539270814438602,
+   -0.007840168052989477,
+   0.31627598175850563
+  ],
+  "GenScore (mean of 4 models) | Uni-Dock Vina-type affinity": [
+   0.28478868129874846,
+   0.12416191104436615,
+   0.43894961188151393
+  ],
+  "GenScore (mean of 4 models) | Uni-Dock + GenScore (mean of 4 models)": [
+   0.1806421186286958,
+   0.007307283219467378,
+   0.34999172760081965
+  ],
+  "GenScore (mean of 4 models) | Vina (search pipeline)": [
+   0.3585281385281385,
+   0.18011917858823967,
+   0.533658112850023
+  ],
+  "GenScore (mean of 4 models) | BALM pKd (zero-shot)": [
+   0.0940141483765645,
+   -0.07629377604132928,
+   0.2557961887398239
+  ],
+  "GenScore (mean of 4 models) | Boltz-2 binder probability": [
+   0.2921008403361345,
+   0.010825870307869558,
+   0.5284298258595099
+  ],
+  "PIGNet2 ensemble | GNINA CNN affinity": [
+   0.19555958643206967,
+   0.02724256980174277,
+   0.363391000937669
+  ],
+  "PIGNet2 ensemble | GNINA Vina-type affinity": [
+   0.7324106656992564,
+   0.6244613419248789,
+   0.8089891200714124
+  ],
+  "PIGNet2 ensemble | GenScore (mean of 4 models)": [
+   0.15539270814438602,
+   -0.007840168052989477,
+   0.31627598175850563
+  ],
+  "PIGNet2 ensemble | Uni-Dock Vina-type affinity": [
+   0.45206965354616363,
+   0.2966431684101454,
+   0.5836715141364655
+  ],
+  "PIGNet2 ensemble | Uni-Dock + GenScore (mean of 4 models)": [
+   0.2649229094866679,
+   0.09605766307117834,
+   0.42104164359110763
+  ],
+  "PIGNet2 ensemble | Vina (search pipeline)": [
+   0.531713048855906,
+   0.3495485569027098,
+   0.6560662156338863
+  ],
+  "PIGNet2 ensemble | BALM pKd (zero-shot)": [
+   0.038175222202067836,
+   -0.12625084794082242,
+   0.19755623387091675
+  ],
+  "PIGNet2 ensemble | Boltz-2 binder probability": [
+   0.13258103241296518,
+   -0.18752418414903238,
+   0.42146117258144083
+  ],
+  "Uni-Dock Vina-type affinity | GNINA CNN affinity": [
+   0.290448031924542,
+   0.1280383499096249,
+   0.4451073919156779
+  ],
+  "Uni-Dock Vina-type affinity | GNINA Vina-type affinity": [
+   0.6941991656085617,
+   0.5707079872416934,
+   0.7964421494953321
+  ],
+  "Uni-Dock Vina-type affinity | GenScore (mean of 4 models)": [
+   0.28478868129874846,
+   0.12416191104436615,
+   0.43894961188151393
+  ],
+  "Uni-Dock Vina-type affinity | PIGNet2 ensemble": [
+   0.45206965354616363,
+   0.2966431684101454,
+   0.5836715141364655
+  ],
+  "Uni-Dock Vina-type affinity | Uni-Dock + GenScore (mean of 4 models)": [
+   0.5543515327407945,
+   0.41380993945676847,
+   0.6667691332755301
+  ],
+  "Uni-Dock Vina-type affinity | Vina (search pipeline)": [
+   0.9405936920222634,
+   0.893180876250619,
+   0.9621995057295605
+  ],
+  "Uni-Dock Vina-type affinity | BALM pKd (zero-shot)": [
+   0.14815889715218572,
+   -0.019028453952746008,
+   0.28618628240079114
+  ],
+  "Uni-Dock Vina-type affinity | Boltz-2 binder probability": [
+   0.3452100840336134,
+   0.06849543874738497,
+   0.5568936387052578
+  ],
+  "Uni-Dock + GenScore (mean of 4 models) | GNINA CNN affinity": [
+   0.21039361509160165,
+   0.039698075076343105,
+   0.36859314496701634
+  ],
+  "Uni-Dock + GenScore (mean of 4 models) | GNINA Vina-type affinity": [
+   0.38789044077634677,
+   0.23096318504117908,
+   0.5280921074530123
+  ],
+  "Uni-Dock + GenScore (mean of 4 models) | GenScore (mean of 4 models)": [
+   0.1806421186286958,
+   0.007307283219467378,
+   0.34999172760081965
+  ],
+  "Uni-Dock + GenScore (mean of 4 models) | PIGNet2 ensemble": [
+   0.2649229094866679,
+   0.09605766307117834,
+   0.42104164359110763
+  ],
+  "Uni-Dock + GenScore (mean of 4 models) | Uni-Dock Vina-type affinity": [
+   0.5543515327407945,
+   0.41380993945676847,
+   0.6667691332755301
+  ],
+  "Uni-Dock + GenScore (mean of 4 models) | Vina (search pipeline)": [
+   0.5124180581323438,
+   0.32639589992715595,
+   0.6748735506332619
+  ],
+  "Uni-Dock + GenScore (mean of 4 models) | BALM pKd (zero-shot)": [
+   0.09491746780337385,
+   -0.08896790515127412,
+   0.24415489914505067
+  ],
+  "Uni-Dock + GenScore (mean of 4 models) | Boltz-2 binder probability": [
+   0.22900360144057622,
+   -0.08230879525022837,
+   0.4660981495707321
+  ],
+  "Vina (search pipeline) | GNINA CNN affinity": [
+   0.3657761286332715,
+   0.18884446651347805,
+   0.5247383489512266
+  ],
+  "Vina (search pipeline) | GNINA Vina-type affinity": [
+   0.7521088435374149,
+   0.6223306959654135,
+   0.8328227496018671
+  ],
+  "Vina (search pipeline) | GenScore (mean of 4 models)": [
+   0.3585281385281385,
+   0.18011917858823967,
+   0.533658112850023
+  ],
+  "Vina (search pipeline) | PIGNet2 ensemble": [
+   0.531713048855906,
+   0.3495485569027098,
+   0.6560662156338863
+  ],
+  "Vina (search pipeline) | Uni-Dock Vina-type affinity": [
+   0.9405936920222634,
+   0.893180876250619,
+   0.9621995057295605
+  ],
+  "Vina (search pipeline) | Uni-Dock + GenScore (mean of 4 models)": [
+   0.5124180581323438,
+   0.32639589992715595,
+   0.6748735506332619
+  ],
+  "Vina (search pipeline) | BALM pKd (zero-shot)": [
+   0.09412492269635127,
+   -0.10199254526746525,
+   0.29260390282716287
+  ],
+  "Vina (search pipeline) | Boltz-2 binder probability": [
+   0.4016806722689076,
+   0.08913247505295827,
+   0.6388911847307679
+  ],
+  "BALM pKd (zero-shot) | GNINA CNN affinity": [
+   0.05041175403591512,
+   -0.11148445870284325,
+   0.20107664049892063
+  ],
+  "BALM pKd (zero-shot) | GNINA Vina-type affinity": [
+   0.15107201160892436,
+   -0.007910343013475544,
+   0.3063260080581773
+  ],
+  "BALM pKd (zero-shot) | GenScore (mean of 4 models)": [
+   0.0940141483765645,
+   -0.07629377604132928,
+   0.2557961887398239
+  ],
+  "BALM pKd (zero-shot) | PIGNet2 ensemble": [
+   0.038175222202067836,
+   -0.12625084794082242,
+   0.19755623387091675
+  ],
+  "BALM pKd (zero-shot) | Uni-Dock Vina-type affinity": [
+   0.14815889715218572,
+   -0.019028453952746008,
+   0.28618628240079114
+  ],
+  "BALM pKd (zero-shot) | Uni-Dock + GenScore (mean of 4 models)": [
+   0.09491746780337385,
+   -0.08896790515127412,
+   0.24415489914505067
+  ],
+  "BALM pKd (zero-shot) | Vina (search pipeline)": [
+   0.09412492269635127,
+   -0.10199254526746525,
+   0.29260390282716287
+  ],
+  "BALM pKd (zero-shot) | Boltz-2 binder probability": [
+   -0.1413205282112845,
+   -0.426388316236398,
+   0.16502795676071702
+  ],
+  "Boltz-2 binder probability | GNINA CNN affinity": [
+   0.2763505402160864,
+   -0.07922302760966975,
+   0.5459003349162105
+  ],
+  "Boltz-2 binder probability | GNINA Vina-type affinity": [
+   0.27385354141656665,
+   -0.014508397200207699,
+   0.5297587118325868
+  ],
+  "Boltz-2 binder probability | GenScore (mean of 4 models)": [
+   0.2921008403361345,
+   0.010825870307869558,
+   0.5284298258595099
+  ],
+  "Boltz-2 binder probability | PIGNet2 ensemble": [
+   0.13258103241296518,
+   -0.18752418414903238,
+   0.42146117258144083
+  ],
+  "Boltz-2 binder probability | Uni-Dock Vina-type affinity": [
+   0.3452100840336134,
+   0.06849543874738497,
+   0.5568936387052578
+  ],
+  "Boltz-2 binder probability | Uni-Dock + GenScore (mean of 4 models)": [
+   0.22900360144057622,
+   -0.08230879525022837,
+   0.4660981495707321
+  ],
+  "Boltz-2 binder probability | Vina (search pipeline)": [
+   0.4016806722689076,
+   0.08913247505295827,
+   0.6388911847307679
+  ],
+  "Boltz-2 binder probability | BALM pKd (zero-shot)": [
+   -0.1413205282112845,
+   -0.426388316236398,
+   0.16502795676071702
+  ]
+ },
+ "top_overlap": {
+  "GNINA CNN affinity | GNINA Vina-type affinity": 0.3,
+  "GNINA CNN affinity | GenScore (mean of 4 models)": 0.5666666666666667,
+  "GNINA CNN affinity | PIGNet2 ensemble": 0.3,
+  "GNINA CNN affinity | Uni-Dock Vina-type affinity": 0.3,
+  "GNINA CNN affinity | Uni-Dock + GenScore (mean of 4 models)": 0.5666666666666667,
+  "GNINA CNN affinity | Vina (search pipeline)": 0.5,
+  "GNINA CNN affinity | BALM pKd (zero-shot)": 0.3,
+  "GNINA CNN affinity | Boltz-2 binder probability": 0.3,
+  "GNINA CNN affinity | heavy atoms": 0.6666666666666666,
+  "GNINA Vina-type affinity | GNINA CNN affinity": 0.3,
+  "GNINA Vina-type affinity | GenScore (mean of 4 models)": 0.4,
+  "GNINA Vina-type affinity | PIGNet2 ensemble": 0.5666666666666667,
+  "GNINA Vina-type affinity | Uni-Dock Vina-type affinity": 0.6,
+  "GNINA Vina-type affinity | Uni-Dock + GenScore (mean of 4 models)": 0.4666666666666667,
+  "GNINA Vina-type affinity | Vina (search pipeline)": 0.55,
+  "GNINA Vina-type affinity | BALM pKd (zero-shot)": 0.3,
+  "GNINA Vina-type affinity | Boltz-2 binder probability": 0.3,
+  "GNINA Vina-type affinity | heavy atoms": 0.16666666666666666,
+  "GenScore (mean of 4 models) | GNINA CNN affinity": 0.5666666666666667,
+  "GenScore (mean of 4 models) | GNINA Vina-type affinity": 0.4,
+  "GenScore (mean of 4 models) | PIGNet2 ensemble": 0.3333333333333333,
+  "GenScore (mean of 4 models) | Uni-Dock Vina-type affinity": 0.26666666666666666,
+  "GenScore (mean of 4 models) | Uni-Dock + GenScore (mean of 4 models)": 0.5333333333333333,
+  "GenScore (mean of 4 models) | Vina (search pipeline)": 0.4,
+  "GenScore (mean of 4 models) | BALM pKd (zero-shot)": 0.3333333333333333,
+  "GenScore (mean of 4 models) | Boltz-2 binder probability": 0.2,
+  "GenScore (mean of 4 models) | heavy atoms": 0.5666666666666667,
+  "PIGNet2 ensemble | GNINA CNN affinity": 0.3,
+  "PIGNet2 ensemble | GNINA Vina-type affinity": 0.5666666666666667,
+  "PIGNet2 ensemble | GenScore (mean of 4 models)": 0.3333333333333333,
+  "PIGNet2 ensemble | Uni-Dock Vina-type affinity": 0.36666666666666664,
+  "PIGNet2 ensemble | Uni-Dock + GenScore (mean of 4 models)": 0.5,
+  "PIGNet2 ensemble | Vina (search pipeline)": 0.45,
+  "PIGNet2 ensemble | BALM pKd (zero-shot)": 0.26666666666666666,
+  "PIGNet2 ensemble | Boltz-2 binder probability": 0.3,
+  "PIGNet2 ensemble | heavy atoms": 0.23333333333333334,
+  "Uni-Dock Vina-type affinity | GNINA CNN affinity": 0.3,
+  "Uni-Dock Vina-type affinity | GNINA Vina-type affinity": 0.6,
+  "Uni-Dock Vina-type affinity | GenScore (mean of 4 models)": 0.26666666666666666,
+  "Uni-Dock Vina-type affinity | PIGNet2 ensemble": 0.36666666666666664,
+  "Uni-Dock Vina-type affinity | Uni-Dock + GenScore (mean of 4 models)": 0.5,
+  "Uni-Dock Vina-type affinity | Vina (search pipeline)": 0.85,
+  "Uni-Dock Vina-type affinity | BALM pKd (zero-shot)": 0.3,
+  "Uni-Dock Vina-type affinity | Boltz-2 binder probability": 0.3,
+  "Uni-Dock Vina-type affinity | heavy atoms": 0.23333333333333334,
+  "Uni-Dock + GenScore (mean of 4 models) | GNINA CNN affinity": 0.5666666666666667,
+  "Uni-Dock + GenScore (mean of 4 models) | GNINA Vina-type affinity": 0.4666666666666667,
+  "Uni-Dock + GenScore (mean of 4 models) | GenScore (mean of 4 models)": 0.5333333333333333,
+  "Uni-Dock + GenScore (mean of 4 models) | PIGNet2 ensemble": 0.5,
+  "Uni-Dock + GenScore (mean of 4 models) | Uni-Dock Vina-type affinity": 0.5,
+  "Uni-Dock + GenScore (mean of 4 models) | Vina (search pipeline)": 0.6,
+  "Uni-Dock + GenScore (mean of 4 models) | BALM pKd (zero-shot)": 0.3333333333333333,
+  "Uni-Dock + GenScore (mean of 4 models) | Boltz-2 binder probability": 0.3,
+  "Uni-Dock + GenScore (mean of 4 models) | heavy atoms": 0.5,
+  "Vina (search pipeline) | GNINA CNN affinity": 0.5,
+  "Vina (search pipeline) | GNINA Vina-type affinity": 0.55,
+  "Vina (search pipeline) | GenScore (mean of 4 models)": 0.4,
+  "Vina (search pipeline) | PIGNet2 ensemble": 0.45,
+  "Vina (search pipeline) | Uni-Dock Vina-type affinity": 0.85,
+  "Vina (search pipeline) | Uni-Dock + GenScore (mean of 4 models)": 0.6,
+  "Vina (search pipeline) | BALM pKd (zero-shot)": 0.3,
+  "Vina (search pipeline) | Boltz-2 binder probability": 0.2857142857142857,
+  "Vina (search pipeline) | heavy atoms": 0.35,
+  "BALM pKd (zero-shot) | GNINA CNN affinity": 0.3,
+  "BALM pKd (zero-shot) | GNINA Vina-type affinity": 0.3,
+  "BALM pKd (zero-shot) | GenScore (mean of 4 models)": 0.3333333333333333,
+  "BALM pKd (zero-shot) | PIGNet2 ensemble": 0.26666666666666666,
+  "BALM pKd (zero-shot) | Uni-Dock Vina-type affinity": 0.3,
+  "BALM pKd (zero-shot) | Uni-Dock + GenScore (mean of 4 models)": 0.3333333333333333,
+  "BALM pKd (zero-shot) | Vina (search pipeline)": 0.3,
+  "BALM pKd (zero-shot) | Boltz-2 binder probability": 0.2,
+  "BALM pKd (zero-shot) | heavy atoms": 0.3,
+  "Boltz-2 binder probability | GNINA CNN affinity": 0.3,
+  "Boltz-2 binder probability | GNINA Vina-type affinity": 0.3,
+  "Boltz-2 binder probability | GenScore (mean of 4 models)": 0.2,
+  "Boltz-2 binder probability | PIGNet2 ensemble": 0.3,
+  "Boltz-2 binder probability | Uni-Dock Vina-type affinity": 0.3,
+  "Boltz-2 binder probability | Uni-Dock + GenScore (mean of 4 models)": 0.3,
+  "Boltz-2 binder probability | Vina (search pipeline)": 0.2857142857142857,
+  "Boltz-2 binder probability | BALM pKd (zero-shot)": 0.2,
+  "Boltz-2 binder probability | heavy atoms": 0.1,
+  "heavy atoms | GNINA CNN affinity": 0.6666666666666666,
+  "heavy atoms | GNINA Vina-type affinity": 0.16666666666666666,
+  "heavy atoms | GenScore (mean of 4 models)": 0.5666666666666667,
+  "heavy atoms | PIGNet2 ensemble": 0.23333333333333334,
+  "heavy atoms | Uni-Dock Vina-type affinity": 0.23333333333333334,
+  "heavy atoms | Uni-Dock + GenScore (mean of 4 models)": 0.5,
+  "heavy atoms | Vina (search pipeline)": 0.35,
+  "heavy atoms | BALM pKd (zero-shot)": 0.3,
+  "heavy atoms | Boltz-2 binder probability": 0.1
+ },
+ "anchors": {
+  "GNINA CNN affinity": [
+   7.590433120749999,
+   8.3193655014,
+   6.7421097755,
+   0.12080536912751678,
+   0.013422818791946308
+  ],
+  "GNINA Vina-type affinity": [
+   6.979425,
+   9.96032,
+   7.21938,
+   0.5906040268456376,
+   0.026845637583892617
+  ],
+  "GenScore (mean of 4 models)": [
+   35.061477499999995,
+   61.692619875,
+   29.12528375,
+   0.2953020134228188,
+   0.0
+  ],
+  "PIGNet2 ensemble": [
+   2.317775,
+   5.651425,
+   3.9679499999999996,
+   0.7919463087248322,
+   0.15436241610738255
+  ],
+  "Uni-Dock Vina-type affinity": [
+   8.567499999999999,
+   10.1905,
+   8.207,
+   0.3959731543624161,
+   0.06040268456375839
+  ],
+  "Uni-Dock + GenScore (mean of 4 models)": [
+   33.406389875,
+   58.26272375,
+   25.869609,
+   0.19463087248322147,
+   0.0
+  ],
+  "Vina (search pipeline)": [
+   9.605,
+   10.3,
+   8.015,
+   0.18181818181818182,
+   0.09090909090909091
+  ],
+  "Boltz-2 binder probability": [
+   0.10252785682678223,
+   0.5397314727306366,
+   0.10328787937760353,
+   0.5,
+   0.0
+  ]
+ }
+}

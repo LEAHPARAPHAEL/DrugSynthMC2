@@ -1,0 +1,183 @@
+{
+ "data": {
+  "molecules": 6959,
+  "playouts": 2498,
+  "search_molecules": 4461,
+  "searches": 250,
+  "train": 5568,
+  "test held-out searches": 869,
+  "test held-out playouts": 522
+ },
+ "targets": {
+  "genscore_mean": {
+   "direction": "higher",
+   "size_baseline": {
+    "held-out searches": {
+     "n": 869,
+     "spearman": 0.6949005523958867,
+     "size_removed_spearman": 0.11273208910949152,
+     "top_overlap": 0.23255813953488372,
+     "rmse": 6.315797426452934
+    },
+    "held-out playouts": {
+     "n": 522,
+     "spearman": 0.5468064631451033,
+     "size_removed_spearman": -0.019807172024650883,
+     "top_overlap": 0.15384615384615385,
+     "rmse": 6.070957609981339
+    }
+   },
+   "models": {
+    "rf": {
+     "tests": {
+      "held-out searches": {
+       "n": 869,
+       "spearman": 0.6771249476787276,
+       "size_removed_spearman": 0.19374019036594908,
+       "top_overlap": 0.1744186046511628,
+       "rmse": 5.697613858808867
+      },
+      "held-out playouts": {
+       "n": 522,
+       "spearman": 0.5835791253201033,
+       "size_removed_spearman": 0.3693215738084189,
+       "top_overlap": 0.1346153846153846,
+       "rmse": 5.992291036492458
+      }
+     },
+     "curve": {
+      "250": 0.6659506416338902,
+      "500": 0.6682342171704474,
+      "1000": 0.6851642746237302,
+      "2000": 0.6826510615023872,
+      "5568": 0.6859430638495985
+     },
+     "pass": false,
+     "checks": {
+      "spearman": true,
+      "size_removed_spearman": false,
+      "top_overlap": false,
+      "beat_size_by": false
+     }
+    },
+    "mlp": {
+     "tests": {
+      "held-out searches": {
+       "n": 869,
+       "spearman": 0.6925087640988571,
+       "size_removed_spearman": 0.3021502161527086,
+       "top_overlap": 0.26744186046511625,
+       "rmse": 5.69010184722182
+      },
+      "held-out playouts": {
+       "n": 522,
+       "spearman": 0.5562243870449621,
+       "size_removed_spearman": 0.3594840004410432,
+       "top_overlap": 0.25,
+       "rmse": 6.011222458691219
+      }
+     },
+     "curve": {
+      "250": 0.5647962364158983,
+      "500": 0.5800638077232324,
+      "1000": 0.623740572799302,
+      "2000": 0.6554726542378081,
+      "5568": 0.698404971494621
+     },
+     "pass": false,
+     "checks": {
+      "spearman": true,
+      "size_removed_spearman": true,
+      "top_overlap": false,
+      "beat_size_by": false
+     }
+    }
+   }
+  },
+  "unidock_affinity": {
+   "direction": "lower",
+   "size_baseline": {
+    "held-out searches": {
+     "n": 869,
+     "spearman": 0.5266431190966893,
+     "size_removed_spearman": 0.19569159107016787,
+     "top_overlap": 0.11627906976744186,
+     "rmse": 19.148848174550025
+    },
+    "held-out playouts": {
+     "n": 522,
+     "spearman": 0.09868651681938256,
+     "size_removed_spearman": -0.011076092144666155,
+     "top_overlap": 0.0,
+     "rmse": 25.445956413484144
+    }
+   },
+   "models": {
+    "rf": {
+     "tests": {
+      "held-out searches": {
+       "n": 869,
+       "spearman": 0.5874066289991782,
+       "size_removed_spearman": 0.33723277697493437,
+       "top_overlap": 0.19767441860465115,
+       "rmse": 0.9090970992920795
+      },
+      "held-out playouts": {
+       "n": 522,
+       "spearman": 0.5802348012171379,
+       "size_removed_spearman": 0.5746136765927389,
+       "top_overlap": 0.38461538461538464,
+       "rmse": 1.3655421241692989
+      }
+     },
+     "curve": {
+      "250": 0.5872530004459048,
+      "500": 0.5718264941116261,
+      "1000": 0.5801735262227227,
+      "2000": 0.5748647591609961,
+      "5568": 0.5826681069340637
+     },
+     "pass": false,
+     "checks": {
+      "spearman": true,
+      "size_removed_spearman": true,
+      "top_overlap": false,
+      "beat_size_by": false
+     }
+    },
+    "mlp": {
+     "tests": {
+      "held-out searches": {
+       "n": 869,
+       "spearman": 0.5934985651942047,
+       "size_removed_spearman": 0.4218781868733719,
+       "top_overlap": 0.3488372093023256,
+       "rmse": 0.9089850219751356
+      },
+      "held-out playouts": {
+       "n": 522,
+       "spearman": 0.5770564089022772,
+       "size_removed_spearman": 0.5717186800575974,
+       "top_overlap": 0.3076923076923077,
+       "rmse": 1.3705487198470054
+      }
+     },
+     "curve": {
+      "250": 0.5873731744553726,
+      "500": 0.5638171252301769,
+      "1000": 0.5523211053242923,
+      "2000": 0.5744556975895676,
+      "5568": 0.6007486009619496
+     },
+     "pass": false,
+     "checks": {
+      "spearman": true,
+      "size_removed_spearman": true,
+      "top_overlap": false,
+      "beat_size_by": false
+     }
+    }
+   }
+  }
+ }
+}

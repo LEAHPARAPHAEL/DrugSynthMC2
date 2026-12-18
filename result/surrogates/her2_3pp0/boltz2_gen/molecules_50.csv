@@ -1,0 +1,51 @@
+smiles,selection,index,heavy_atoms
+COc1ccccc1-c1cccc(C(COc2ccccc2)Cn2cnc(NCC(=O)c3ccccc3)n2)c1,top GenScore,71,39
+Cc1nc(S(N)(=O)=O)oc1-c1cccc(Oc2c(Cl)ccc3ccccc23)c1,top GenScore,13,28
+Cn1c(=O)[nH]c(=O)c2c(OC(=O)c3cccc(F)c3)cccc21,top GenScore,72,23
+CCOc1c(CNc2ncccn2)ccc(NCC2=CCC(O)C2)c1OC(=O)c1ccccc1,top GenScore,57,34
+Cc1nc2c([nH]1)c1nc(N)ncc1c1[nH]c(=S)n(C)c(=O)c21,top GenScore,21,22
+O=c1nc(-c2cc[nH]c2)c(C(CNCCc2ccccc2)c2ccc(O)cc2)c[nH]1,top GenScore,63,30
+CCN(c1cc(O)ccc1C)N(C)C(C)CC=C(c1ccccc1)c1ccncc1,top GenScore,128,30
+O=c1nc[nH]cc1C(=Nc1cccc(-n2cnnn2)c1)Nc1cn[nH]c1,top GenScore,51,26
+CNC(=O)c1c(-c2ccc(C(C)(C)C)cc2)c(N(C)C=O)nc(=O)n1Cc1ccccc1,top GenScore,25,32
+CC(=O)Oc1cc(C(=CCc2c[nH]ccc2=O)c2ccnc(N)c2)ccn1,top GenScore,129,27
+CCC(C=C(C)C)NC(=O)c1conc1N=C(Nc1ccccc1)c1ccccc1,top GenScore,97,30
+Cn1c(=O)cc(CO)c2cc(C(CCCO)CC(=O)Oc3ccccc3)ccc21,top GenScore,82,29
+CCC(C)(Cc1ccccc1)C(Cn1nnc(S(=O)(=O)Nc2ccccc2)n1)C(O)C(=O)O,top GenScore,43,33
+CCc1c(N(CC)C(=O)C(O)c2ccccc2)[nH]c(=O)n(CC)c1=O,top GenScore,70,25
+CCCn1c(C(N)=NN=O)nc2cc3ncnc(C)c3cc21,top GenScore,41,22
+CC(=O)N(c1ccc2c(ccn2C)n1)c1ncccn1,bottom GenScore,59,20
+Cn1ccc(Cc2ccc3ccccc3c2)c1,bottom GenScore,31,17
+CC(=O)C(O)n1c([N+](=O)[O-])c(-c2cccc(S)c2)cnc1=O,bottom GenScore,29,22
+CCN(CCCC(=O)O)CCSC,bottom GenScore,101,13
+CCC(CN)CC1OCCN(C(=O)c2nn(-c3ccc4c(c3)[nH]c3ccccc34)c(=O)[nH]c2=O)C1C,bottom GenScore,87,36
+CC=C(c1occ(OC(=O)c2ccc(F)cc2)c(=O)c1C(=O)OCC(C)N)c1cc2[nH]c(=O)[nH]c(=O)c2c2ccccc12,bottom GenScore,40,43
+C1CC23CSC1C1CC2C13,bottom GenScore,119,10
+Cc1ccccc1-c1ccccc1OC(=O)c1cnc(-c2cccc(C(C)C)c2C(=O)Oc2ccccc2)o1,bottom GenScore,37,39
+O=c1ccc2c(-n3nnc(CC4=CSCC4)n3)cccc2[nH]1,bottom GenScore,2,22
+Cc1c(-c2ccccc2)[nH]c(=O)n(-c2ccc(F)cc2-c2ccncc2)c1=O,bottom GenScore,16,28
+CNC(C)(C)c1ccc(F)c(-c2nc(CC=C(C(C)O)S(=O)(=O)c3ccccc3)c(C(F)(F)F)s2)c1,bottom GenScore,91,36
+Nc1nsnc1C(c1ncc[nH]1)c1n[nH]c2ccccc12,bottom GenScore,98,21
+COc1ccnc(C(F)(F)F)n1,bottom GenScore,145,12
+CCN(C)C(c1ccccc1)S(N)(=O)=O,bottom GenScore,146,15
+CCCCC1(C)CC2C(Oc3ccccc3)C(C)CC(=O)N2C1,bottom GenScore,148,23
+Cc1cc(=O)n(C)c(=S)n1-c1cccc([N+](=O)[O-])c1,random,65,19
+COc1cnoc1CCC(C)N(C1CCCCCC1)C1CC1,random,134,22
+CN(Cc1cn(C)c(=O)n(C)c1=O)c1ccc(OCO)cc1Cl,random,17,23
+COc1cc(CCCn2ccc(=O)[nH]c2=O)c2ncccc2c1,random,79,23
+CC(N)Cc1cc2c(S(=O)(=O)O)cccc2oc1=O,random,47,19
+CCCCNCCCCCC(C)O,random,116,13
+COC(=O)N(C)C(=O)N(C)C(C)C(C)OC1(O)COCCC1(C)F,random,141,24
+CNCc1cc(-c2cc(Cl)ccc2S(N)(=O)=O)c(C)cc1-c1cn(C)nn1,random,32,27
+CCN(C(C)C)C(C)C(C(O)CC(C)C)C(C)OC,random,104,19
+CNCC1OC2=Cc3ccccc3C1(C(C)NC(=O)COc1ccccc1Oc1ccccc1)N(C)C2=O,random,111,38
+CC(=O)N(CCCNc1nc(C)cc(N)n1)c1ccncn1,random,86,22
+O=c1[nH]cnc2c(=O)n(-c3ccccc3)n(C(c3ccccc3)c3ccccc3)c12,random,69,30
+CCCN(C)C1CCN(CC2(C(C)(C(=O)O)c3cc([N+](=O)[O-])n(C)c3)c3nc4c(CCN)cccc4n3C2C2=CCCC(C)(C)S2)C(=O)C1,random,142,49
+CCCCOC(=O)c1ccc(-c2cnn(CC)n2)cc1C(=O)Nc1cccc2ccccc12,random,125,33
+CNCC(CC(C)(C)C(C)S)c1cccnc1C(=O)N(C)C,random,144,22
+CCCC(NCC)c1c(Oc2cc3ccccc3c(O)c2C)ncc(=O)n1Cc1ccccc1,random,4,34
+COC(CCCCCl)c1ccccc1,random,122,14
+CCCC(C)(CC#N)C(O)CNc1ccc(C)cc1,random,135,19
+C=C1C(C)C(C)C(n2cc(C(=O)c3ccccc3-n3c(C)nccc3=O)c3ncncc32)C1CC(C)N,random,8,37
+Cc1ccc(O)c2cc(OC(C=Cc3c[nH]cn3)C(N)=O)ccc12,random,20,24

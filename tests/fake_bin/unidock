@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+"""Fake Uni-Dock: for every ligand of --ligand_index writes <dir>/<name>_out.pdbqt with `--num_modes` models that repeat the
+input atoms (so the poses match the molecule), affinity -5 - 0.1 x heavy atoms - 0.5 x model number. A ligand whose file name
+is listed in FAKE_UNIDOCK_SKIP (comma separated stems) gets no output; FAKE_UNIDOCK_MODE=fail exits 1; FAKE_UNIDOCK_CRASH_OVER=N crashes (exit -11) on batches of more than N ligands, FAKE_UNIDOCK_CRASH_ON=<stem> whenever that ligand is in the batch."""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fake_common import die, log_call, mode  # noqa: E402
+
+log_call("unidock")
+if mode("FAKE_UNIDOCK_MODE") == "fail":
+    die(1, "unidock failed")
+args = sys.argv[1:]
+value = lambda flag: args[args.index(flag) + 1]
+skip = set(filter(None, os.environ.get("FAKE_UNIDOCK_SKIP", "").split(",")))
+modes = int(value("--num_modes"))
+paths = open(value("--ligand_index")).read().split()
+stems = [os.path.basename(p)[:-6] for p in paths]
+if len(paths) > int(os.environ.get("FAKE_UNIDOCK_CRASH_OVER", "1000000")) or os.environ.get("FAKE_UNIDOCK_CRASH_ON") in stems:
+    die(-11, "segmentation fault")                       # crashes on big batches / whenever the named ligand is in the batch
+for path in paths:
+    stem = os.path.basename(path)[:-6]
+    if stem in skip:
+        continue
+    atoms = [l for l in open(path) if l.startswith(("ATOM", "HETATM"))]
+    heavy = sum(1 for l in atoms if not l[77:79].strip().startswith("H"))
+    with open(os.path.join(value("--dir"), stem + "_out.pdbqt"), "w") as out:
+        for k in range(modes):
+            out.write(f"MODEL {k + 1}\nREMARK VINA RESULT:   {-5 - 0.1 * heavy - 0.5 * k:.3f}      0.000      0.000\n")
+            out.writelines(atoms)
+            out.write("ENDMDL\n")

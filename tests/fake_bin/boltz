@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+"""Fake `boltz predict <inputs> --out_dir <out> ...`: for every m<i>.yaml (in index order) without a result writes
+<out>/boltz_results_<inputs folder name>/predictions/m<i>/affinity_m<i>.json (a deterministic function of the SMILES: crc32).
+FAKE_BOLTZ_CRASH lists SMILES on which it exits 1 (after the molecules before them), FAKE_BOLTZ_SKIP lists SMILES it silently
+leaves without a result, FAKE_BOLTZ_MODE=fail exits 1 at once."""
+import json
+import os
+import re
+import sys
+import zlib
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fake_common import die, log_call, mode  # noqa: E402
+
+log_call("boltz")
+if mode("FAKE_BOLTZ_MODE") == "fail":
+    die(1, "boltz failed")
+args = sys.argv[1:]
+inputs, out_dir = args[1], args[args.index("--out_dir") + 1]
+crash = set(filter(None, os.environ.get("FAKE_BOLTZ_CRASH", "").split(",")))
+skip = set(filter(None, os.environ.get("FAKE_BOLTZ_SKIP", "").split(",")))
+names = sorted((f for f in os.listdir(inputs) if re.fullmatch(r"m\d+\.yaml", f)), key=lambda f: int(f[1:-5]))
+for name in names:
+    index = name[1:-5]
+    smiles = re.search(r"smiles: '(.*)'", open(os.path.join(inputs, name)).read()).group(1)
+    folder = os.path.join(out_dir, "boltz_results_" + os.path.basename(inputs.rstrip("/")), "predictions", f"m{index}")
+    result = os.path.join(folder, f"affinity_m{index}.json")
+    if os.path.exists(result):
+        continue
+    if smiles in crash:
+        die(1, "CUDA out of memory")
+    if smiles in skip:
+        continue
+    code = zlib.crc32(smiles.encode())
+    os.makedirs(folder, exist_ok=True)
+    json.dump({"affinity_pred_value": 3.0 - (code % 50) / 10.0, "affinity_probability_binary": (code % 1000) / 1000.0}, open(result, "w"))

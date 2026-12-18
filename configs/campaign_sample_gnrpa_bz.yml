@@ -1,0 +1,86 @@
+# campaign_sample_gnrpa_bz.yml: run B (campaign_sample_gnrpa_vq.yml: pure GNRPA level 2 x 10, batch 5, seed 1, same graph generator, same
+# product reward surrogate x SA gate x QED^0.5 with the same bounds) whose SURROGATE IS TRAINED ON BOLTZ-2 LABELS instead of the docking consensus
+# (2026-12-17; the first of two designs, EXPERIMENTS.md 3.28 and 4; the other, Boltz-2 as the level-2 objective of a nested search, comes later).
+#  - oracle.use puts boltz2 first: every labelled molecule gets boltz2_prob (probability that the ligand binds, 0..1, reduced setting of 3.22:
+#    recycling 1, 50 + 50 sampling steps, one affinity sample, no alignment = the 0.96-AUROC benchmark condition of 3.23, about 25-30 s per molecule);
+#    surrogate.target = boltz2_prob, so the search's reward is predicted Boltz-2 probability x SA gate x QED^0.5. Nothing else of the formula changed.
+#  - The docking chain (Uni-Dock + GNINA CNN + GenScore) and its consensus are still labelled on every molecule, as INDEPENDENT judges only (not learned,
+#    not in the reward): they give the comparison with run B / G on raw columns and the HER2 / PARP1 / CDK6 specificity check.
+#  - Labels are scarce (100 per round against 700): the surrogate trains on the whole buffer (window_rounds 0), the bootstrap round labels 250 random playouts
+#    (also the reference of `gain vs prior`), 8 search rounds, about 1000 Boltz-2 labels in all = about 9-10 hours. oracle.boltz2.chunk 50: one `boltz predict`
+#    call and one buffer write per 50 molecules, so a stop loses at most 25 minutes (resumable: the same command continues).
+#  - Boltz-2 runs in a fresh process per call (persistent false): its memory is free for the searches and the surrogate between calls. One GPU job at a time:
+#    never run a test, a GenScore or Boltz job beside it.
+#   nohup python -m main.run_campaign --config configs/campaign_sample_gnrpa_bz.yml
+# Outputs: data/buffers|models/her2/campaign_sample_gnrpa_bz, campaign/her2/campaign_sample_gnrpa_bz.
+protein: her2
+seed: 1
+
+generator: graph
+graph:
+  max_mol_weight: 600.0
+
+algorithm: gnrpa
+level: 2
+heuristic_weight: 1.0
+harvest: 10                  # the 10 best distinct terminal molecules of a search are candidates too
+timeout: 300                 # per search (a safety net: a search takes about a minute); searches_cut in the stats counts the cut ones
+
+gnrpa:
+  scorer: product
+  iterations: 10             # a search plays 10 ** 2 = 100 playouts
+  batch: 5                   # level-1 playouts drawn with the same policy and scored together (the policy still adapts after each)
+
+product:
+  components:
+    - {scorer: surrogate, worst: 0.0, best: 0.8}       # boltz2_prob (0..1; the prior's mean is 0.15, the loop's best molecules 0.5-0.8)
+    - {scorer: sa_score, worst: 4.5, best: 2.0}        # strict gate: 1 up to SA 2.0, 0 at 4.5 (the configured 6 -> 3.5 gate is flat for these molecules)
+    - {scorer: qed, worst: 0.2, best: 0.4, weight: 0.5}   # soft: half weight, saturates at QED 0.4
+  floor: 0.05
+
+surrogate:
+  kind: attentivefp
+  target: boltz2_prob
+  baseline: none
+  ensemble_size: 3
+  predict_device: cuda
+  uncertainty_penalty: 0.5
+  holdout_fraction: 0.1
+  window_rounds: 0           # the whole buffer: Boltz-2 labels are scarce (about 100 per round), the cost of a fit stays small
+  warm_start: true           # every member continues from its weights of the previous version (kept if the retraining does not beat them)
+  member_fraction: 0.7       # each member trains on its own 70 % of the window's molecules: different bags, about 49 % shared between two members
+  member_jobs: 1             # 3 = the members train at the same time, one process each; only pays for fits of 20+ epochs (see the header)
+  attentivefp:
+    patience: 20             # cold start (round 0)
+    warm_patience: 3         # while continuing from the previous version
+
+oracle:
+  use: [boltz2, unidock_genscore_cnn, sa_score, qed]    # boltz2 first: the surrogate's label; the others only judge
+  batch_size: 128
+  prep_workers: 12             # labelling runs alone (generation is finished): all cores for ligand preparation (the default 4 cost 11-87 s per round)
+  consensus:
+    combine: min
+    components:
+      - {column: genscore_mean, worst: 10.0, best: 80.0}
+      - {column: unidock_cnn_affinity, worst: 5.0, best: 9.0}
+      - {column: unidock_affinity, worst: -7.07, best: -11.53}   # Vina-type energy (lower = better; 5th / 95th percentile of the sample_gnrpa buffer)
+
+  boltz2:
+    recycling_steps: 1
+    sampling_steps: 50
+    sampling_steps_affinity: 50
+    diffusion_samples_affinity: 1
+    use_msa: false           # `msa: empty`; the query sequence is still read from data/proteins/her2/boltz2.a3m
+    chunk: 50
+    persistent: false
+    seed: 0
+
+audit:
+  oracle: null
+
+campaign:
+  rounds: 8                 # about 50 minutes each (resumable: raise it to continue)
+  molecules_per_round: 160   # independent searches per round: 160 x 100 = 16 000 playouts (the sample runs: 20 000, about the same time)
+  generation_workers: 8
+  label_per_round: {top: 60, uncertain: 20, random: 20}     # 100 Boltz-2 labels per round
+  bootstrap_molecules: 250                                  # round 0: random playouts, about 2 hours of Boltz-2

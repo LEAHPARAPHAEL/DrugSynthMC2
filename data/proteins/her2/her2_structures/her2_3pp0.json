@@ -1,0 +1,35 @@
+{
+ "protein": "her2",
+ "pdb": "3PP0",
+ "chain": "A",
+ "ligand_for_box": "03Q",
+ "note": "kinase domain + reversible inhibitor, 2.25 A; three engineered surface mutations (M706A, Q711L, M712L, 7 A or more from the ligand)",
+ "title": "CRYSTAL STRUCTURE OF THE KINASE DOMAIN OF HUMAN HER2 (ERBB2).",
+ "residues": [
+  706,
+  993
+ ],
+ "n_residues": 286,
+ "gaps_after_residue": [
+  [
+   879,
+   882
+  ]
+ ],
+ "box": {
+  "center": [
+   16.387,
+   17.394,
+   26.218
+  ],
+  "size": [
+   17.5,
+   24.0,
+   17.5
+  ],
+  "exhaustiveness": 32
+ },
+ "obabel": "Open Babel 3.1.1 -- Mar 31 2024 -- 06:39:03",
+ "prepared": "2026-12-10",
+ "receptor_file": "her2_3pp0.pdbqt"
+}

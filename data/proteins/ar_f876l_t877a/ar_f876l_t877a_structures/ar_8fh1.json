@@ -1,0 +1,35 @@
+{
+ "protein": "ar_f876l_t877a",
+ "pdb": "8FH1",
+ "chain": "A",
+ "ligand_for_box": "DHT",
+ "note": "F876L + T877A (enzalutamide resistance), DHT, 1.69 A; this entry numbers the residues +1 (F877L / T878A)",
+ "title": "CRYSTAL STRUCTURE OF MUTANT ANDROGEN RECEPTOR LIGAND BINDING DOMAIN",
+ "residues": [
+  672,
+  918
+ ],
+ "n_residues": 241,
+ "gaps_after_residue": [
+  [
+   845,
+   852
+  ]
+ ],
+ "box": {
+  "center": [
+   27.697,
+   2.3,
+   5.551
+  ],
+  "size": [
+   16.5,
+   19.5,
+   15.0
+  ],
+  "exhaustiveness": 32
+ },
+ "obabel": "Open Babel 3.1.1 -- Mar 31 2024 -- 06:39:03",
+ "prepared": "2026-12-07",
+ "receptor_file": "ar_8fh1.pdbqt"
+}

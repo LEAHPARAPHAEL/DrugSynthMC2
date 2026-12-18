@@ -1,0 +1,97 @@
+rank,boltz2_prob,boltz2_pic50,az_standard,az_strict,run,config,round,selected_by,heavy_atoms,mw,sa_score,qed,smiles
+1,0.6342843770980835,6.437929093837738,False,True,campaign_gnrpa_consensus,configs/campaign_gnrpa_consensus.yml,15,binding_consensus,27,355.4,2.3,0.55,c1ccc(Nc2nc(CNc3cccnc3)nc(-c3ccncc3)n2)cc1
+2,0.5857996940612793,5.747720897197723,True,True,campaign_sample_gnrpa,configs/campaign_sample_gnrpa.yml,15,binding_consensus,26,336.4,2.2,0.49,c1ccc(-c2cccc(Nc3cc4nncn4c4ccccc34)c2)cc1
+3,0.568193793296814,6.668699562549591,False,False,campaign_sample_net4,configs/campaign_sample_net4.yml,10,binding_consensus,26,389.2,2.49,0.62,NC(=O)c1nc(-c2ccc(Oc3ccccc3)c(Cl)c2)c(Cl)c(N)c1N
+4,0.556266188621521,6.297892242670059,False,True,campaign_gnrpa_consensus,configs/campaign_gnrpa_consensus.yml,15,binding_consensus,27,355.4,2.32,0.55,c1ccc(Nc2nc(CNc3ccncc3)nc(-c3ccncc3)n2)cc1
+5,0.5298526287078857,5.892959102988243,True,True,campaign_sample_gnrpa,configs/campaign_sample_gnrpa.yml,15,binding_consensus,30,395.5,2.26,0.48,CC(=O)Nc1nc(Nc2ccccc2)cc(-c2cncc(-c3cccc(C)c3)c2)n1
+6,0.5248090028762817,5.864007234573364,False,True,campaign_alphazero_single_1000,configs/campaign_alphazero_single_1000.yml,6,binding_consensus,30,399.4,2.55,0.35,O=c1ccoc2c(Nc3cc(-c4ccccc4)c(F)cc3F)cc3ccccc3c12
+7,0.5109922289848328,7.271911144256592,False,True,campaign_gnrpa_night2,configs/campaign_gnrpa_night2.yml,30,genscore_mean,43,575.5,2.54,0.18,O=C(Oc1ccccc1OC(=O)c1cccc(OC(=O)c2cccnc2)c1OC(=O)c1ccccc1)c1cccc(O)c1
+8,0.465567946434021,5.09325647354126,False,False,campaign_gnrpa_night2,configs/campaign_gnrpa_night2.yml,1,genscore_mean,44,582.6,2.65,0.14,O=C(Oc1ccccc1)c1cccc(Oc2c(C(=O)Oc3ccccc3)cc(C(=O)Oc3ccccc3)c3cncnc23)c1
+9,0.4602313041687011,5.94260086491704,False,False,campaign_sample_net4,configs/campaign_sample_net4.yml,34,binding_consensus,27,358.4,2.73,0.6,Cc1cccc(-c2cc(F)cc(-c3c(N)ncnc3-c3ccccn3)n2)n1
+10,0.4026012420654297,5.8299650400877,False,False,campaign_sample_nmcs,configs/campaign_sample_nmcs.yml,8,binding_consensus,32,429.4,2.64,0.48,COc1cccc(C=Cc2nnc(-c3ccnc(Nc4ccc5c(c4)OCCO5)n3)o2)c1
+11,0.3948549330234527,6.285790115594864,False,False,campaign_sample_gnrpa,configs/campaign_sample_gnrpa.yml,17,binding_consensus,26,344.4,2.66,0.64,CCCCCc1cccc(Nc2cnc(C#N)nc2-c2ccncn2)c1
+12,0.3940135538578033,6.401700556278229,False,False,campaign_gnrpa_night,configs/campaign_gnrpa_night.yml,43,genscore_mean,42,566.5,2.73,0.11,COc1c(OCc2ccccc2)c([N+](=O)[O-])c(OC(=O)c2cccc(OC(=O)c3ccccc3)c2)c2[nH]c(=O)ccc12
+13,0.3573426604270935,6.733670115470886,False,True,campaign_gnrpa_consensus,configs/campaign_gnrpa_consensus.yml,11,binding_consensus,27,362.3,2.33,0.59,Fc1ccc(F)c(Nc2nc(-c3ccncc3)nc(-c3ccncc3)n2)c1
+14,0.3533527851104736,6.333428978919983,False,False,campaign_gnrpa_night,configs/campaign_gnrpa_night.yml,42,genscore_mean,41,556.5,2.5,0.23,NC(=O)Oc1cc(OC(=O)c2ccccc2)c(C(=O)Oc2cccc(OC(=O)c3ccccc3)c2)cc1OC(N)=O
+15,0.347845584154129,7.064723253250122,False,True,campaign_gnrpa_night,configs/campaign_gnrpa_night.yml,21,genscore_mean,44,590.5,2.43,0.16,O=C(Oc1ccccc1C(=O)Oc1cccc(OC(=O)c2ccccc2O)c1OC(=O)c1ccc(O)cc1)c1ccccc1
+16,0.3462603092193603,5.344604969024658,False,True,campaign_sample_net4,configs/campaign_sample_net4.yml,25,binding_consensus,25,349.4,2.52,0.6,Nc1nc(-c2ccncc2)c(-c2ccc(F)c(-c3cccnc3)n2)s1
+17,0.345702201128006,7.16302490234375,False,False,campaign_gnrpa_night2,configs/campaign_gnrpa_night2.yml,31,genscore_mean,44,583.6,2.96,0.18,O=C(Oc1ccccc1OC(=O)c1cc(-c2ccnc(-c3ccccn3)c2)nc(-c2cc(O)c(O)cn2)c1)c1ccncc1
+18,0.316543698310852,6.273808032274246,False,False,campaign_sample_nmcs,configs/campaign_sample_nmcs.yml,4,binding_consensus,31,414.5,3.02,0.49,CC(c1cccc(-c2ccccc2)c1)N(C)c1nc(N)nc(NC(=O)c2ccoc2)n1
+19,0.3152942061424255,5.828542113304138,True,True,campaign_gnrpa_consensus,configs/campaign_gnrpa_consensus.yml,9,binding_consensus,28,380.3,2.52,0.57,Fc1cncc(-c2nc(Nc3cccc(F)c3F)nc(-c3ccncc3)n2)c1
+20,0.3081591129302978,5.991496801376343,False,False,campaign_gnrpa_consensus,configs/campaign_gnrpa_consensus.yml,5,binding_consensus,28,380.3,2.45,0.54,Fc1cc(F)c(Nc2nc(-c3ccncc3)nc(-c3ccccn3)n2)cc1F
+21,0.3011912703514099,5.6512790620327,False,False,campaign_sample_tables5,configs/campaign_sample_tables5.yml,2,binding_consensus,26,364.8,2.6,0.58,Cc1cc(Nc2ccccc2Cl)nc(-c2ncnc3ccc(=O)[nH]c23)n1
+22,0.2886169254779815,5.632548242807388,False,True,campaign_sample_tables5,configs/campaign_sample_tables5.yml,2,binding_consensus,25,350.8,2.68,0.5,Cc1c(Cl)c(Nc2cccc(-c3ncc[nH]3)c2)cc2[nH]c(=O)ccc12
+23,0.287650465965271,5.269737958908081,False,False,campaign_sample_tables5,configs/campaign_sample_tables5.yml,4,binding_consensus,35,457.5,2.89,0.41,c1cnc(-c2ncc3nccc(-c4nc(Nc5cccnc5)nc(-c5cccnc5)n4)c3n2)nc1
+24,0.2858146429061889,5.079823553562164,False,False,campaign_gnrpa_night3,configs/campaign_gnrpa_night3.yml,23,product reward,21,269.3,2.56,0.9,N#Cc1cccc(Nc2cc(C#N)c(C#N)cc2C#N)c1
+25,0.272424578666687,6.415925204753876,False,False,campaign_sample_nmcs,configs/campaign_sample_nmcs.yml,5,binding_consensus,29,390.4,3.05,0.67,CCC(C)c1cnc(C(=O)Nc2nc(C(N)=O)cc(-c3ccccc3C)n2)cn1
+26,0.2700532674789428,6.379547894001007,False,False,campaign_gnrpa_night,configs/campaign_gnrpa_night.yml,27,genscore_mean,38,506.5,2.55,0.25,O=C(Oc1cccc(OC(=O)c2cc(O)cc3ncncc23)c1OC(=O)c1ccccc1)c1ccccc1
+27,0.2636993527412414,5.616833984851837,False,False,campaign_alphazero_single_1000,configs/campaign_alphazero_single_1000.yml,10,binding_consensus,27,369.5,2.79,0.46,c1ccc(Sc2nc3cncn3c(-c3cnc[nH]3)c2-c2ccccc2)cc1
+28,0.2533194720745086,5.727367520332336,False,True,campaign_sample_net4,configs/campaign_sample_net4.yml,7,binding_consensus,29,393.3,2.58,0.46,O=C(c1cccc(F)c1)c1cc2c(=O)[nH]c(=O)[nH]c2c(Nc2ccccc2)c1F
+29,0.2500434815883636,6.569960057735443,False,False,campaign_alphazero_single_1000,configs/campaign_alphazero_single_1000.yml,3,binding_consensus,27,357.4,2.56,0.36,OCCNc1ccc2c(F)c3c4ccccc4c4ccncc4c3nc2c1
+30,0.2481757402420044,6.1497972458601,False,False,campaign_gnrpa_night2,configs/campaign_gnrpa_night2.yml,10,genscore_mean,41,542.5,2.68,0.17,O=C(OC(=O)c1ccc2nc3ccccc3c(C(=O)OC(=O)c3cccc(O)c3)c2c1)c1cnc2ccccc2c1
+31,0.2414803355932235,6.108152016997337,False,False,campaign_alphazero_single_1000,configs/campaign_alphazero_single_1000.yml,0,binding_consensus,35,516.9,3.34,0.38,CN(CCOc1c(Cl)c2c(c3ccc(=O)[nH]c13)C(=O)S(=O)(=O)CC2=O)C(=O)C(=O)c1ccccc1
+32,0.2406899631023407,6.318565309047699,False,False,campaign_gnrpa_night2,configs/campaign_gnrpa_night2.yml,21,genscore_mean,40,529.5,2.66,0.2,O=C(Oc1c(C(=O)Oc2ccccc2OC(=O)c2ccccn2)ccc2nc3ccccc3n12)c1ccccc1
+33,0.2359471321105957,7.043445825576782,False,False,campaign_gnrpa_night2,configs/campaign_gnrpa_night2.yml,5,genscore_mean,42,562.5,2.9,0.14,O=C(NC(=O)c1cccc2[nH]c(=O)ccc12)Oc1cc(OC(=O)c2ccccc2)c2c(c1)[nH]c(=O)c1[nH]c(=O)ccc12
+34,0.2327519953250885,6.158625647425652,True,True,campaign_gnrpa_consensus,configs/campaign_gnrpa_consensus.yml,11,binding_consensus,28,380.3,2.56,0.57,Fc1ccncc1-c1nc(Nc2cccc(F)c2F)nc(-c2ccncc2)n1
+35,0.2325427681207656,6.176971286535263,False,True,campaign_gnrpa_night2,configs/campaign_gnrpa_night2.yml,35,genscore_mean,44,590.5,2.67,0.16,COc1ccc(C(=O)Oc2cccc(C(=O)Oc3ncccn3)c2)c(OC(=O)c2ccccc2)c1OC(=O)c1ccccc1
+36,0.2314453423023224,6.002380698919296,True,True,campaign_sample_net4,configs/campaign_sample_net4.yml,36,binding_consensus,26,359.3,2.23,0.69,Nc1cc(Oc2ccccc2NC(=O)c2cc(F)cc(F)c2F)ccn1
+37,0.215488463640213,6.009102135896683,False,False,campaign_gnrpa_night,configs/campaign_gnrpa_night.yml,8,genscore_mean,37,520.9,2.42,0.18,O=C(Oc1cc(OC(=O)c2ccccc2)c(OC(=O)c2ccc(O)c(O)c2O)cc1Cl)c1ccccc1
+38,0.2145531773567199,6.617982506752014,False,False,campaign_sample_net4,configs/campaign_sample_net4.yml,30,binding_consensus,31,433.8,3.04,0.37,Oc1cccc(-c2cc(O)c3cncc(-c4[nH]ncc4-c4ncc(Cl)cc4F)c3n2)c1
+39,0.2013043612241745,4.823564171791077,True,True,campaign_gnrpa_night3,configs/campaign_gnrpa_night3.yml,14,genscore_mean,30,397.4,2.35,0.53,N#Cc1c(-c2ccccc2Oc2cccc(Oc3ccccc3)c2)[nH]c(=O)[nH]c1=O
+40,0.194989413022995,6.326965630054474,False,False,campaign_gnrpa_night3,configs/campaign_gnrpa_night3.yml,42,product reward,26,339.4,3.04,0.91,Cc1ccc(CNc2c(C)c(C#N)c(C#N)c(C#N)c2C#N)c(C)c1C
+41,0.1927731335163116,5.606096029281616,False,False,campaign_sample_tables5,configs/campaign_sample_tables5.yml,2,binding_consensus,38,545.4,2.81,0.14,Cc1cc(C(=O)c2cccnc2Nc2cc(Cl)c(Cl)c(OC(=O)c3ccccc3)c2)c2c(=O)ccoc2c1
+42,0.1876436024904251,6.014847993850708,False,False,campaign_gnrpa_consensus,configs/campaign_gnrpa_consensus.yml,13,binding_consensus,31,404.4,2.54,0.47,c1ccc(-c2nc(Nc3cccnc3)nc(-c3ccncc3-c3cccnc3)n2)nc1
+43,0.183630496263504,7.081873655319214,False,False,campaign_alphazero_single_1000,configs/campaign_alphazero_single_1000.yml,1,binding_consensus,37,517.6,3.43,0.2,CCCCCCNc1nncc(-c2ccc(Sc3ncc(F)c(-n4ccc(=O)cc4)n3)c3[nH]ncc23)n1
+44,0.1806854754686355,6.035782881081104,False,False,campaign_sample_gnrpa,configs/campaign_sample_gnrpa.yml,16,binding_consensus,31,412.5,2.58,0.47,Cc1ccc(C(=O)c2ccccc2CCNc2nc3c(=O)[nH]ncc3c(C)c2C)cc1
+45,0.1775864362716674,5.949732691049576,False,False,campaign_gnrpa_night2,configs/campaign_gnrpa_night2.yml,18,genscore_mean,39,512.5,2.58,0.16,O=C(Oc1ccccc1C(=O)Oc1cccc2c(-c3ccccc3)nc3ccnc(O)c3c12)c1ccccc1
+46,0.1696256101131439,6.005368858575821,False,False,campaign_gnrpa_night2,configs/campaign_gnrpa_night2.yml,35,genscore_mean,37,482.5,2.88,0.21,O=[N+]([O-])c1c2ccccc2c(-c2cc(-c3ccccc3)nc3[nH]ncc23)c2[nH]nc(-c3ccccc3)c12
+47,0.1686148941516876,5.626032561063767,False,False,campaign_alphazero_single_1000,configs/campaign_alphazero_single_1000.yml,4,binding_consensus,30,414.8,2.71,0.38,O=c1cc[nH]c(-c2c3ccccc3c(Oc3ccccc3Cl)c3ccc(=O)[nH]c23)c1
+48,0.1564934998750686,4.605249404907227,False,False,campaign_sample_gnrpa,configs/campaign_sample_gnrpa.yml,3,binding_consensus,28,381.3,2.96,0.54,O=C(c1cccnn1)N(c1ccc2ncc(F)c(F)c2c1)c1cc(F)ccn1
+49,0.1560872048139572,5.456430971622467,False,False,campaign_gnrpa_night3,configs/campaign_gnrpa_night3.yml,22,genscore_mean,24,312.3,2.78,0.79,N#CCc1ccc(Nc2cccc(C#N)n2)c(-c2ccncc2)n1
+50,0.1540809422731399,4.8879334926605225,True,True,campaign_sample_gnrpa,configs/campaign_sample_gnrpa.yml,9,binding_consensus,30,402.4,2.52,0.5,O=C(Nc1cc(Oc2cnncc2Nc2ccncn2)ccc1F)c1ccccc1
+51,0.1506012082099914,4.935325264930725,False,False,campaign_sample_gnrpa,configs/campaign_sample_gnrpa.yml,10,binding_consensus,26,342.4,2.93,0.6,Nc1nccc(-c2c3c(cc4cc(-c5cccnc5)nn24)CCCC3)n1
+52,0.1384603381156921,6.227622553706169,False,False,campaign_gnrpa_night3,configs/campaign_gnrpa_night3.yml,43,product reward,26,360.8,3.29,0.89,Cc1cnc(CNc2c(C#N)c(Cl)c(C#N)c(C#N)c2C#N)c(C)c1C
+53,0.1335194855928421,5.678533613681793,False,True,campaign_sample_tables5,configs/campaign_sample_tables5.yml,1,binding_consensus,31,416.4,2.56,0.52,Cc1ccc(C(=O)Nc2cccc(-n3ncccc3=O)c2F)c(Nc2ccncn2)c1
+54,0.1333402544260025,5.135232329368591,False,False,campaign_sample_gnrpa,configs/campaign_sample_gnrpa.yml,10,binding_consensus,28,383.4,3.23,0.7,Cc1cc(C)c(-c2nc(-c3nc(C)nnc3N)c(C(C)C)c(F)c2C)c(F)c1
+55,0.1231593936681747,5.470647931098938,False,False,campaign_gnrpa_night3,configs/campaign_gnrpa_night3.yml,40,product reward,23,300.4,2.62,0.93,Cc1ccc(CNc2cc(C#N)c(C#N)cc2C#N)c(C)c1C
+56,0.1225445121526718,6.001070156693459,False,False,campaign_alphazero_single_1000,configs/campaign_alphazero_single_1000.yml,9,binding_consensus,32,446.5,3.29,0.38,Cc1ccc(Sc2nc(-c3c[nH]c(=O)[nH]3)nc(-c3ccccn3)c2F)c(-c2ncco2)c1
+57,0.1216863095760345,5.401452541351318,False,False,campaign_alphazero_single_1000,configs/campaign_alphazero_single_1000.yml,6,binding_consensus,27,356.3,2.56,0.38,O=c1ncc2cc(Oc3ccc4ccc(=O)oc4c3)c3ccccc3c2[nH]1
+58,0.1215409785509109,5.866350159049034,False,False,campaign_gnrpa_night3,configs/campaign_gnrpa_night3.yml,40,product reward,25,326.4,3.19,0.92,Cc1cnc(CNc2c(C#N)cc(C#N)c(C#N)c2C#N)c(C)c1C
+59,0.1207109093666076,5.980205401778221,False,False,campaign_sample_net4,configs/campaign_sample_net4.yml,31,binding_consensus,34,475.9,2.84,0.28,Fc1cc(Cl)c(F)nc1-c1cc(-c2ccnc(-c3ccccc3)c2F)nc(-c2ccncc2)n1
+60,0.1192327663302421,6.256808549165726,False,False,campaign_sample_gnrpa,configs/campaign_sample_gnrpa.yml,1,binding_consensus,31,410.4,2.96,0.46,Nc1ccnc(-c2cccc(Oc3ncc(-c4ccncn4)c4nc[nH]c(=O)c34)c2)n1
+61,0.1138103604316711,4.57405161857605,False,False,campaign_gnrpa_consensus,configs/campaign_gnrpa_consensus.yml,16,binding_consensus,28,382.3,3.17,0.56,O=c1cc[nH]c2c(Cn3ncc(F)c(Nc4cnccc4F)c3=O)ccnc12
+62,0.1131865531206131,6.421840041875839,True,True,campaign_gnrpa_night2,configs/campaign_gnrpa_night2.yml,34,genscore_mean,45,593.6,2.74,0.14,O=C(Oc1nc(OC(=O)c2ccccc2-c2ccncc2)ccc1-c1ccccc1C(=O)Oc1ccccc1)c1cccnc1
+63,0.1122146248817443,5.152047753334045,True,True,campaign_sample_tables5,configs/campaign_sample_tables5.yml,2,binding_consensus,25,334.4,2.63,0.62,Cn1ncc(F)c1Nc1cccc(-n2ccnc2-c2ccncc2)c1
+64,0.1109621599316597,6.143992871046066,False,False,campaign_sample_nmcs,configs/campaign_sample_nmcs.yml,2,binding_consensus,26,371.8,2.66,0.68,COc1cccc(OCCN(c2cc(N)ncn2)c2cnccc2Cl)c1
+65,0.1076842546463012,6.258109003305435,False,False,campaign_gnrpa_night3,configs/campaign_gnrpa_night3.yml,43,product reward,28,367.4,2.96,0.88,CCc1c(C#N)c(C#N)c(C#N)c(NC(=O)c2cc(C)c(C)c(C)c2)c1C#N
+66,0.1074466854333877,4.233100533485413,False,False,campaign_gnrpa_night3,configs/campaign_gnrpa_night3.yml,27,product reward,28,363.3,2.81,0.75,N#Cc1ccc(-n2ncc(Nc3cc(C#N)c(C#N)cc3C#N)cc2=O)cc1
+67,0.1069765985012054,4.345658302307129,False,False,campaign_gnrpa_night3,configs/campaign_gnrpa_night3.yml,17,product reward,28,363.3,2.88,0.75,N#Cc1cccc(-n2nccc(Nc3cc(C#N)c(C#N)cc3C#N)c2=O)c1
+68,0.1038619875907898,4.3476879596710205,False,False,campaign_sample_nmcs,configs/campaign_sample_nmcs.yml,7,binding_consensus,28,371.4,2.66,0.58,CN(c1cccnc1)c1ccc(-c2cccnc2)c(-c2c[nH]c(=O)[nH]c2=O)c1
+69,0.0995212942361831,5.946506589651108,False,False,campaign_sample_nmcs,configs/campaign_sample_nmcs.yml,1,binding_consensus,29,389.5,2.47,0.58,CCNCc1cccc(-c2cc(CCCC(N)=O)nc(-c3ccnc(C)c3)n2)c1
+70,0.0935464575886726,5.687837243080139,False,False,campaign_sample_net4,configs/campaign_sample_net4.yml,32,binding_consensus,26,342.4,2.38,0.55,Nc1cccc(-c2cc(F)c(-c3ccncc3)c(-c3ccncc3)n2)c1
+71,0.0912041068077087,6.045706570148468,False,False,campaign_gnrpa_night3,configs/campaign_gnrpa_night3.yml,32,genscore_mean,32,413.4,3.37,0.67,N#Cc1ccc(C#N)c(-n2ncc(Nc3cc(C#N)c(C#N)c(C#N)c3C#N)cc2=O)c1
+72,0.0905055105686187,6.041942268610001,False,False,campaign_gnrpa_night3,configs/campaign_gnrpa_night3.yml,14,genscore_mean,33,423.4,3.03,0.62,N#Cc1ccc(C#N)c(C(=O)c2cc(Nc3cc(C#N)c(C#N)cc3C#N)ccc2C#N)c1
+73,0.0891091600060463,6.496470421552658,False,False,campaign_sample_gnrpa,configs/campaign_sample_gnrpa.yml,6,binding_consensus,30,414.4,2.82,0.45,O=c1ccc2c(Sc3ccc4ncccc4c3-c3cc(=O)c(O)co3)cccc2[nH]1
+74,0.0883180201053619,4.759491205215454,False,False,campaign_sample_nmcs,configs/campaign_sample_nmcs.yml,1,binding_consensus,26,369.8,3.23,0.57,Cc1nc[nH]c1N(C)Cc1nn(-c2ncccc2Cl)c2nc(N)ncc12
+75,0.0849630236625671,5.484021663665772,False,False,campaign_gnrpa_consensus,configs/campaign_gnrpa_consensus.yml,14,binding_consensus,30,446.4,3.25,0.55,O=S(=O)(CF)Nc1nc(-c2ccnc(C(F)F)c2)nc(-c2cnccc2C(F)F)n1
+76,0.0812912583351135,5.345770001411438,True,True,campaign_sample_tables5,configs/campaign_sample_tables5.yml,2,binding_consensus,26,344.4,2.5,0.61,Fc1cccc(Nc2ccnc(-c3cccnc3)n2)c1-c1ccncn1
+77,0.0801849588751792,5.586353808641434,False,True,campaign_sample_net4,configs/campaign_sample_net4.yml,39,binding_consensus,28,372.4,2.63,0.54,CNc1cc(-c2nccc(F)c2Nc2ccc(-c3ccncc3)nc2)ccn1
+78,0.0785304084420204,5.407829523086548,False,False,campaign_sample_tables5,configs/campaign_sample_tables5.yml,4,binding_consensus,37,488.5,3.22,0.37,O=c1cc[nH]c2c(-c3nc(-c4ccncc4)ncc3-n3nccc(Nc4ncccn4)c3=O)ccnc12
+79,0.0747997313737869,6.229378059506416,False,False,campaign_sample_tables5,configs/campaign_sample_tables5.yml,5,binding_consensus,43,583.0,3.1,0.27,O=c1ccc(Nc2cnc(-c3ccnc4nc(-c5cnc(-c6ccccn6)c(Cl)c5)ncc34)nc2)nn1-c1ccccc1
+80,0.074183203279972,6.20123989880085,False,False,campaign_sample_net4,configs/campaign_sample_net4.yml,37,binding_consensus,30,421.8,2.72,0.52,Nc1cc(-c2nc(-c3cccnc3)ncc2NC(=O)c2ncc(F)cc2Cl)ccn1
+81,0.0729002878069877,6.550023019313812,False,False,campaign_sample_tables5,configs/campaign_sample_tables5.yml,4,binding_consensus,42,549.6,3.22,0.29,c1ccc(Nc2ccnc(-c3cnc(-c4ccc(-c5cn[nH]c5)nc4)nc3-c3ccnc(-c4ncccn4)n3)n2)nc1
+82,0.0598791167140007,5.725035190582275,False,False,campaign_gnrpa_night,configs/campaign_gnrpa_night.yml,9,genscore_mean,35,498.9,2.79,0.19,COc1ccc(Oc2ccncc2Cl)c(Oc2ccccn2)c1C(=O)Oc1ccccc1C(F)F
+83,0.0531790852546691,6.46986523270607,False,False,campaign_alphazero_single_1000,configs/campaign_alphazero_single_1000.yml,1,binding_consensus,39,536.7,4.63,0.3,COc1c(CC(C)C)cccc1N(CCCCC1OOC2CC(C)CNC12)c1c(=O)[nH]c(=O)n2ccccc12
+84,0.0528091192245483,5.565732002258301,False,False,campaign_gnrpa_night3,configs/campaign_gnrpa_night3.yml,34,genscore_mean,31,402.4,3.15,0.69,N#Cc1ccc(-n2nccc(NCc3cc(C#N)cc(C#N)c3C#N)c2=O)c(C#N)c1
+85,0.0504727363586425,5.505001962184906,False,False,campaign_gnrpa_night3,configs/campaign_gnrpa_night3.yml,26,genscore_mean,31,402.4,3.16,0.69,N#Cc1cc(C#N)c(CNc2ccnn(-c3cccc(C#N)c3C#N)c2=O)cc1C#N
+86,0.0495483949780464,5.568428248167038,False,False,campaign_gnrpa_consensus,configs/campaign_gnrpa_consensus.yml,5,binding_consensus,31,405.4,2.91,0.47,c1cc(-c2cc(-c3ncncc3-c3cncnc3)ccc2Nc2cncnc2)ncn1
+87,0.0450669899582862,5.305241405963898,False,False,campaign_sample_nmcs,configs/campaign_sample_nmcs.yml,8,binding_consensus,33,475.5,3.68,0.49,CCCN(c1cc(F)c(F)c(OC(C)c2ccccc2)c1)c1ncc2c(n1)OCCS2(=O)=O
+88,0.0430976152420043,5.652967929840088,False,False,campaign_gnrpa_night3,configs/campaign_gnrpa_night3.yml,28,product reward,30,388.4,3.09,0.71,N#Cc1ccc(-n2nccc(Nc3cc(C#N)c(C#N)cc3C#N)c2=O)c(C#N)c1
+89,0.0401271656155586,5.807399615645409,False,False,campaign_sample_nmcs,configs/campaign_sample_nmcs.yml,3,binding_consensus,30,451.3,2.88,0.57,Cc1cc(Cl)c(Cl)c(-c2cnc(C)n2-c2cc(F)cc(OCCN(C)C(N)=O)c2)c1
+90,0.0398146957159042,5.2833778858184814,False,False,campaign_gnrpa_night3,configs/campaign_gnrpa_night3.yml,33,genscore_mean,34,441.4,3.59,0.64,Cc1c(C#N)cc(-n2ncc(Nc3cc(C#N)c(C#N)c(C#N)c3C#N)cc2=O)c(C)c1C#N
+91,0.0200034826993942,6.13350610435009,False,False,campaign_sample_nmcs,configs/campaign_sample_nmcs.yml,0,binding_consensus,38,531.0,3.65,0.26,CCN(C(=O)c1c[nH]ccc1=O)C(CCC=O)c1cncnc1Oc1ccc(-c2ccccc2C)cc1Cl
+92,,,False,False,campaign_gnrpa_night,configs/campaign_gnrpa_night.yml,38,genscore_mean,41,549.5,2.47,0.17,COc1ccc(C(=O)Oc2ccccc2OC(=O)c2ccc3nccc(OC)c3c2OC(=O)c2ccccc2)cc1
+93,,,False,False,campaign_gnrpa_night,configs/campaign_gnrpa_night.yml,25,genscore_mean,43,584.5,2.8,0.19,COc1c(OC(=O)c2ccccc2)c(C(=O)Oc2ccccc2OC(=O)c2cc(C)cc(O)c2)cc(C(N)=O)c1C(N)=O
+94,,,False,False,campaign_gnrpa_night,configs/campaign_gnrpa_night.yml,17,genscore_mean,37,508.4,3.16,0.2,O=C(Oc1cc(F)c(O)cc1F)c1cc(-c2c(O)cnc3cccnc23)nc(-c2ncccc2F)c1F
+95,,,False,False,campaign_gnrpa_night,configs/campaign_gnrpa_night.yml,48,genscore_mean,43,573.5,2.8,0.17,O=C(OC(=O)c1cc2c(=O)[nH]c3cccc(OC(=O)c4ccccc4OC(=O)c4ccccc4)c3n2n1)c1ccccc1
+96,,,False,False,campaign_alphazero_single_1000,configs/campaign_alphazero_single_1000.yml,0,binding_consensus,38,531.0,3.65,0.26,CCN(C(=O)c1c[nH]ccc1=O)C(CCC=O)c1cncnc1Oc1ccc(-c2ccccc2C)cc1Cl

@@ -1,0 +1,3 @@
+# configuration of the benchmark labeling: the docking boxes of data/proteins plus `cpu = 4`, so that three Vina processes share the machine
+paths:
+  proteins_dir: result/surrogates/proteins

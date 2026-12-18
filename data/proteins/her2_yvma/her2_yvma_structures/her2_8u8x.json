@@ -1,0 +1,39 @@
+{
+ "protein": "her2_yvma",
+ "pdb": "8U8X",
+ "chain": "A",
+ "ligand_for_box": "W9N",
+ "note": "kinase domain, the exon-20 YVMA insertion (the common HER2 insertion mutant), 1.69 A",
+ "title": "CRYSTAL STRUCTURE OF THE RECEPTOR TYROSINE KINASE HUMAN HER2 (ERBB2)",
+ "residues": [
+  712,
+  1028
+ ],
+ "n_residues": 308,
+ "gaps_after_residue": [
+  [
+   766,
+   769
+  ],
+  [
+   997,
+   1005
+  ]
+ ],
+ "box": {
+  "center": [
+   -19.952,
+   12.53,
+   16.834
+  ],
+  "size": [
+   16.5,
+   26.0,
+   19.5
+  ],
+  "exhaustiveness": 32
+ },
+ "obabel": "Open Babel 3.1.1 -- Mar 31 2024 -- 06:39:03",
+ "prepared": "2026-12-07",
+ "receptor_file": "her2_8u8x.pdbqt"
+}

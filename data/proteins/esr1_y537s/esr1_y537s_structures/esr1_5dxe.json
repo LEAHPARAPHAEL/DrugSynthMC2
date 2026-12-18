@@ -1,0 +1,35 @@
+{
+ "protein": "esr1_y537s",
+ "pdb": "5DXE",
+ "chain": "A",
+ "ligand_for_box": "EST",
+ "note": "Y537S (constitutively active), estradiol, 1.5 A; three S-methylthio-cysteines were turned back into cysteines",
+ "title": "ESTROGEN RECEPTOR ALPHA LIGAND BINDING DOMAIN Y537S MUTANT IN COMPLEX",
+ "residues": [
+  307,
+  547
+ ],
+ "n_residues": 231,
+ "gaps_after_residue": [
+  [
+   461,
+   472
+  ]
+ ],
+ "box": {
+  "center": [
+   24.32,
+   -1.883,
+   6.696
+  ],
+  "size": [
+   16.5,
+   15.0,
+   19.0
+  ],
+  "exhaustiveness": 32
+ },
+ "obabel": "Open Babel 3.1.1 -- Mar 31 2024 -- 06:39:03",
+ "prepared": "2026-12-07",
+ "receptor_file": "esr1_5dxe.pdbqt"
+}

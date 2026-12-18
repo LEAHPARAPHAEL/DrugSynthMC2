@@ -4,6 +4,8 @@ DrugSynthMC is a computational drug discovery tool that uses Monte Carlo search 
 
 The code was revised by Rae Khan.
 
+**Continuing the project or setting up a new machine:** read `docs/HANDOVER.md` (goal, state, next decisions), `docs/SETUP.md` (environments and tools) and `EXPERIMENTS.md` (results).
+
 ## Usage
 
 ```bash
